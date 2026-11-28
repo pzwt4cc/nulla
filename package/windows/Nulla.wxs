@@ -109,6 +109,11 @@
     <Component Id="FileAssocComp" Directory="INSTALLFOLDER" Guid="BD405163-7E8F-4091-AC34-445566778899">
       <RegistryKey Root="HKLM" Key="Software\Classes\Nulla.Document">
         <RegistryValue Type="string" Value="Nulla Text Document" KeyPath="yes" />
+        <RegistryKey Key="Application">
+          <RegistryValue Name="ApplicationName" Type="string" Value="Nulla" />
+          <RegistryValue Name="ApplicationDescription" Type="string" Value="Minimalist script and config editor" />
+          <RegistryValue Name="ApplicationIcon" Type="string" Value="&quot;[INSTALLFOLDER]nulla.exe&quot;,0" />
+        </RegistryKey>
         <RegistryKey Key="DefaultIcon">
           <RegistryValue Type="string" Value="&quot;[INSTALLFOLDER]nulla.exe&quot;,0" />
         </RegistryKey>
@@ -116,15 +121,154 @@
           <RegistryValue Type="string" Value="&quot;[INSTALLFOLDER]nulla.exe&quot; &quot;%1&quot;" />
         </RegistryKey>
       </RegistryKey>
+      <RegistryKey Root="HKLM" Key="Software\Classes\Applications\nulla.exe">
+        <RegistryValue Name="FriendlyAppName" Type="string" Value="Nulla" />
+        <RegistryKey Key="DefaultIcon">
+          <RegistryValue Type="string" Value="&quot;[INSTALLFOLDER]nulla.exe&quot;,0" />
+        </RegistryKey>
+        <RegistryKey Key="shell\open\command">
+          <RegistryValue Type="string" Value="&quot;[INSTALLFOLDER]nulla.exe&quot; &quot;%1&quot;" />
+        </RegistryKey>
+        <RegistryKey Key="SupportedTypes">
+          <RegistryValue Name=".txt" Type="string" Value="" />
+          <RegistryValue Name=".md" Type="string" Value="" />
+          <RegistryValue Name=".markdown" Type="string" Value="" />
+          <RegistryValue Name=".json" Type="string" Value="" />
+          <RegistryValue Name=".jsonc" Type="string" Value="" />
+          <RegistryValue Name=".yaml" Type="string" Value="" />
+          <RegistryValue Name=".yml" Type="string" Value="" />
+          <RegistryValue Name=".toml" Type="string" Value="" />
+          <RegistryValue Name=".ini" Type="string" Value="" />
+          <RegistryValue Name=".conf" Type="string" Value="" />
+          <RegistryValue Name=".cfg" Type="string" Value="" />
+          <RegistryValue Name=".env" Type="string" Value="" />
+          <RegistryValue Name=".log" Type="string" Value="" />
+          <RegistryValue Name=".csv" Type="string" Value="" />
+          <RegistryValue Name=".xml" Type="string" Value="" />
+          <RegistryValue Name=".html" Type="string" Value="" />
+          <RegistryValue Name=".htm" Type="string" Value="" />
+          <RegistryValue Name=".css" Type="string" Value="" />
+          <RegistryValue Name=".scss" Type="string" Value="" />
+          <RegistryValue Name=".js" Type="string" Value="" />
+          <RegistryValue Name=".mjs" Type="string" Value="" />
+          <RegistryValue Name=".ts" Type="string" Value="" />
+          <RegistryValue Name=".jsx" Type="string" Value="" />
+          <RegistryValue Name=".tsx" Type="string" Value="" />
+          <RegistryValue Name=".qml" Type="string" Value="" />
+          <RegistryValue Name=".py" Type="string" Value="" />
+          <RegistryValue Name=".pyw" Type="string" Value="" />
+          <RegistryValue Name=".rs" Type="string" Value="" />
+          <RegistryValue Name=".go" Type="string" Value="" />
+          <RegistryValue Name=".c" Type="string" Value="" />
+          <RegistryValue Name=".cc" Type="string" Value="" />
+          <RegistryValue Name=".cpp" Type="string" Value="" />
+          <RegistryValue Name=".cxx" Type="string" Value="" />
+          <RegistryValue Name=".h" Type="string" Value="" />
+          <RegistryValue Name=".hpp" Type="string" Value="" />
+          <RegistryValue Name=".sh" Type="string" Value="" />
+          <RegistryValue Name=".bash" Type="string" Value="" />
+          <RegistryValue Name=".zsh" Type="string" Value="" />
+          <RegistryValue Name=".mk" Type="string" Value="" />
+          <RegistryValue Name=".ps1" Type="string" Value="" />
+          <RegistryValue Name=".bat" Type="string" Value="" />
+          <RegistryValue Name=".cmd" Type="string" Value="" />
+          <RegistryValue Name=".sql" Type="string" Value="" />
+        </RegistryKey>
+      </RegistryKey>
+      <RegistryValue Root="HKLM" Key="Software\Classes\SystemFileAssociations\text\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.txt\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.md\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.markdown\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.json\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.jsonc\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.yaml\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.yml\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.toml\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.ini\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.conf\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.cfg\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.env\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.log\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.csv\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.xml\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.html\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.htm\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.css\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.scss\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.js\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.mjs\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.ts\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.jsx\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.tsx\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.qml\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.py\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.pyw\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.rs\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.go\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.c\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.cc\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.cpp\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.cxx\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.h\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.hpp\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.sh\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.bash\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.zsh\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.mk\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.ps1\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.bat\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.cmd\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\.sql\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
+      <RegistryKey Root="HKLM" Key="Software\Nulla\Capabilities">
+        <RegistryValue Name="ApplicationName" Type="string" Value="Nulla" />
+        <RegistryValue Name="ApplicationDescription" Type="string" Value="Minimalist script and config editor" />
+        <RegistryKey Key="FileAssociations">
+          <RegistryValue Name=".txt" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".md" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".markdown" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".json" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".jsonc" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".yaml" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".yml" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".toml" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".ini" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".conf" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".cfg" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".env" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".log" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".csv" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".xml" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".html" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".htm" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".css" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".scss" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".js" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".mjs" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".ts" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".jsx" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".tsx" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".qml" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".py" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".pyw" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".rs" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".go" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".c" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".cc" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".cpp" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".cxx" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".h" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".hpp" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".sh" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".bash" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".zsh" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".mk" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".ps1" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".bat" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".cmd" Type="string" Value="Nulla.Document" />
+          <RegistryValue Name=".sql" Type="string" Value="Nulla.Document" />
+        </RegistryKey>
+      </RegistryKey>
+      <RegistryValue Root="HKLM" Key="Software\RegisteredApplications" Name="Nulla" Type="string" Value="Software\Nulla\Capabilities" />
     </Component>
 
     <Feature Id="ProductFeature"
@@ -168,8 +312,8 @@
 
       <Feature Id="FileAssocFeature"
                Title="Open With Registration"
-               Description="Register Nulla in Windows Open With and Default Apps for .txt, .md, .json, .yaml, .yml, .toml, .ini, .conf, and .log files."
-               Level="2">
+               Description="Register Nulla in Windows Open With and Default Apps for text, config, and code files."
+               Level="1">
         <ComponentRef Id="FileAssocComp" />
       </Feature>
     </Feature>
