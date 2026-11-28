@@ -27,8 +27,26 @@
 
     <StandardDirectory Id="DesktopFolder" />
 
+    <StandardDirectory Id="System64Folder" />
+
     <Component Id="NullaExeComp" Directory="INSTALLFOLDER" Guid="6F0C3E19-2A4B-4D7E-8C91-0123456789AB">
       <File Id="NullaExeFile" Source="$(var.StageDir)\nulla.exe" KeyPath="yes" />
+    </Component>
+
+    <Component Id="UninstallShortcutComp" Directory="INSTALLFOLDER" Guid="7C9D4E21-3B5A-4F8C-9E02-223344556688">
+      <Shortcut Id="UninstallShortcut"
+                Name="Uninstall Nulla"
+                Description="Uninstall or repair Nulla"
+                Target="[System64Folder]msiexec.exe"
+                Arguments="/i [ProductCode]"
+                WorkingDirectory="System64Folder"
+                Icon="NullaIcon.ico" />
+      <RegistryValue Root="HKLM"
+                     Key="Software\Nulla\Installer"
+                     Name="UninstallShortcut"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
     </Component>
 
     <Component Id="StartMenuShortcutComp" Directory="ApplicationProgramsFolder" Guid="8A1D2F30-4B5C-4D6E-9F01-112233445566">
@@ -117,6 +135,7 @@
              AllowAbsent="no"
              Display="expand">
       <ComponentRef Id="NullaExeComp" />
+      <ComponentRef Id="UninstallShortcutComp" />
       <ComponentGroupRef Id="QtRuntimeComponents" />
 
       <Feature Id="StartMenuFeature"

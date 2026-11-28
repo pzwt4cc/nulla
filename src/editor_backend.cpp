@@ -417,6 +417,16 @@ void EditorBackend::setShowIndentGuides(bool show) {
   emit settingsChanged();
 }
 
+void EditorBackend::setCornerRadiusMode(int mode) {
+  if (mode < RadiusOriginal || mode > RadiusSharp ||
+      m_cornerRadiusMode == mode) {
+    return;
+  }
+  m_cornerRadiusMode = mode;
+  saveSettings();
+  emit settingsChanged();
+}
+
 void EditorBackend::setThemeMode(int mode) {
   if (mode < ThemeSystem || mode > ThemeCarbonNo8 || m_themeMode == mode) {
     return;
@@ -941,6 +951,12 @@ void EditorBackend::loadSettings() {
   const int mode = s.value(QStringLiteral("theme"), ThemeDark).toInt();
   m_themeMode =
       (mode >= ThemeSystem && mode <= ThemeCarbonNo8) ? mode : ThemeDark;
+  const int radiusMode =
+      s.value(QStringLiteral("corner_radius"), RadiusOriginal).toInt();
+  m_cornerRadiusMode =
+      (radiusMode >= RadiusOriginal && radiusMode <= RadiusSharp)
+          ? radiusMode
+          : RadiusOriginal;
   const int layout =
       s.value(QStringLiteral("layout_mode"), LayoutMinimal).toInt();
   m_layoutMode = (layout >= LayoutMinimal && layout <= LayoutExpanded)
@@ -972,6 +988,7 @@ void EditorBackend::saveSettings() const {
   s.setValue(QStringLiteral("line_numbers"), m_showLineNumbers);
   s.setValue(QStringLiteral("indent_guides"), m_showIndentGuides);
   s.setValue(QStringLiteral("theme"), m_themeMode);
+  s.setValue(QStringLiteral("corner_radius"), m_cornerRadiusMode);
   s.setValue(QStringLiteral("layout_mode"), m_layoutMode);
   s.setValue(QStringLiteral("sidebar_open"), m_sidebarOpen);
   s.setValue(QStringLiteral("sidebar_width"), m_sidebarWidth);

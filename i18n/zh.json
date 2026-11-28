@@ -145,5 +145,10 @@
   "dlgSaveFile": "保存文件",
   "dlgFilterText": "文本文档",
   "dlgFilterAll": "所有文件",
-  "dlgReplacePrompt": "%1 已存在。\n是否要替换它？"
+  "dlgReplacePrompt": "%1 已存在。\n是否要替换它？",
+  "secCorners": "圆角风格",
+  "cornerOriginal": "原始",
+  "cornerSoft": "柔和",
+  "cornerCrisp": "利落",
+  "cornerSharp": "锐利"
 }

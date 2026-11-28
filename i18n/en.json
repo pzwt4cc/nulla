@@ -145,5 +145,10 @@
   "dlgSaveFile": "Save File",
   "dlgFilterText": "Text Documents",
   "dlgFilterAll": "All Files",
-  "dlgReplacePrompt": "%1 already exists.\nDo you want to replace it?"
+  "dlgReplacePrompt": "%1 already exists.\nDo you want to replace it?",
+  "secCorners": "CORNER RADIUS",
+  "cornerOriginal": "Original",
+  "cornerSoft": "Soft",
+  "cornerCrisp": "Crisp",
+  "cornerSharp": "Sharp"
 }

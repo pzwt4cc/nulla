@@ -58,6 +58,8 @@ class EditorBackend : public QObject {
                  setShowIndentGuides NOTIFY settingsChanged)
   Q_PROPERTY(
       int themeMode READ themeMode WRITE setThemeMode NOTIFY themeChanged)
+  Q_PROPERTY(int cornerRadiusMode READ cornerRadiusMode WRITE setCornerRadiusMode
+                 NOTIFY settingsChanged)
   Q_PROPERTY(
       int layoutMode READ layoutMode WRITE setLayoutMode NOTIFY settingsChanged)
   Q_PROPERTY(bool sidebarOpen READ sidebarOpen WRITE setSidebarOpen NOTIFY
@@ -101,6 +103,14 @@ public:
   enum LayoutMode { LayoutMinimal = 0, LayoutExpanded = 1 };
   Q_ENUM(LayoutMode)
 
+  enum CornerRadiusMode {
+    RadiusOriginal = 0,
+    RadiusSoft = 1,
+    RadiusCrisp = 2,
+    RadiusSharp = 3
+  };
+  Q_ENUM(CornerRadiusMode)
+
   explicit EditorBackend(QObject *parent = nullptr);
 
   bool eventFilter(QObject *watched, QEvent *event) override;
@@ -113,6 +123,7 @@ public:
   bool showLineNumbers() const { return m_showLineNumbers; }
   bool showIndentGuides() const { return m_showIndentGuides; }
   int themeMode() const { return m_themeMode; }
+  int cornerRadiusMode() const { return m_cornerRadiusMode; }
   int layoutMode() const { return m_layoutMode; }
   bool sidebarOpen() const { return m_sidebarOpen; }
   int sidebarWidth() const { return m_sidebarWidth; }
@@ -138,6 +149,7 @@ public:
   void setShowLineNumbers(bool show);
   void setShowIndentGuides(bool show);
   void setThemeMode(int mode);
+  void setCornerRadiusMode(int mode);
   void setLayoutMode(int mode);
   void setSidebarOpen(bool open);
   void setSidebarWidth(int width);
@@ -211,6 +223,7 @@ private:
   bool m_showLineNumbers = true;
   bool m_showIndentGuides = true;
   int m_themeMode = ThemeDark;
+  int m_cornerRadiusMode = RadiusOriginal;
   int m_layoutMode = LayoutMinimal;
   bool m_sidebarOpen = true;
   int m_sidebarWidth = 180;

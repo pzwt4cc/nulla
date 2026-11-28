@@ -5,6 +5,7 @@ Rectangle {
 
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property var tabModel: null
     property int tabCount: 1
     property int activeIndex: 0
@@ -154,7 +155,7 @@ Rectangle {
                             Rectangle {
                                 id: tabBg
                                 anchors.fill: parent
-                                radius: 7
+                                radius: (root.radii && root.radii.tab !== undefined) ? root.radii.tab : 7
                                 color: tabItem.isActive ? root.bgEditor : (tabItem.hovered ? root.bgHover : "transparent")
                                 border.width: tabItem.isActive ? 1 : 0
                                 border.color: root.borderSubtle
@@ -248,7 +249,8 @@ Rectangle {
                                 buttonHeight: 19
                                 buttonWidth: 19
                                 iconSize: 10
-                                cornerRadius: 4
+                                radii: root.radii
+                                cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                                 darkMode: root.darkMode
                                 theme: root.theme
                                 onClicked: root.tabClosed(index)
@@ -270,7 +272,8 @@ Rectangle {
             buttonHeight: root.topBtnSize - 2
             buttonWidth: root.topBtnSize - 2
             iconSize: Math.max(14, root.topIconSize - 1)
-            cornerRadius: 6
+            radii: root.radii
+            cornerRadius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
             darkMode: root.darkMode
             theme: root.theme
             tooltipText: root.ui.newTabTip || "New Tab (Ctrl+T)"
@@ -292,7 +295,8 @@ Rectangle {
             buttonHeight: root.topBtnSize
             buttonWidth: root.topBtnSize
             iconSize: root.topIconSize
-            cornerRadius: 6
+            radii: root.radii
+            cornerRadius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
             darkMode: root.darkMode
             theme: root.theme
             tooltipText: root.ui.findTip || "Find (Ctrl+F)"
@@ -308,7 +312,8 @@ Rectangle {
             buttonHeight: root.topBtnSize
             buttonWidth: root.topBtnSize
             iconSize: root.topIconSize
-            cornerRadius: 6
+            radii: root.radii
+            cornerRadius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
             darkMode: root.darkMode
             theme: root.theme
             tooltipText: root.ui.menuTip || "Menu"
@@ -334,7 +339,8 @@ Rectangle {
                 buttonHeight: root.topBtnSize
                 buttonWidth: root.topBtnSize
                 iconSize: Math.max(13, root.topIconSize - 2)
-                cornerRadius: 6
+                radii: root.radii
+                cornerRadius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
                 darkMode: root.darkMode
                 theme: root.theme
                 tooltipText: root.ui.minimizeTip || "Minimize"
@@ -348,7 +354,8 @@ Rectangle {
                 buttonHeight: root.topBtnSize
                 buttonWidth: root.topBtnSize
                 iconSize: Math.max(13, root.topIconSize - 2)
-                cornerRadius: 6
+                radii: root.radii
+                cornerRadius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
                 darkMode: root.darkMode
                 theme: root.theme
                 tooltipText: root.isMaximized ? (root.ui.restoreTip || "Restore") : (root.ui.maximizeTip || "Maximize")
@@ -363,7 +370,8 @@ Rectangle {
                 buttonHeight: root.topBtnSize
                 buttonWidth: root.topBtnSize
                 iconSize: Math.max(13, root.topIconSize - 2)
-                cornerRadius: 6
+                radii: root.radii
+                cornerRadius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
                 darkMode: root.darkMode
                 theme: root.theme
                 tooltipText: root.ui.closeTip || "Close"

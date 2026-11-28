@@ -145,5 +145,10 @@
   "dlgSaveFile": "Guardar archivo",
   "dlgFilterText": "Documentos de texto",
   "dlgFilterAll": "Todos los archivos",
-  "dlgReplacePrompt": "%1 ya existe.\n¿Desea reemplazarlo?"
+  "dlgReplacePrompt": "%1 ya existe.\n¿Desea reemplazarlo?",
+  "secCorners": "RADIO DE ESQUINAS",
+  "cornerOriginal": "Original",
+  "cornerSoft": "Suave",
+  "cornerCrisp": "Nítido",
+  "cornerSharp": "Recto"
 }

@@ -6,6 +6,7 @@ Item {
     property bool checked: false
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
 
     signal toggled(bool newValue)
 
@@ -22,7 +23,7 @@ Item {
     Rectangle {
         id: track
         anchors.fill: parent
-        radius: 10
+        radius: (root.radii && root.radii.switchTrack !== undefined) ? root.radii.switchTrack : 10
         color: root.checked ? root.trackFillOn : root.trackFillOff
         border.width: 1.25
         border.color: root.checked ? root.trackBorderOn : root.trackBorderOff
@@ -31,7 +32,7 @@ Item {
             id: thumb
             width: 16
             height: 16
-            radius: 7
+            radius: (root.radii && root.radii.switchThumb !== undefined) ? root.radii.switchThumb : 7
             anchors.verticalCenter: parent.verticalCenter
             x: root.checked ? (parent.width - width - 4) : 4
             color: root.checked ? root.thumbOn : root.thumbOff

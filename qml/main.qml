@@ -22,6 +22,24 @@ ApplicationWindow {
     readonly property bool dark: editorBackend.effectiveDark
     readonly property var theme: editorBackend.theme
     readonly property var ui: editorBackend.ui
+    readonly property int cornerMode: editorBackend.cornerRadiusMode
+    readonly property var radii: ({
+        win: cornerMode === 3 ? 2 : (cornerMode === 2 ? 3 : (cornerMode === 1 ? 5 : 7)),
+        modal: cornerMode === 3 ? 4 : (cornerMode === 2 ? 6 : (cornerMode === 1 ? 8 : 12)),
+        toast: cornerMode === 3 ? 4 : (cornerMode === 2 ? 6 : (cornerMode === 1 ? 8 : 11)),
+        box: cornerMode === 3 ? 3 : (cornerMode === 2 ? 5 : (cornerMode === 1 ? 7 : 10)),
+        themeCard: cornerMode === 3 ? 3 : (cornerMode === 2 ? 5 : (cornerMode === 1 ? 7 : 12)),
+        themeMini: cornerMode === 3 ? 2 : (cornerMode === 2 ? 3 : (cornerMode === 1 ? 5 : 8)),
+        popup: cornerMode === 3 ? 2 : (cornerMode === 2 ? 4 : (cornerMode === 1 ? 5 : 7)),
+        tab: cornerMode === 3 ? 2 : (cornerMode === 2 ? 3 : (cornerMode === 1 ? 5 : 7)),
+        bar: cornerMode === 3 ? 2 : (cornerMode === 2 ? 3 : (cornerMode === 1 ? 4 : 6)),
+        btn: cornerMode === 3 ? 2 : (cornerMode === 2 ? 3 : (cornerMode === 1 ? 4 : 5)),
+        btnSm: cornerMode === 3 ? 1 : (cornerMode === 2 ? 2 : (cornerMode === 1 ? 3 : 4)),
+        btnMd: cornerMode === 3 ? 2 : (cornerMode === 2 ? 4 : (cornerMode === 1 ? 5 : 8)),
+        btnLg: cornerMode === 3 ? 2 : (cornerMode === 2 ? 4 : (cornerMode === 1 ? 5 : 9)),
+        switchTrack: cornerMode === 3 ? 3 : (cornerMode === 2 ? 5 : (cornerMode === 1 ? 7 : 10)),
+        switchThumb: cornerMode === 3 ? 2 : (cornerMode === 2 ? 3 : (cornerMode === 1 ? 5 : 7))
+    })
     readonly property bool expandedMode: editorBackend.layoutMode === 1
     readonly property color bgShell: theme.bgShell || (dark ? "#0d0e11" : "#ebedf2")
     readonly property color bgHeader: theme.bgHeader || (dark ? "#0d0e11" : "#ebedf2")
@@ -441,7 +459,7 @@ ApplicationWindow {
         id: shell
         anchors.fill: parent
         readonly property bool edgeToEdge: win.visibility === Window.Maximized || win.visibility === Window.FullScreen
-        radius: edgeToEdge ? 0 : 7
+        radius: edgeToEdge ? 0 : win.radii.win
         color: win.bgShell
         border.width: edgeToEdge ? 0 : 1
         border.color: win.borderSubtle
@@ -463,6 +481,7 @@ ApplicationWindow {
 
                 TopBar {
                     id: topbar
+                    radii: win.radii
                     visible: !win.expandedMode
                     anchors.top: parent.top
                     anchors.left: parent.left
@@ -508,6 +527,7 @@ ApplicationWindow {
 
                 TabStrip {
                     id: tabBar
+                    radii: win.radii
                     visible: !win.expandedMode && editorBackend.tabCount > 1
                     anchors.top: topbar.bottom
                     anchors.left: parent.left
@@ -538,6 +558,7 @@ ApplicationWindow {
 
                 ExpandedHeader {
                     id: expandedHeader
+                    radii: win.radii
                     visible: win.expandedMode
                     anchors.top: parent.top
                     anchors.left: parent.left
@@ -602,6 +623,7 @@ ApplicationWindow {
 
                 LeftRail {
                     id: leftRail
+                    radii: win.radii
                     visible: win.expandedMode
                     anchors.left: parent.left
                     anchors.top: parent.top
@@ -628,6 +650,7 @@ ApplicationWindow {
 
                 OpenFilesDrawer {
                     id: openFilesDrawer
+                    radii: win.radii
                     open: win.expandedMode && editorBackend.sidebarOpen
                     preferredWidth: editorBackend.sidebarWidth
                     maxWidth: Math.max(0, workspaceHost.width - leftRail.width - 180)
@@ -683,6 +706,7 @@ ApplicationWindow {
 
                     FindBar {
                         id: findBar
+                        radii: win.radii
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.right: parent.right
@@ -745,6 +769,7 @@ ApplicationWindow {
 
                         EditorPane {
                             id: mainEditorPane
+                            radii: win.radii
                             anchors.fill: parent
                             session: editorBackend.activeTab
                             darkMode: win.dark
@@ -795,6 +820,7 @@ ApplicationWindow {
 
                 StatusBar {
                     id: statusBar
+                    radii: win.radii
                     visible: !win.expandedMode
                     anchors.top: parent.top
                     anchors.left: parent.left
@@ -822,6 +848,7 @@ ApplicationWindow {
 
                 ExpandedStatusBar {
                     id: expandedStatusBar
+                    radii: win.radii
                     visible: win.expandedMode
                     anchors.top: parent.top
                     anchors.left: parent.left
@@ -848,6 +875,7 @@ ApplicationWindow {
 
             UpdateToast {
                 id: updateToast
+                radii: win.radii
                 anchors.right: parent.right
                 anchors.bottom: footerHost.top
                 anchors.rightMargin: 14
@@ -877,7 +905,7 @@ ApplicationWindow {
             }
 
             background: Rectangle {
-                radius: 7
+                radius: win.radii.popup
                 color: win.bgSurfaceElev
                 border.width: 1
                 border.color: win.borderControl
@@ -1013,7 +1041,7 @@ ApplicationWindow {
                             Rectangle {
                                 width: parent.width
                                 height: 29
-                                radius: 5
+                                radius: win.radii.btn
                                 color: rowMa.pressed ? (win.theme.bgPressed || (win.dark ? "#282b34" : "#d8dce5")) : (rowMa.containsMouse ? win.bgHover : "transparent")
                                 border.width: 1
                                 border.color: rowMa.containsMouse ? win.borderControl : "transparent"
@@ -1091,6 +1119,7 @@ ApplicationWindow {
 
         SettingsModal {
             id: settingsModal
+            radii: win.radii
             darkMode: win.dark
             theme: win.theme
             backend: editorBackend
@@ -1104,6 +1133,7 @@ ApplicationWindow {
 
         LanguageModal {
             id: languageModal
+            radii: win.radii
             darkMode: win.dark
             theme: win.theme
             backend: editorBackend
@@ -1116,6 +1146,7 @@ ApplicationWindow {
 
         ConfirmModal {
             id: confirmModal
+            radii: win.radii
             darkMode: win.dark
             theme: win.theme
             ui: win.ui

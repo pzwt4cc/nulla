@@ -145,5 +145,10 @@
   "dlgSaveFile": "Enregistrer le fichier",
   "dlgFilterText": "Documents texte",
   "dlgFilterAll": "Tous les fichiers",
-  "dlgReplacePrompt": "%1 existe déjà.\nVoulez-vous le remplacer ?"
+  "dlgReplacePrompt": "%1 existe déjà.\nVoulez-vous le remplacer ?",
+  "secCorners": "ARRONDI DES ANGLES",
+  "cornerOriginal": "Original",
+  "cornerSoft": "Doux",
+  "cornerCrisp": "Net",
+  "cornerSharp": "Vif"
 }

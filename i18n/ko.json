@@ -145,5 +145,10 @@
   "dlgSaveFile": "파일 저장",
   "dlgFilterText": "텍스트 문서",
   "dlgFilterAll": "모든 파일",
-  "dlgReplacePrompt": "%1이(가) 이미 있습니다.\n바꾸시겠습니까?"
+  "dlgReplacePrompt": "%1이(가) 이미 있습니다.\n바꾸시겠습니까?",
+  "secCorners": "모서리 둥글기",
+  "cornerOriginal": "원본",
+  "cornerSoft": "부드럽게",
+  "cornerCrisp": "또렷하게",
+  "cornerSharp": "각지게"
 }

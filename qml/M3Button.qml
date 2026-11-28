@@ -9,6 +9,7 @@ Item {
     property bool iconOnRight: false
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property bool accent: false
     property bool activeChip: false
     property bool primaryFill: false
@@ -23,6 +24,7 @@ Item {
     property string tooltipText: ""
     property int fontPixelSize: 12
     property int cornerRadius: 5
+    property int tooltipRadius: (radii && radii.popup !== undefined) ? radii.popup : 7
     property int iconSize: 14
 
     signal clicked
@@ -257,7 +259,7 @@ Item {
             font.pixelSize: 11
         }
         background: Rectangle {
-            radius: 7
+            radius: root.tooltipRadius
             color: root.theme.bgSurfaceElev || (root.darkMode ? "#1c1e24" : "#ffffff")
             border.width: 1
             border.color: root.theme.borderControl || (root.darkMode ? "#323642" : "#cdd2dc")

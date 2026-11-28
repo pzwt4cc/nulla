@@ -8,6 +8,15 @@ Item {
     property bool darkMode: true
     property var theme: ({
     })
+    property var radii: ({
+    })
+    readonly property int rModal: (radii && radii.modal !== undefined) ? radii.modal : 12
+    readonly property int rBox: (radii && radii.box !== undefined) ? radii.box : 10
+    readonly property int rThemeCard: (radii && radii.themeCard !== undefined) ? radii.themeCard : 12
+    readonly property int rThemeMini: (radii && radii.themeMini !== undefined) ? radii.themeMini : 8
+    readonly property int rPopup: (radii && radii.popup !== undefined) ? radii.popup : 7
+    readonly property int rBtnMd: (radii && radii.btnMd !== undefined) ? radii.btnMd : 8
+    readonly property int rBtnLg: (radii && radii.btnLg !== undefined) ? radii.btnLg : 9
     property var backend: null
     property var ui: ({
     })
@@ -100,7 +109,7 @@ Item {
         width: Math.max(0, Math.min(parent.width - 40, Math.min(860, Math.max(560, Math.round(parent.width * 0.4)))))
         height: Math.max(0, Math.min(parent.height - 40, Math.min(780, Math.max(520, Math.round(parent.height * 0.68)))))
         anchors.centerIn: parent
-        radius: 12
+        radius: root.rModal
         color: root.bgCard
         border.width: 1
         border.color: theme.borderControl || (darkMode ? "#2c303a" : "#cfd4df")
@@ -157,7 +166,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 height: 36
                 width: settingsTabsRow.implicitWidth + 6
-                radius: 10
+                radius: root.rBox
                 color: theme.bgInput || (darkMode ? "#1a1c22" : "#eceef3")
                 border.width: 1
                 border.color: root.borderGroup
@@ -202,7 +211,7 @@ Item {
                         buttonHeight: 30
                         buttonWidth: Math.ceil(Math.max(tabTm0.advanceWidth, tabTm0.width)) + 30
                         horizontalPadding: 14
-                        cornerRadius: 8
+                        cornerRadius: root.rBtnMd
                         onClicked: root.activeSettingsTab = 0
                     }
 
@@ -216,7 +225,7 @@ Item {
                         buttonHeight: 30
                         buttonWidth: Math.ceil(Math.max(tabTm1.advanceWidth, tabTm1.width)) + 30
                         horizontalPadding: 14
-                        cornerRadius: 8
+                        cornerRadius: root.rBtnMd
                         onClicked: root.activeSettingsTab = 1
                     }
 
@@ -231,7 +240,7 @@ Item {
                         buttonHeight: 30
                         buttonWidth: Math.ceil(Math.max(tabTm2.advanceWidth, tabTm2.width)) + 30 + (showDot ? 12 : 0)
                         horizontalPadding: 14
-                        cornerRadius: 8
+                        cornerRadius: root.rBtnMd
                         onClicked: root.activeSettingsTab = 2
                     }
 
@@ -250,7 +259,7 @@ Item {
                 darkMode: root.darkMode
                 theme: root.theme
                 buttonHeight: 32
-                cornerRadius: 9
+                cornerRadius: root.rBtnLg
                 onClicked: root.closed()
             }
 
@@ -308,7 +317,7 @@ Item {
                     Rectangle {
                         width: parent.width
                         height: appearanceCol.implicitHeight
-                        radius: 10
+                        radius: root.rBox
                         color: root.bgGroup
                         border.width: 1
                         border.color: root.borderGroup
@@ -338,7 +347,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     height: 30
                                     width: layoutRow.implicitWidth + 4
-                                    radius: 10
+                                    radius: root.rBox
                                     color: theme.bgInput || (darkMode ? "#1a1c22" : "#eceef3")
                                     border.width: 1
                                     border.color: root.borderGroup
@@ -358,7 +367,7 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 26
                                             horizontalPadding: 11
-                                            cornerRadius: 9
+                                            cornerRadius: root.rBtnLg
                                             onClicked: {
                                                 if (root.backend)
                                                     root.backend.layoutMode = 0;
@@ -375,7 +384,7 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 26
                                             horizontalPadding: 11
-                                            cornerRadius: 9
+                                            cornerRadius: root.rBtnLg
                                             onClicked: {
                                                 if (root.backend)
                                                     root.backend.layoutMode = 1;
@@ -417,7 +426,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     height: 30
                                     width: iconSizeRow.implicitWidth + 4
-                                    radius: 10
+                                    radius: root.rBox
                                     color: theme.bgInput || (darkMode ? "#1a1c22" : "#eceef3")
                                     border.width: 1
                                     border.color: root.borderGroup
@@ -437,7 +446,7 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 26
                                             horizontalPadding: 10
-                                            cornerRadius: 9
+                                            cornerRadius: root.rBtnLg
                                             onClicked: {
                                                 if (root.backend)
                                                     root.backend.expandedIconSize = 15;
@@ -454,7 +463,7 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 26
                                             horizontalPadding: 10
-                                            cornerRadius: 9
+                                            cornerRadius: root.rBtnLg
                                             onClicked: {
                                                 if (root.backend)
                                                     root.backend.expandedIconSize = 18;
@@ -471,7 +480,7 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 26
                                             horizontalPadding: 10
-                                            cornerRadius: 9
+                                            cornerRadius: root.rBtnLg
                                             onClicked: {
                                                 if (root.backend)
                                                     root.backend.expandedIconSize = 21;
@@ -488,7 +497,7 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 26
                                             horizontalPadding: 10
-                                            cornerRadius: 9
+                                            cornerRadius: root.rBtnLg
                                             onClicked: {
                                                 if (root.backend)
                                                     root.backend.expandedIconSize = 25;
@@ -531,7 +540,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     height: 30
                                     width: sidebarScaleRow.implicitWidth + 4
-                                    radius: 10
+                                    radius: root.rBox
                                     color: theme.bgInput || (darkMode ? "#1a1c22" : "#eceef3")
                                     border.width: 1
                                     border.color: root.borderGroup
@@ -550,7 +559,7 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 26
                                             buttonWidth: 28
-                                            cornerRadius: 9
+                                            cornerRadius: root.rBtnLg
                                             onClicked: {
                                                 if (root.backend)
                                                     root.backend.sidebarScaleOut();
@@ -573,7 +582,7 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 26
                                             horizontalPadding: 12
-                                            cornerRadius: 9
+                                            cornerRadius: root.rBtnLg
                                             tooltipText: root.ui.resetSidebarScaleTip || "Reset sidebar scale"
                                             onClicked: {
                                                 if (root.backend)
@@ -597,7 +606,7 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 26
                                             buttonWidth: 28
-                                            cornerRadius: 9
+                                            cornerRadius: root.rBtnLg
                                             onClicked: {
                                                 if (root.backend)
                                                     root.backend.sidebarScaleIn();
@@ -640,7 +649,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 176 + root.fontDelta * 12
                                     height: 30
-                                    radius: 10
+                                    radius: root.rBox
                                     color: langPopup.opened ? (theme.bgPressed || (darkMode ? "#262a35" : "#e2e6ef")) : (langBtnMa.pressed ? (theme.bgPressed || (darkMode ? "#242832" : "#dde1eb")) : (langBtnMa.containsMouse ? (theme.bgHover || (darkMode ? "#21252f" : "#e8ebf2")) : (theme.bgInput || (darkMode ? "#1a1c22" : "#eceef3"))))
                                     border.width: 1
                                     border.color: (langPopup.opened || langBtnMa.containsMouse) ? (theme.borderHover || (darkMode ? "#4d5466" : "#9aa2b4")) : root.borderGroup
@@ -734,7 +743,7 @@ Item {
                                         }
 
                                         background: Rectangle {
-                                            radius: 10
+                                            radius: root.rBox
                                             color: theme.bgSurfaceElev || (darkMode ? "#1c1f27" : "#ffffff")
                                             border.width: 1
                                             border.color: theme.borderControl || (darkMode ? "#313644" : "#c6ccd8")
@@ -780,7 +789,7 @@ Item {
 
                                                 width: langDropList.width - 4
                                                 height: 30
-                                                radius: 7
+                                                radius: root.rPopup
                                                 color: isCurrent ? (theme.chipBg || (darkMode ? "#293245" : "#e3ebfa")) : (dropItemMa.pressed ? (theme.bgPressed || (darkMode ? "#282b34" : "#d8dce5")) : (dropItemMa.containsMouse ? (theme.bgHover || (darkMode ? "#252934" : "#eceff5")) : "transparent"))
                                                 border.width: 1
                                                 border.color: isCurrent ? (theme.chipBorder || (darkMode ? "#44577a" : "#b7c9ec")) : (dropItemMa.containsMouse ? (theme.borderControl || (darkMode ? "#343947" : "#cfd5e1")) : "transparent")
@@ -861,7 +870,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     height: 30
                                     width: zoomRow.implicitWidth + 4
-                                    radius: 10
+                                    radius: root.rBox
                                     color: theme.bgInput || (darkMode ? "#1a1c22" : "#eceef3")
                                     border.width: 1
                                     border.color: root.borderGroup
@@ -880,7 +889,7 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 26
                                             buttonWidth: 28
-                                            cornerRadius: 9
+                                            cornerRadius: root.rBtnLg
                                             onClicked: {
                                                 if (root.backend)
                                                     root.backend.zoomOut();
@@ -903,7 +912,7 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 26
                                             horizontalPadding: 12
-                                            cornerRadius: 9
+                                            cornerRadius: root.rBtnLg
                                             tooltipText: root.ui.resetZoomTip || "Reset (Ctrl+0)"
                                             onClicked: {
                                                 if (root.backend)
@@ -927,7 +936,7 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 26
                                             buttonWidth: 28
-                                            cornerRadius: 9
+                                            cornerRadius: root.rBtnLg
                                             onClicked: {
                                                 if (root.backend)
                                                     root.backend.zoomIn();
@@ -956,7 +965,7 @@ Item {
                     Rectangle {
                         width: parent.width
                         height: editorCol.implicitHeight
-                        radius: 10
+                        radius: root.rBox
                         color: root.bgGroup
                         border.width: 1
                         border.color: root.borderGroup
@@ -981,6 +990,7 @@ Item {
                                 }
 
                                 M3Switch {
+                                    radii: root.radii
                                     anchors.right: parent.right
                                     anchors.rightMargin: 12
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1017,6 +1027,7 @@ Item {
                                 }
 
                                 M3Switch {
+                                    radii: root.radii
                                     anchors.right: parent.right
                                     anchors.rightMargin: 12
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1053,6 +1064,7 @@ Item {
                                 }
 
                                 M3Switch {
+                                    radii: root.radii
                                     anchors.right: parent.right
                                     anchors.rightMargin: 12
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1147,7 +1159,7 @@ Item {
 
                                 width: Math.floor((themeGrid.width - themeGrid.columnSpacing) / 2)
                                 height: 118 + root.fontDelta * 5
-                                radius: 12
+                                radius: root.rThemeCard
                                 color: isCurrent ? (theme.chipBg || (darkMode ? "#1e2430" : "#eef2fb")) : (themeCardMa.containsMouse ? (theme.bgHover || (darkMode ? "#1c1e24" : "#eceff5")) : root.bgGroup)
                                 border.width: isCurrent ? 1.5 : 1
                                 border.color: isCurrent ? (theme.accent || root.fgTitle) : (themeCardMa.containsMouse ? (theme.borderHover || root.borderGroup) : root.borderGroup)
@@ -1163,7 +1175,7 @@ Item {
                                     anchors.right: parent.right
                                     anchors.rightMargin: 9
                                     height: 74 + root.fontDelta * 3
-                                    radius: 8
+                                    radius: root.rThemeMini
                                     color: modelData.cShell
                                     border.width: 1
                                     border.color: modelData.cBorder
@@ -1460,7 +1472,7 @@ Item {
 
                         width: parent.width
                         height: 76 + root.fontDelta * 4
-                        radius: 12
+                        radius: root.rThemeCard
                         color: isCurrent ? (theme.chipBg || (darkMode ? "#1e2430" : "#eef2fb")) : (sysThemeMa.containsMouse ? (theme.bgHover || (darkMode ? "#1c1e24" : "#eceff5")) : root.bgGroup)
                         border.width: isCurrent ? 1.5 : 1
                         border.color: isCurrent ? (theme.accent || root.fgTitle) : (sysThemeMa.containsMouse ? (theme.borderHover || root.borderGroup) : root.borderGroup)
@@ -1474,7 +1486,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 152 + root.fontDelta * 8
                             height: parent.height - 18
-                            radius: 8
+                            radius: root.rThemeMini
                             border.width: 1
                             border.color: root.borderGroup
                             clip: true
@@ -1654,6 +1666,70 @@ Item {
 
                     }
 
+                    Text {
+                        text: (root.ui.secCorners || "CORNER RADIUS").toUpperCase()
+                        color: root.fgSub
+                        font.pixelSize: 10 + root.fontDelta
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                    }
+
+                    Rectangle {
+                        width: parent.width
+                        height: 46
+                        radius: root.rBox
+                        color: root.bgGroup
+                        border.width: 1
+                        border.color: root.borderGroup
+
+                        Row {
+                            id: cornerSegRow
+
+                            anchors.fill: parent
+                            anchors.margins: 5
+                            spacing: 4
+
+                            Repeater {
+                                model: [{
+                                    "mode": 0,
+                                    "label": root.ui.cornerOriginal || "Original"
+                                }, {
+                                    "mode": 1,
+                                    "label": root.ui.cornerSoft || "Soft"
+                                }, {
+                                    "mode": 2,
+                                    "label": root.ui.cornerCrisp || "Crisp"
+                                }, {
+                                    "mode": 3,
+                                    "label": root.ui.cornerSharp || "Sharp"
+                                }]
+
+                                delegate: M3Button {
+                                    readonly property bool isCurrent: root.backend && root.backend.cornerRadiusMode === modelData.mode
+
+                                    buttonWidth: Math.floor((cornerSegRow.width - cornerSegRow.spacing * 3) / 4)
+                                    buttonHeight: cornerSegRow.height
+                                    text: modelData.label
+                                    ghost: !isCurrent
+                                    activeChip: isCurrent
+                                    fontPixelSize: 12 + root.fontDelta
+                                    darkMode: root.darkMode
+                                    theme: root.theme
+                                    radii: root.radii
+                                    cornerRadius: root.rBtnMd
+                                    onClicked: {
+                                        if (root.backend)
+                                            root.backend.cornerRadiusMode = modelData.mode;
+
+                                    }
+                                }
+
+                            }
+
+                        }
+
+                    }
+
                 }
 
                 Column {
@@ -1680,7 +1756,7 @@ Item {
                         Rectangle {
                             width: parent.width
                             height: updatesCol.implicitHeight
-                            radius: 10
+                            radius: root.rBox
                             color: root.bgGroup
                             border.width: 1
                             border.color: root.borderGroup
@@ -1782,7 +1858,8 @@ Item {
                                             darkMode: root.darkMode
                                             theme: root.theme
                                             buttonHeight: 28
-                                            cornerRadius: 8
+                                            radii: root.radii
+                                            cornerRadius: root.rBtnMd
                                             tooltipText: root.ui.updBtnCheck || "Check for updates"
                                             onClicked: {
                                                 if (root.updater)
@@ -1802,7 +1879,8 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 28
                                             horizontalPadding: 11
-                                            cornerRadius: 8
+                                            radii: root.radii
+                                            cornerRadius: root.rBtnMd
                                             onClicked: {
                                                 if (root.updater && root.updStatus !== 1)
                                                     root.updater.checkForUpdates(true);
@@ -1819,7 +1897,8 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 28
                                             horizontalPadding: 12
-                                            cornerRadius: 8
+                                            radii: root.radii
+                                            cornerRadius: root.rBtnMd
                                             onClicked: {
                                                 if (root.updater)
                                                     root.updater.startDownload();
@@ -1836,7 +1915,8 @@ Item {
                                             theme: root.theme
                                             buttonHeight: 28
                                             horizontalPadding: 12
-                                            cornerRadius: 8
+                                            radii: root.radii
+                                            cornerRadius: root.rBtnMd
                                             onClicked: root.updateRestartRequested()
                                         }
 
@@ -1897,6 +1977,7 @@ Item {
 
                                     M3Switch {
                                         id: autoUpdSwitch
+                                        radii: root.radii
 
                                         anchors.right: parent.right
                                         anchors.rightMargin: 12
@@ -1941,7 +2022,7 @@ Item {
                         Rectangle {
                             width: parent.width
                             height: 60
-                            radius: 10
+                            radius: root.rBox
                             color: root.bgGroup
                             border.width: 1
                             border.color: root.borderGroup
@@ -1997,7 +2078,8 @@ Item {
                                 theme: root.theme
                                 buttonHeight: 28
                                 horizontalPadding: 12
-                                cornerRadius: 8
+                                radii: root.radii
+                                cornerRadius: root.rBtnMd
                                 tooltipText: root.updater ? root.updater.repoUrl : "https://github.com/pzwt4cc/nulla"
                                 onClicked: {
                                     if (root.updater)

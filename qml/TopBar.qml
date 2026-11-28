@@ -5,6 +5,7 @@ Rectangle {
 
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property var activeTab: null
     property bool showWindowControls: false
     property bool isMaximized: false
@@ -49,7 +50,7 @@ Rectangle {
         width: Math.min(groupRow.implicitWidth + 4, Math.max(0, root.width - rightControls.width - 30))
         visible: width > 8
         clip: true
-        radius: 6
+        radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
         color: root.bgSurfaceElev
         border.width: 1
         border.color: root.borderControl
@@ -79,7 +80,8 @@ Rectangle {
                 buttonHeight: 28
                 buttonWidth: 30
                 iconSize: 15
-                cornerRadius: 4
+                radii: root.radii
+                cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                 darkMode: root.darkMode
                 theme: root.theme
                 tooltipText: root.ui.newTabTip || "New Tab (Ctrl+T)"
@@ -101,7 +103,8 @@ Rectangle {
                 horizontalPadding: 11
                 iconSize: 14
                 fontPixelSize: 12
-                cornerRadius: 4
+                radii: root.radii
+                cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                 darkMode: root.darkMode
                 theme: root.theme
                 tooltipText: root.ui.openFileTip || "Open File (Ctrl+O)"
@@ -125,7 +128,8 @@ Rectangle {
                 horizontalPadding: 11
                 iconSize: 14
                 fontPixelSize: 12
-                cornerRadius: 4
+                radii: root.radii
+                cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                 darkMode: root.darkMode
                 theme: root.theme
                 tooltipText: root.ui.saveFileTip || "Save File (Ctrl+S)"
@@ -212,7 +216,7 @@ Rectangle {
             id: utilityGroup
             height: 32
             width: utilRow.implicitWidth + 4
-            radius: 6
+            radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
             color: root.bgSurfaceElev
             border.width: 1
             border.color: root.borderControl
@@ -240,7 +244,8 @@ Rectangle {
                     buttonHeight: 28
                     buttonWidth: 30
                     iconSize: 15
-                    cornerRadius: 4
+                    radii: root.radii
+                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                     darkMode: root.darkMode
                     theme: root.theme
                     tooltipText: root.ui.findTip || "Find (Ctrl+F)"
@@ -261,7 +266,8 @@ Rectangle {
                     buttonHeight: 28
                     buttonWidth: 30
                     iconSize: 15
-                    cornerRadius: 4
+                    radii: root.radii
+                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                     darkMode: root.darkMode
                     theme: root.theme
                     tooltipText: root.ui.settingsTip || "Settings (Ctrl+,)"
@@ -284,7 +290,8 @@ Rectangle {
                     buttonHeight: 28
                     buttonWidth: 30
                     iconSize: 15
-                    cornerRadius: 4
+                    radii: root.radii
+                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                     darkMode: root.darkMode
                     theme: root.theme
                     tooltipText: root.ui.menuTip || "Menu"
@@ -297,7 +304,7 @@ Rectangle {
             visible: root.showWindowControls
             height: 32
             width: winRow.implicitWidth + 4
-            radius: 6
+            radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
             color: root.bgSurfaceElev
             border.width: 1
             border.color: root.borderControl
@@ -325,7 +332,8 @@ Rectangle {
                     buttonHeight: 28
                     buttonWidth: 30
                     iconSize: 14
-                    cornerRadius: 4
+                    radii: root.radii
+                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                     darkMode: root.darkMode
                     theme: root.theme
                     tooltipText: root.ui.minimizeTip || "Minimize"
@@ -346,7 +354,8 @@ Rectangle {
                     buttonHeight: 28
                     buttonWidth: 30
                     iconSize: 14
-                    cornerRadius: 4
+                    radii: root.radii
+                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                     darkMode: root.darkMode
                     theme: root.theme
                     tooltipText: root.isMaximized ? (root.ui.restoreTip || "Restore") : (root.ui.maximizeTip || "Maximize")
@@ -367,7 +376,8 @@ Rectangle {
                     buttonHeight: 28
                     buttonWidth: 30
                     iconSize: 14
-                    cornerRadius: 4
+                    radii: root.radii
+                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                     darkMode: root.darkMode
                     theme: root.theme
                     dangerHover: true

@@ -145,5 +145,10 @@
   "dlgSaveFile": "Сохранить файл",
   "dlgFilterText": "Текстовые документы",
   "dlgFilterAll": "Все файлы",
-  "dlgReplacePrompt": "Файл «%1» уже существует.\nЗаменить его?"
+  "dlgReplacePrompt": "Файл «%1» уже существует.\nЗаменить его?",
+  "secCorners": "СКРУГЛЕНИЕ УГЛОВ",
+  "cornerOriginal": "Оригинал",
+  "cornerSoft": "Мягкий",
+  "cornerCrisp": "Чёткий",
+  "cornerSharp": "Острый"
 }

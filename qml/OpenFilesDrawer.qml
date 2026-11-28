@@ -11,6 +11,7 @@ Rectangle {
     property bool resizing: false
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property var tabModel: null
     property int activeIndex: 0
     property string activeFilePath: ""
@@ -130,7 +131,7 @@ Rectangle {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 6
+                    radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
                     color: fileRow.isActive ? root.bgSurfaceElev : (rowMa.pressed ? root.borderSubtle : (fileRow.hovered ? root.bgHover : "transparent"))
                     border.width: 1
                     border.color: fileRow.isActive ? root.borderControl : "transparent"
@@ -212,7 +213,8 @@ Rectangle {
                     buttonHeight: root.closeBtnSize
                     buttonWidth: root.closeBtnSize
                     iconSize: Math.max(9, Math.round(10 * root.uiScale))
-                    cornerRadius: 4
+                    radii: root.radii
+                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                     darkMode: root.darkMode
                     theme: root.theme
                     onClicked: root.tabClosed(index)
@@ -272,7 +274,8 @@ Rectangle {
                         buttonHeight: root.closeBtnSize + 2
                         buttonWidth: root.closeBtnSize + 2
                         iconSize: Math.max(10, Math.round(12 * root.uiScale))
-                        cornerRadius: 4
+                        radii: root.radii
+                        cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                         darkMode: root.darkMode
                         theme: root.theme
                         tooltipText: root.ui.refreshFolderTip || "Refresh Folder"
@@ -287,7 +290,8 @@ Rectangle {
                         buttonHeight: root.closeBtnSize + 2
                         buttonWidth: root.closeBtnSize + 2
                         iconSize: Math.max(10, Math.round(11 * root.uiScale))
-                        cornerRadius: 4
+                        radii: root.radii
+                        cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                         darkMode: root.darkMode
                         theme: root.theme
                         tooltipText: root.ui.closeFolderTip || "Close Folder"
@@ -333,7 +337,7 @@ Rectangle {
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: 6
+                        radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
                         color: treeRow.isActiveFile ? root.bgSurfaceElev : (treeMa.pressed ? root.borderSubtle : (treeRow.hovered ? root.bgHover : "transparent"))
                         border.width: 1
                         border.color: treeRow.isActiveFile ? root.borderControl : "transparent"

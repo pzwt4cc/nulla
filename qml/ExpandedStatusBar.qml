@@ -5,6 +5,7 @@ Rectangle {
 
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property var activeTab: null
     property int zoomPercent: 100
     property int selectedChars: 0
@@ -55,7 +56,8 @@ Rectangle {
                 buttonHeight: 24
                 horizontalPadding: 7
                 fontPixelSize: 11
-                cornerRadius: 4
+                radii: root.radii
+                cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                 tooltipText: root.ui.statusGotoTip || "Go to Line (Ctrl+G)"
                 onClicked: root.gotoLineClicked()
             }
@@ -126,7 +128,8 @@ Rectangle {
             buttonHeight: 24
             horizontalPadding: 7
             fontPixelSize: 11
-            cornerRadius: 4
+            radii: root.radii
+            cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
             tooltipText: root.ui.statusLangTip || "Change syntax language"
             onClicked: root.languageClicked()
         }
@@ -148,7 +151,8 @@ Rectangle {
             buttonHeight: 24
             buttonWidth: 22
             iconSize: 11
-            cornerRadius: 4
+            radii: root.radii
+            cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
             tooltipText: root.ui.statusZoomOutTip || "Zoom Out (Ctrl+-)"
             onClicked: root.zoomOutRequested()
         }
@@ -162,7 +166,8 @@ Rectangle {
             buttonHeight: 24
             horizontalPadding: 7
             fontPixelSize: 11
-            cornerRadius: 4
+            radii: root.radii
+            cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
             tooltipText: root.ui.statusZoomResetTip || "Reset Zoom (Ctrl+0)"
             onClicked: root.zoomResetRequested()
         }
@@ -177,7 +182,8 @@ Rectangle {
             buttonHeight: 24
             buttonWidth: 22
             iconSize: 11
-            cornerRadius: 4
+            radii: root.radii
+            cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
             tooltipText: root.ui.statusZoomInTip || "Zoom In (Ctrl++)"
             onClicked: root.zoomInRequested()
         }

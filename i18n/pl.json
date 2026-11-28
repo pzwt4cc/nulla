@@ -145,5 +145,10 @@
   "dlgSaveFile": "Zapisz plik",
   "dlgFilterText": "Dokumenty tekstowe",
   "dlgFilterAll": "Wszystkie pliki",
-  "dlgReplacePrompt": "Plik %1 już istnieje.\nCzy chcesz go zamienić?"
+  "dlgReplacePrompt": "Plik %1 już istnieje.\nCzy chcesz go zamienić?",
+  "secCorners": "ZAOKRĄGLENIE ROGÓW",
+  "cornerOriginal": "Oryginał",
+  "cornerSoft": "Miękki",
+  "cornerCrisp": "Wyraźny",
+  "cornerSharp": "Ostry"
 }

@@ -5,6 +5,7 @@ Rectangle {
 
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property bool open: false
     property bool replaceMode: false
     property bool gotoMode: false
@@ -75,7 +76,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(264, Math.max(0, findRow.width - (root.gotoMode ? 0 : (82 + findNavBox.width + replaceToggleBtn.width + 18))))
                     height: 26
-                    radius: 6
+                    radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
                     color: root.bgEditor
                     border.width: 1
                     border.color: findInput.activeFocus ? root.borderFocus : root.borderControl
@@ -143,7 +144,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     height: 26
                     width: findNavRow.implicitWidth + 2
-                    radius: 6
+                    radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
                     color: root.bgSurfaceElev
                     border.width: 1
                     border.color: root.borderControl
@@ -158,7 +159,8 @@ Rectangle {
                             iconOnly: true
                             ghost: true
                             buttonHeight: 24
-                            cornerRadius: 5
+                            radii: root.radii
+                            cornerRadius: (root.radii && root.radii.btn !== undefined) ? root.radii.btn : 5
                             darkMode: root.darkMode
                 theme: root.theme
                             tooltipText: root.ui.prevMatchTip || "Previous (Shift+Enter)"
@@ -177,7 +179,8 @@ Rectangle {
                             iconOnly: true
                             ghost: true
                             buttonHeight: 24
-                            cornerRadius: 5
+                            radii: root.radii
+                            cornerRadius: (root.radii && root.radii.btn !== undefined) ? root.radii.btn : 5
                             darkMode: root.darkMode
                 theme: root.theme
                             tooltipText: root.ui.nextMatchTip || "Next (Enter)"
@@ -195,7 +198,8 @@ Rectangle {
                     activeChip: root.replaceMode
                     buttonHeight: 26
                     horizontalPadding: 9
-                    cornerRadius: 5
+                    radii: root.radii
+                    cornerRadius: (root.radii && root.radii.btn !== undefined) ? root.radii.btn : 5
                     darkMode: root.darkMode
                 theme: root.theme
                     tooltipText: root.ui.toggleReplaceTip || "Toggle Replace (Ctrl+H)"
@@ -212,7 +216,8 @@ Rectangle {
                 iconOnly: true
                 ghost: true
                 buttonHeight: 26
-                cornerRadius: 5
+                radii: root.radii
+                cornerRadius: (root.radii && root.radii.btn !== undefined) ? root.radii.btn : 5
                 darkMode: root.darkMode
                 theme: root.theme
                 tooltipText: root.ui.closeEscTip || "Close (Esc)"
@@ -241,7 +246,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(264, Math.max(0, replaceRow.width - replaceOneBtn.width - replaceAllBtn.width - 12))
                     height: 26
-                    radius: 6
+                    radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
                     color: root.bgEditor
                     border.width: 1
                     border.color: replaceInput.activeFocus ? root.borderFocus : root.borderControl
@@ -287,7 +292,8 @@ Rectangle {
                     ghost: true
                     buttonHeight: 26
                     horizontalPadding: 10
-                    cornerRadius: 5
+                    radii: root.radii
+                    cornerRadius: (root.radii && root.radii.btn !== undefined) ? root.radii.btn : 5
                     darkMode: root.darkMode
                 theme: root.theme
                     onClicked: root.replaceOneRequested(replaceInput.text)
@@ -300,7 +306,8 @@ Rectangle {
                     ghost: true
                     buttonHeight: 26
                     horizontalPadding: 10
-                    cornerRadius: 5
+                    radii: root.radii
+                    cornerRadius: (root.radii && root.radii.btn !== undefined) ? root.radii.btn : 5
                     darkMode: root.darkMode
                 theme: root.theme
                     onClicked: root.replaceAllRequested(replaceInput.text)

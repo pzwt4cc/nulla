@@ -5,6 +5,7 @@ Rectangle {
 
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property var activeTab: null
     property bool sidebarOpen: true
     property bool folderOpen: false
@@ -51,7 +52,8 @@ Rectangle {
             buttonHeight: root.btnSize
             buttonWidth: root.btnSize
             iconSize: root.iconSize
-            cornerRadius: 7
+            radii: root.radii
+            cornerRadius: (root.radii && root.radii.tab !== undefined) ? root.radii.tab : 7
             darkMode: root.darkMode
             theme: root.theme
             tooltipText: root.ui.toggleSidebarTip || "Open Files & Explorer (Ctrl+B)"
@@ -65,7 +67,8 @@ Rectangle {
             buttonHeight: root.btnSize
             buttonWidth: root.btnSize
             iconSize: root.iconSize
-            cornerRadius: 7
+            radii: root.radii
+            cornerRadius: (root.radii && root.radii.tab !== undefined) ? root.radii.tab : 7
             darkMode: root.darkMode
             theme: root.theme
             tooltipText: root.ui.newTabTip || "New Tab (Ctrl+T)"
@@ -79,7 +82,8 @@ Rectangle {
             buttonHeight: root.btnSize
             buttonWidth: root.btnSize
             iconSize: root.iconSize
-            cornerRadius: 7
+            radii: root.radii
+            cornerRadius: (root.radii && root.radii.tab !== undefined) ? root.radii.tab : 7
             darkMode: root.darkMode
             theme: root.theme
             tooltipText: root.ui.openFileTip || "Open File (Ctrl+O)"
@@ -94,7 +98,8 @@ Rectangle {
             buttonHeight: root.btnSize
             buttonWidth: root.btnSize
             iconSize: root.iconSize
-            cornerRadius: 7
+            radii: root.radii
+            cornerRadius: (root.radii && root.radii.tab !== undefined) ? root.radii.tab : 7
             darkMode: root.darkMode
             theme: root.theme
             tooltipText: root.ui.openFolderTip || "Open Folder (Ctrl+Shift+O)"
@@ -115,7 +120,8 @@ Rectangle {
                 buttonHeight: root.btnSize
                 buttonWidth: root.btnSize
                 iconSize: root.iconSize
-                cornerRadius: 7
+                radii: root.radii
+                cornerRadius: (root.radii && root.radii.tab !== undefined) ? root.radii.tab : 7
                 darkMode: root.darkMode
                 theme: root.theme
                 tooltipText: root.ui.saveFileTip || "Save File (Ctrl+S)"
@@ -149,7 +155,8 @@ Rectangle {
         buttonHeight: root.btnSize
         buttonWidth: root.btnSize
         iconSize: root.iconSize
-        cornerRadius: 7
+        radii: root.radii
+        cornerRadius: (root.radii && root.radii.tab !== undefined) ? root.radii.tab : 7
         darkMode: root.darkMode
         theme: root.theme
         tooltipText: root.ui.settingsTip || "Settings (Ctrl+,)"

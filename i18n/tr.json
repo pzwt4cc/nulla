@@ -145,5 +145,10 @@
   "dlgSaveFile": "Dosyayı Kaydet",
   "dlgFilterText": "Metin Belgeleri",
   "dlgFilterAll": "Tüm Dosyalar",
-  "dlgReplacePrompt": "%1 zaten var.\nDeğiştirmek istiyor musunuz?"
+  "dlgReplacePrompt": "%1 zaten var.\nDeğiştirmek istiyor musunuz?",
+  "secCorners": "KÖŞE YUVARLATMA",
+  "cornerOriginal": "Orijinal",
+  "cornerSoft": "Yumuşak",
+  "cornerCrisp": "Keskin",
+  "cornerSharp": "Sert"
 }

@@ -145,5 +145,10 @@
   "dlgSaveFile": "ファイルを保存",
   "dlgFilterText": "テキスト ドキュメント",
   "dlgFilterAll": "すべてのファイル",
-  "dlgReplacePrompt": "%1 は既に存在します。\n置き換えますか？"
+  "dlgReplacePrompt": "%1 は既に存在します。\n置き換えますか？",
+  "secCorners": "角の丸み",
+  "cornerOriginal": "オリジナル",
+  "cornerSoft": "ソフト",
+  "cornerCrisp": "シャープ",
+  "cornerSharp": "エッジ"
 }

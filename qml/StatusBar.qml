@@ -5,6 +5,7 @@ Rectangle {
 
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property var activeTab: null
     property int zoomPercent: 100
     property int selectedChars: 0
@@ -23,7 +24,9 @@ Rectangle {
     signal zoomOutRequested
     signal zoomResetRequested
 
-    implicitHeight: 42
+    readonly property int btnRadius: (radii && radii.btnSm !== undefined) ? radii.btnSm : 4
+
+    implicitHeight: 34
     height: implicitHeight
     clip: true
     color: "transparent"
@@ -35,36 +38,18 @@ Rectangle {
         color: root.borderSubtle
     }
 
-    Rectangle {
-        id: leftInfoPill
-        anchors.left: parent.left
-        anchors.leftMargin: 10
-        anchors.verticalCenter: parent.verticalCenter
-        height: 28
-        width: Math.min(leftInfoRow.implicitWidth + 4, Math.max(0, root.width - rightStatusRow.width - 30))
+    Item {
+        x: 10
+        y: 0
+        width: Math.max(0, rightStatusRow.x - 22)
+        height: parent.height
         clip: true
-        radius: 6
-        color: root.bgSurfaceElev
-        border.width: 1
-        border.color: root.borderControl
-
-        Rectangle {
-            anchors.top: parent.top
-            anchors.topMargin: 1
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: 5
-            anchors.rightMargin: 5
-            height: 1
-            color: root.theme.sheen || (root.darkMode ? "#12ffffff" : "#80ffffff")
-        }
 
         Row {
             id: leftInfoRow
             anchors.left: parent.left
-            anchors.leftMargin: 2
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 0
+            spacing: 6
 
             M3Button {
                 anchors.verticalCenter: parent.verticalCenter
@@ -72,19 +57,20 @@ Rectangle {
                 ghost: true
                 darkMode: root.darkMode
                 theme: root.theme
+                radii: root.radii
                 buttonHeight: 24
-                horizontalPadding: 9
+                horizontalPadding: 7
                 fontPixelSize: 12
-                cornerRadius: 4
+                cornerRadius: root.btnRadius
                 tooltipText: root.ui.statusGotoTip || "Go to Line (Ctrl+G)"
                 onClicked: root.gotoLineClicked()
             }
 
-            Rectangle {
-                width: 1
-                height: 13
+            Text {
                 anchors.verticalCenter: parent.verticalCenter
-                color: root.borderSubtle
+                text: "·"
+                color: root.fgGutter
+                font.pixelSize: 12
             }
 
             Text {
@@ -93,24 +79,20 @@ Rectangle {
                 text: lines + " " + (lines === 1 ? (root.ui.statusLineOne || "line") : (root.ui.statusLineMany || "lines"))
                 color: root.fgMuted
                 font.pixelSize: 12
-                leftPadding: 9
-                rightPadding: 9
-            }
-
-            Rectangle {
-                visible: root.activeTab ? root.activeTab.modified : false
-                width: 1
-                height: 13
-                anchors.verticalCenter: parent.verticalCenter
-                color: root.borderSubtle
             }
 
             Row {
                 visible: root.activeTab ? root.activeTab.modified : false
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
-                leftPadding: 9
-                rightPadding: 9
+                leftPadding: 2
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "·"
+                    color: root.fgGutter
+                    font.pixelSize: 12
+                }
 
                 Rectangle {
                     width: 6
@@ -136,105 +118,78 @@ Rectangle {
         anchors.right: parent.right
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 8
+        spacing: 4
 
         M3Button {
             anchors.verticalCenter: parent.verticalCenter
             text: root.activeTab ? (root.activeTab.statusLanguage === "Plain" ? (root.ui.langPlain || "Plain") : root.activeTab.statusLanguage) : (root.ui.langPlain || "Plain")
             iconKind: "chevron"
             iconOnRight: true
-            iconSize: 12
-            elevated: true
+            iconSize: 11
+            ghost: true
             darkMode: root.darkMode
             theme: root.theme
-            buttonHeight: 28
-            horizontalPadding: 11
+            radii: root.radii
+            buttonHeight: 24
+            horizontalPadding: 8
             fontPixelSize: 12
-            cornerRadius: 6
+            cornerRadius: root.btnRadius
             tooltipText: root.ui.statusLangTip || "Change syntax language"
             onClicked: root.languageClicked()
         }
 
-        Rectangle {
+        Text {
             anchors.verticalCenter: parent.verticalCenter
-            height: 28
-            width: zoomPillRow.implicitWidth + 4
-            radius: 6
-            color: root.bgSurfaceElev
-            border.width: 1
-            border.color: root.borderControl
+            text: "·"
+            color: root.fgGutter
+            font.pixelSize: 12
+        }
 
-            Rectangle {
-                anchors.top: parent.top
-                anchors.topMargin: 1
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: 5
-                anchors.rightMargin: 5
-                height: 1
-                color: root.theme.sheen || (root.darkMode ? "#12ffffff" : "#80ffffff")
-            }
+        M3Button {
+            anchors.verticalCenter: parent.verticalCenter
+            iconKind: "minus"
+            iconOnly: true
+            ghost: true
+            darkMode: root.darkMode
+            theme: root.theme
+            radii: root.radii
+            buttonHeight: 24
+            buttonWidth: 22
+            iconSize: 12
+            cornerRadius: root.btnRadius
+            tooltipText: root.ui.statusZoomOutTip || "Zoom Out (Ctrl+-)"
+            onClicked: root.zoomOutRequested()
+        }
 
-            Row {
-                id: zoomPillRow
-                anchors.centerIn: parent
-                spacing: 0
+        M3Button {
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.zoomPercent + "%"
+            ghost: true
+            darkMode: root.darkMode
+            theme: root.theme
+            radii: root.radii
+            buttonHeight: 24
+            horizontalPadding: 7
+            fontPixelSize: 12
+            cornerRadius: root.btnRadius
+            tooltipText: root.ui.statusZoomResetTip || "Reset Zoom (Ctrl+0)"
+            onClicked: root.zoomResetRequested()
+        }
 
-                M3Button {
-                    iconKind: "minus"
-                    iconOnly: true
-                    ghost: true
-                    darkMode: root.darkMode
-                    theme: root.theme
-                    buttonHeight: 24
-                    buttonWidth: 26
-                    iconSize: 12
-                    cornerRadius: 4
-                    tooltipText: root.ui.statusZoomOutTip || "Zoom Out (Ctrl+-)"
-                    onClicked: root.zoomOutRequested()
-                }
-
-                Rectangle {
-                    width: 1
-                    height: 13
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: root.borderSubtle
-                }
-
-                M3Button {
-                    text: root.zoomPercent + "%"
-                    ghost: true
-                    darkMode: root.darkMode
-                    theme: root.theme
-                    buttonHeight: 24
-                    horizontalPadding: 9
-                    fontPixelSize: 12
-                    cornerRadius: 4
-                    tooltipText: root.ui.statusZoomResetTip || "Reset Zoom (Ctrl+0)"
-                    onClicked: root.zoomResetRequested()
-                }
-
-                Rectangle {
-                    width: 1
-                    height: 13
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: root.borderSubtle
-                }
-
-                M3Button {
-                    iconKind: "plus"
-                    iconOnly: true
-                    ghost: true
-                    darkMode: root.darkMode
-                    theme: root.theme
-                    buttonHeight: 24
-                    buttonWidth: 26
-                    iconSize: 12
-                    cornerRadius: 4
-                    tooltipText: root.ui.statusZoomInTip || "Zoom In (Ctrl++)"
-                    onClicked: root.zoomInRequested()
-                }
-            }
+        M3Button {
+            anchors.verticalCenter: parent.verticalCenter
+            iconKind: "plus"
+            iconOnly: true
+            ghost: true
+            darkMode: root.darkMode
+            theme: root.theme
+            radii: root.radii
+            buttonHeight: 24
+            buttonWidth: 22
+            iconSize: 12
+            cornerRadius: root.btnRadius
+            tooltipText: root.ui.statusZoomInTip || "Zoom In (Ctrl++)"
+            onClicked: root.zoomInRequested()
         }
     }
 }

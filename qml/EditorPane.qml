@@ -9,6 +9,7 @@ Item {
     property var session: null
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property bool showLineNumbers: true
     property bool showIndentGuides: true
     property int zoomPercent: 100
@@ -482,6 +483,7 @@ Item {
         id: contextMenu
         darkMode: pane.darkMode
         theme: pane.theme
+        radii: pane.radii
         ui: pane.ui
         canUndo: pane.session ? pane.session.canUndo : false
         canRedo: pane.session ? pane.session.canRedo : false

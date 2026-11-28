@@ -6,6 +6,7 @@ Popup {
 
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property var ui: ({})
     property bool canUndo: false
     property bool canRedo: false
@@ -45,7 +46,7 @@ Popup {
     }
 
     background: Rectangle {
-        radius: 7
+        radius: (root.radii && root.radii.popup !== undefined) ? root.radii.popup : 7
         color: root.bgSurfaceElev
         border.width: 1
         border.color: root.borderControl
@@ -97,7 +98,7 @@ Popup {
                 Rectangle {
                     width: parent.width
                     height: 28
-                    radius: 5
+                    radius: (root.radii && root.radii.btn !== undefined) ? root.radii.btn : 5
                     color: !modelData.enabled ? "transparent" : (itemMa.pressed ? (root.theme.bgPressed || (root.darkMode ? "#282b34" : "#d8dce5")) : (itemMa.containsMouse ? root.bgHover : "transparent"))
                     border.width: 1
                     border.color: (modelData.enabled && itemMa.containsMouse) ? root.borderControl : "transparent"

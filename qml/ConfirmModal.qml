@@ -6,6 +6,7 @@ Item {
     property bool open: false
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property bool errorOnly: false
     property string title: ""
     property string message: ""
@@ -50,7 +51,7 @@ Item {
         width: Math.max(0, Math.min(parent.width - 48, 396))
         height: Math.max(0, Math.min(parent.height - 40, contentCol.implicitHeight + 40))
         anchors.centerIn: parent
-        radius: 12
+        radius: (root.radii && root.radii.modal !== undefined) ? root.radii.modal : 12
         color: theme.bgCard || (darkMode ? "#17191e" : "#ffffff")
         border.width: 1
         border.color: theme.borderControl || (darkMode ? "#2c303a" : "#cfd4df")
@@ -116,7 +117,7 @@ Item {
                     darkMode: root.darkMode
                     theme: root.theme
                     buttonHeight: 32
-                    cornerRadius: 9
+                    cornerRadius: (root.radii && root.radii.btnLg !== undefined) ? root.radii.btnLg : 9
                     horizontalPadding: 12
                     onClicked: root.cancelled()
                 }
@@ -129,7 +130,7 @@ Item {
                     theme: root.theme
                     dangerHover: true
                     buttonHeight: 32
-                    cornerRadius: 9
+                    cornerRadius: (root.radii && root.radii.btnLg !== undefined) ? root.radii.btnLg : 9
                     horizontalPadding: 12
                     onClicked: root.discarded()
                 }
@@ -140,7 +141,7 @@ Item {
                     theme: root.theme
                     primaryFill: true
                     buttonHeight: 32
-                    cornerRadius: 9
+                    cornerRadius: (root.radii && root.radii.btnLg !== undefined) ? root.radii.btnLg : 9
                     horizontalPadding: 14
                     onClicked: root.errorOnly ? root.cancelled() : root.saved()
                 }

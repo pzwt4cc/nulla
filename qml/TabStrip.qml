@@ -5,6 +5,7 @@ Rectangle {
 
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property var tabModel: null
     property int tabCount: 1
     property int activeIndex: 0
@@ -97,7 +98,7 @@ Rectangle {
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: 6
+                        radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
                         color: tabItem.isActive ? root.bgEditor : (tabMa.pressed ? root.borderSubtle : (tabItem.hovered ? root.bgHover : "transparent"))
                         border.width: 1
                         border.color: tabItem.isActive ? root.borderControl : (tabItem.hovered ? root.borderControl : "transparent")
@@ -184,7 +185,8 @@ Rectangle {
                         buttonHeight: 20
                         buttonWidth: 20
                         iconSize: 11
-                        cornerRadius: 4
+                        radii: root.radii
+                        cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
                         darkMode: root.darkMode
             theme: root.theme
                         onClicked: root.tabClosed(index)
@@ -205,7 +207,8 @@ Rectangle {
         buttonHeight: 28
         buttonWidth: 28
         iconSize: 15
-        cornerRadius: 6
+        radii: root.radii
+        cornerRadius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
         darkMode: root.darkMode
             theme: root.theme
         tooltipText: root.ui.newTabTip || "New Tab (Ctrl+T)"

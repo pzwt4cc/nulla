@@ -7,6 +7,7 @@ Item {
     property bool open: false
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property var backend: null
     property var ui: ({})
 
@@ -69,7 +70,7 @@ Item {
         width: Math.max(0, Math.min(parent.width - 40, 380))
         height: Math.max(0, Math.min(parent.height - 40, mainCol.implicitHeight + 36))
         anchors.centerIn: parent
-        radius: 12
+        radius: (root.radii && root.radii.modal !== undefined) ? root.radii.modal : 12
         color: root.bgCard
         border.width: 1
         border.color: theme.borderControl || (darkMode ? "#2c303a" : "#cfd4df")
@@ -125,7 +126,7 @@ Item {
                     darkMode: root.darkMode
                     theme: root.theme
                     buttonHeight: 28
-                    cornerRadius: 9
+                    cornerRadius: (root.radii && root.radii.btnLg !== undefined) ? root.radii.btnLg : 9
                     onClicked: root.closed()
                 }
             }
@@ -139,7 +140,7 @@ Item {
             Rectangle {
                 width: parent.width
                 height: 36
-                radius: 10
+                radius: (root.radii && root.radii.box !== undefined) ? root.radii.box : 10
                 color: root.bgGroup
                 border.width: 1
                 border.color: langSearch.activeFocus ? (theme.borderFocus || (darkMode ? "#6e7687" : "#687082")) : root.borderGroup
@@ -207,7 +208,7 @@ Item {
                 delegate: M3Button {
                     width: langList.width - 8
                     buttonHeight: 32
-                    cornerRadius: 9
+                    cornerRadius: (root.radii && root.radii.btnLg !== undefined) ? root.radii.btnLg : 9
                     fontPixelSize: 13
                     text: modelData.name
                     ghost: !(root.backend && root.backend.languageId === modelData.id)

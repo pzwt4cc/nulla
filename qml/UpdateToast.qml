@@ -5,6 +5,7 @@ Rectangle {
 
     property bool darkMode: true
     property var theme: ({})
+    property var radii: ({})
     property var ui: ({})
     property var updater: null
     property bool suppressed: false
@@ -21,7 +22,7 @@ Rectangle {
     visible: !!(updater && updater.bannerVisible && !suppressed)
     width: Math.min(344, Math.max(220, (parent ? parent.width : 400) - 28))
     height: toastCol.implicitHeight + 24
-    radius: 11
+    radius: (root.radii && root.radii.toast !== undefined) ? root.radii.toast : 11
     color: bgCard
     border.width: 1
     border.color: borderCard
@@ -104,7 +105,8 @@ Rectangle {
                 theme: root.theme
                 buttonHeight: 24
                 iconSize: 13
-                cornerRadius: 7
+                radii: root.radii
+                cornerRadius: (root.radii && root.radii.tab !== undefined) ? root.radii.tab : 7
                 tooltipText: root.ui.updBtnLater || "Later"
                 onClicked: if (root.updater) {
                     root.updater.dismissBanner();
@@ -166,7 +168,7 @@ Rectangle {
                 theme: root.theme
                 buttonHeight: 26
                 horizontalPadding: 9
-                cornerRadius: 8
+                cornerRadius: (root.radii && root.radii.btnMd !== undefined) ? root.radii.btnMd : 8
                 fontPixelSize: 11
                 onClicked: if (root.updater) {
                     root.updater.skipVersion();
@@ -180,7 +182,7 @@ Rectangle {
                 theme: root.theme
                 buttonHeight: 26
                 horizontalPadding: 9
-                cornerRadius: 8
+                cornerRadius: (root.radii && root.radii.btnMd !== undefined) ? root.radii.btnMd : 8
                 fontPixelSize: 11
                 onClicked: if (root.updater) {
                     root.updater.dismissBanner();
@@ -194,7 +196,7 @@ Rectangle {
                 theme: root.theme
                 buttonHeight: 26
                 horizontalPadding: 11
-                cornerRadius: 8
+                cornerRadius: (root.radii && root.radii.btnMd !== undefined) ? root.radii.btnMd : 8
                 fontPixelSize: 11
                 text: {
                     if (!root.updater) {
