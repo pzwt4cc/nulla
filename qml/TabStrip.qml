@@ -88,11 +88,16 @@ Rectangle {
 
                     onIsActiveChanged: {
                         if (isActive) {
-                            if (x < tabFlick.contentX) {
-                                tabFlick.contentX = x;
-                            } else if (x + width > tabFlick.contentX + tabFlick.width) {
-                                tabFlick.contentX = Math.max(0, x + width - tabFlick.width);
-                            }
+                            Qt.callLater(function () {
+                                if (!tabItem || !tabItem.isActive) {
+                                    return;
+                                }
+                                if (tabItem.x < tabFlick.contentX) {
+                                    tabFlick.contentX = tabItem.x;
+                                } else if (tabItem.x + tabItem.width > tabFlick.contentX + tabFlick.width) {
+                                    tabFlick.contentX = Math.max(0, tabItem.x + tabItem.width - tabFlick.width);
+                                }
+                            });
                         }
                     }
 

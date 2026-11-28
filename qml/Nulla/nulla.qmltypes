@@ -22,8 +22,18 @@ Module {
             ]
         }
         Enum {
+            name: "CornerRadiusMode"
+            lineNumber: 106
+            values: [
+                "RadiusOriginal",
+                "RadiusSoft",
+                "RadiusCrisp",
+                "RadiusSharp"
+            ]
+        }
+        Enum {
             name: "LayoutMode"
-            lineNumber: 101
+            lineNumber: 114
             values: ["LayoutMinimal", "LayoutExpanded"]
         }
         Property {
@@ -90,6 +100,15 @@ Module {
             notify: "themeChanged"
             index: 6
             lineNumber: 59
+        }
+        Property {
+            name: "cornerRadiusMode"
+            type: "int"
+            read: "cornerRadiusMode"
+            write: "setCornerRadiusMode"
+            notify: "settingsChanged"
+            index: 7
+            lineNumber: 61
         }
         Property {
             name: "layoutMode"

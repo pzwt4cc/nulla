@@ -206,18 +206,21 @@ Item {
                 }
 
                 delegate: M3Button {
+                    readonly property string langId: (modelData && modelData.id) ? modelData.id : ""
+                    readonly property string langName: (modelData && modelData.name) ? modelData.name : ""
+
                     width: langList.width - 8
                     buttonHeight: 32
                     cornerRadius: (root.radii && root.radii.btnLg !== undefined) ? root.radii.btnLg : 9
                     fontPixelSize: 13
-                    text: modelData.name
-                    ghost: !(root.backend && root.backend.languageId === modelData.id)
+                    text: langName
+                    ghost: !(root.backend && root.backend.languageId === langId)
                     darkMode: root.darkMode
                     theme: root.theme
-                    activeChip: root.backend && root.backend.languageId === modelData.id
+                    activeChip: root.backend && root.backend.languageId === langId
                     onClicked: {
-                        if (root.backend) {
-                            root.backend.languageId = modelData.id;
+                        if (root.backend && langId !== "") {
+                            root.backend.languageId = langId;
                         }
                         root.closed();
                     }

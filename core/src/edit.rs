@@ -53,13 +53,41 @@ impl NullaDoc {
         }
     }
 
+    fn shrink_oversized_scratch(&mut self) {
+        const MAX_STR_CAP: usize = 64 * 1024;
+        const MAX_VEC_CAP: usize = 2048;
+        if self.last_string_result.capacity() > MAX_STR_CAP {
+            self.last_string_result = String::new();
+        }
+        if self.scratch_utf8.capacity() > MAX_STR_CAP {
+            self.scratch_utf8 = String::new();
+        }
+        if self.scratch_slice.capacity() > MAX_STR_CAP {
+            self.scratch_slice = String::new();
+        }
+        if self.scratch_lines.capacity() > MAX_VEC_CAP {
+            self.scratch_lines = Vec::new();
+        }
+        if self.scratch_tokens.capacity() > MAX_VEC_CAP {
+            self.scratch_tokens = Vec::new();
+        }
+        if self.scratch_guides.capacity() > MAX_VEC_CAP {
+            self.scratch_guides = Vec::new();
+        }
+        if self.scratch_guide_offs.capacity() > MAX_VEC_CAP {
+            self.scratch_guide_offs = Vec::new();
+        }
+    }
+
     pub fn clear(&mut self) {
         self.buf.clear();
         self.cursor = 0;
         self.anchor = 0;
         self.desired_vis_col = None;
+        self.lang = LangId::Plain;
         self.syntax_state.invalidate();
         self.indent_state.invalidate();
+        self.shrink_oversized_scratch();
     }
 
     pub fn load_file(&mut self, path: &str) -> io::Result<()> {
@@ -69,6 +97,7 @@ impl NullaDoc {
         self.desired_vis_col = None;
         self.syntax_state.invalidate();
         self.indent_state.invalidate();
+        self.shrink_oversized_scratch();
         let sample_end = self.buf.clamp_char_boundary(4096.min(self.buf.byte_len()));
         let sample = self.buf.slice_to_string(0, sample_end);
         self.lang = detect_language(path, &sample);
@@ -94,6 +123,7 @@ impl NullaDoc {
         self.desired_vis_col = None;
         self.syntax_state.invalidate();
         self.indent_state.invalidate();
+        self.shrink_oversized_scratch();
         let sample_end = self.buf.clamp_char_boundary(4096.min(self.buf.byte_len()));
         let sample = self.buf.slice_to_string(0, sample_end);
         self.lang = detect_language(file_path_hint, &sample);
@@ -488,7 +518,7 @@ impl NullaDoc {
         raw_text: &str,
         timestamp_ms: u64,
     ) {
-        if rep_len <= 0 {
+        if rep_len <= 0 && rel_start == 0 {
             if !raw_text.is_empty() {
                 self.insert_text(raw_text, timestamp_ms);
             }
@@ -516,7 +546,7 @@ impl NullaDoc {
             }
         }
         let mut del_end = del_start;
-        let mut rem_del = rep_len as usize;
+        let mut rem_del = rep_len.max(0) as usize;
         let total = self.buf.byte_len();
         while rem_del > 0 && del_end < total {
             let next = self.buf.next_char_boundary(del_end);
@@ -526,6 +556,9 @@ impl NullaDoc {
             rem_del = rem_del.saturating_sub(u16_len);
         }
         let clean = sanitize_insert(raw_text);
+        if del_start == del_end && clean.is_empty() {
+            return;
+        }
         let new_cursor = del_start + clean.len();
         self.buf.edit_with_undo(
             del_start,
@@ -794,7 +827,8 @@ impl NullaDoc {
         }
 
         let mut updated = String::with_capacity(block.len() + lines.len() * (prefix.len() + 1));
-        let mut first_delta: isize = 0;
+        let cursor_in_first = self.cursor.saturating_sub(block_s);
+        let mut first_cursor_new = cursor_in_first;
 
         if !has_non_empty {
             for (idx, &line) in lines.iter().enumerate() {
@@ -804,8 +838,8 @@ impl NullaDoc {
                 updated.push_str(line);
                 updated.push_str(prefix);
                 updated.push(' ');
-                if idx == 0 {
-                    first_delta = (prefix.len() + 1) as isize;
+                if idx == 0 && cursor_in_first >= line.len() {
+                    first_cursor_new = cursor_in_first + prefix.len() + 1;
                 }
             }
         } else if all_commented {
@@ -828,7 +862,11 @@ impl NullaDoc {
                     after_prefix
                 };
                 if idx == 0 {
-                    first_delta = -((drop_end - ws) as isize);
+                    if cursor_in_first >= drop_end {
+                        first_cursor_new = cursor_in_first - (drop_end - ws);
+                    } else if cursor_in_first > ws {
+                        first_cursor_new = ws;
+                    }
                 }
                 updated.push_str(&line[..ws]);
                 updated.push_str(&line[drop_end..]);
@@ -856,8 +894,8 @@ impl NullaDoc {
                 updated.push_str(prefix);
                 updated.push(' ');
                 updated.push_str(&line[at..]);
-                if idx == 0 {
-                    first_delta = (prefix.len() + 1) as isize;
+                if idx == 0 && cursor_in_first >= at {
+                    first_cursor_new = cursor_in_first + prefix.len() + 1;
                 }
             }
         }
@@ -865,8 +903,7 @@ impl NullaDoc {
         let (new_anchor, new_cursor) = if had_sel {
             (block_s, block_s + updated.len())
         } else {
-            let shifted = (self.cursor as isize + first_delta).max(block_s as isize) as usize;
-            let clamped = shifted.min(block_s + updated.len());
+            let clamped = (block_s + first_cursor_new).min(block_s + updated.len());
             (clamped, clamped)
         };
 

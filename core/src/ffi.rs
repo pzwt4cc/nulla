@@ -5,12 +5,13 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ptr;
 use std::slice;
 
-unsafe fn slice_to_lossy_str<'a>(ptr: *const u8, len: usize) -> std::borrow::Cow<'a, str> {
+unsafe fn with_lossy_str<R>(ptr: *const u8, len: usize, f: impl FnOnce(&str) -> R) -> R {
     if ptr.is_null() || len == 0 || len > isize::MAX as usize {
-        return std::borrow::Cow::Borrowed("");
+        return f("");
     }
     let raw = unsafe { slice::from_raw_parts(ptr, len) };
-    String::from_utf8_lossy(raw)
+    let cow = String::from_utf8_lossy(raw);
+    f(&cow)
 }
 
 unsafe fn write_str_out(s: &str, out_ptr: *mut *const u8, out_len: *mut usize) {
@@ -57,8 +58,7 @@ pub unsafe extern "C" fn nulla_doc_load_file(
         return false;
     }
     catch_unwind(AssertUnwindSafe(|| unsafe {
-        let path = slice_to_lossy_str(path_ptr, path_len);
-        (*doc).load_file(&path).is_ok()
+        with_lossy_str(path_ptr, path_len, |path| (*doc).load_file(path).is_ok())
     }))
     .unwrap_or(false)
 }
@@ -73,8 +73,7 @@ pub unsafe extern "C" fn nulla_doc_save_file(
         return false;
     }
     catch_unwind(AssertUnwindSafe(|| unsafe {
-        let path = slice_to_lossy_str(path_ptr, path_len);
-        (*doc).save_file(&path).is_ok()
+        with_lossy_str(path_ptr, path_len, |path| (*doc).save_file(path).is_ok())
     }))
     .unwrap_or(false)
 }
@@ -96,8 +95,7 @@ pub unsafe extern "C" fn nulla_doc_set_text(
         } else {
             slice::from_raw_parts(text_ptr, text_len)
         };
-        let path = slice_to_lossy_str(path_ptr, path_len);
-        (*doc).set_text(raw, &path);
+        with_lossy_str(path_ptr, path_len, |path| (*doc).set_text(raw, path));
     }));
 }
 
@@ -210,9 +208,9 @@ pub unsafe extern "C" fn nulla_doc_set_language(
         return;
     }
     let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
-        let lang = slice_to_lossy_str(lang_ptr, lang_len);
-        let path = slice_to_lossy_str(path_ptr, path_len);
-        (*doc).set_language(&lang, &path);
+        with_lossy_str(lang_ptr, lang_len, |lang| {
+            with_lossy_str(path_ptr, path_len, |path| (*doc).set_language(lang, path));
+        });
     }));
 }
 
@@ -226,8 +224,7 @@ pub unsafe extern "C" fn nulla_doc_refresh_auto_language(
         return false;
     }
     catch_unwind(AssertUnwindSafe(|| unsafe {
-        let path = slice_to_lossy_str(path_ptr, path_len);
-        (*doc).refresh_auto_language(&path)
+        with_lossy_str(path_ptr, path_len, |path| (*doc).refresh_auto_language(path))
     }))
     .unwrap_or(false)
 }
@@ -290,6 +287,10 @@ pub unsafe extern "C" fn nulla_supported_language_at(
     name_ptr: *mut *const u8,
     name_len: *mut usize,
 ) -> bool {
+    unsafe {
+        write_str_out("", id_ptr, id_len);
+        write_str_out("", name_ptr, name_len);
+    }
     let Some(&lang) = SUPPORTED_LANGUAGES.get(idx) else {
         return false;
     };
@@ -538,8 +539,7 @@ pub unsafe extern "C" fn nulla_doc_insert_text(
         return;
     }
     let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
-        let s = slice_to_lossy_str(text_ptr, text_len);
-        (*doc).insert_text(&s, ts_ms);
+        with_lossy_str(text_ptr, text_len, |s| (*doc).insert_text(s, ts_ms));
     }));
 }
 
@@ -556,8 +556,9 @@ pub unsafe extern "C" fn nulla_doc_replace_utf16(
         return;
     }
     let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
-        let s = slice_to_lossy_str(text_ptr, text_len);
-        (*doc).replace_utf16_range(rel_start, rep_len, &s, ts_ms);
+        with_lossy_str(text_ptr, text_len, |s| {
+            (*doc).replace_utf16_range(rel_start, rep_len, s, ts_ms);
+        });
     }));
 }
 
@@ -714,8 +715,7 @@ pub unsafe extern "C" fn nulla_doc_find(
         return false;
     }
     catch_unwind(AssertUnwindSafe(|| unsafe {
-        let q = slice_to_lossy_str(q_ptr, q_len);
-        (*doc).find(&q, forward, wrap)
+        with_lossy_str(q_ptr, q_len, |q| (*doc).find(q, forward, wrap))
     }))
     .unwrap_or(false)
 }
@@ -740,8 +740,7 @@ pub unsafe extern "C" fn nulla_doc_match_stats(
         return;
     }
     let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
-        let q = slice_to_lossy_str(q_ptr, q_len);
-        let (cur, tot) = (*doc).match_stats(&q);
+        let (cur, tot) = with_lossy_str(q_ptr, q_len, |q| (*doc).match_stats(q));
         if !out_cur.is_null() {
             *out_cur = cur;
         }
@@ -764,9 +763,9 @@ pub unsafe extern "C" fn nulla_doc_replace_current_and_find(
         return false;
     }
     catch_unwind(AssertUnwindSafe(|| unsafe {
-        let q = slice_to_lossy_str(q_ptr, q_len);
-        let r = slice_to_lossy_str(r_ptr, r_len);
-        (*doc).replace_current_and_find(&q, &r, ts_ms)
+        with_lossy_str(q_ptr, q_len, |q| {
+            with_lossy_str(r_ptr, r_len, |r| (*doc).replace_current_and_find(q, r, ts_ms))
+        })
     }))
     .unwrap_or(false)
 }
@@ -784,9 +783,9 @@ pub unsafe extern "C" fn nulla_doc_replace_all(
         return 0;
     }
     catch_unwind(AssertUnwindSafe(|| unsafe {
-        let q = slice_to_lossy_str(q_ptr, q_len);
-        let r = slice_to_lossy_str(r_ptr, r_len);
-        (*doc).replace_all(&q, &r, ts_ms)
+        with_lossy_str(q_ptr, q_len, |q| {
+            with_lossy_str(r_ptr, r_len, |r| (*doc).replace_all(q, r, ts_ms))
+        })
     }))
     .unwrap_or(0)
 }

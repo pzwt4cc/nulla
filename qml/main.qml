@@ -17,6 +17,7 @@ ApplicationWindow {
     property bool forceClose: false
     property string pendingAction: ""
     property int pendingTabIndex: -1
+    property var pendingDiscardTabs: []
     property real menuAnchorX: 0
 
     readonly property bool dark: editorBackend.effectiveDark
@@ -81,6 +82,20 @@ ApplicationWindow {
             confirmModal.title = title;
             confirmModal.message = message;
             confirmModal.open = true;
+        }
+    }
+
+    Connections {
+        target: editorBackend.activeTab
+        function onContentChanged() {
+            if (findBar.open && !findBar.gotoMode) {
+                win.updateMatchStats();
+            }
+        }
+        function onSelectionChanged() {
+            if (findBar.open && !findBar.gotoMode) {
+                win.updateMatchStats();
+            }
         }
     }
 
@@ -179,8 +194,18 @@ ApplicationWindow {
         editorBackend.closeTabImmediate(index);
     }
 
+    function nextPendingDirtyTab() {
+        const count = editorBackend.tabCount;
+        for (let i = 0; i < count; ++i) {
+            if (editorBackend.isTabModified(i) && win.pendingDiscardTabs.indexOf(i) === -1) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     function requestQuit() {
-        const dirtyIdx = editorBackend.firstModifiedTabIndex();
+        const dirtyIdx = nextPendingDirtyTab();
         if (dirtyIdx >= 0) {
             editorBackend.activateTab(dirtyIdx);
             win.pendingAction = "quitApp";
@@ -191,12 +216,13 @@ ApplicationWindow {
             confirmModal.open = true;
             return;
         }
+        win.pendingDiscardTabs = [];
         win.forceClose = true;
         win.close();
     }
 
     function requestUpdateRestart() {
-        const dirtyIdx = editorBackend.firstModifiedTabIndex();
+        const dirtyIdx = nextPendingDirtyTab();
         if (dirtyIdx >= 0) {
             editorBackend.activateTab(dirtyIdx);
             win.pendingAction = "applyUpdate";
@@ -207,6 +233,7 @@ ApplicationWindow {
             confirmModal.open = true;
             return;
         }
+        win.pendingDiscardTabs = [];
         if (editorBackend.updater && editorBackend.updater.installAndRestart()) {
             win.forceClose = true;
             win.close();
@@ -436,6 +463,7 @@ ApplicationWindow {
                 confirmModal.open = false;
                 win.pendingAction = "";
                 win.pendingTabIndex = -1;
+                win.pendingDiscardTabs = [];
             } else if (languageModal.open) {
                 languageModal.open = false;
             } else if (settingsModal.open && settingsModal.dropdownOpen) {
@@ -451,7 +479,9 @@ ApplicationWindow {
                 closeFindBar();
                 return;
             }
-            focusActiveEditor();
+            if (!findBar.open) {
+                focusActiveEditor();
+            }
         }
     }
 
@@ -900,6 +930,11 @@ ApplicationWindow {
             modal: true
             focus: true
             closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+            onClosed: {
+                if (!win.modalOpen && !findBar.open) {
+                    win.focusActiveEditor();
+                }
+            }
             Overlay.modal: Rectangle {
                 color: "transparent"
             }
@@ -1074,14 +1109,23 @@ ApplicationWindow {
                                         const a = modelData.act;
                                         if (a === "new")
                                             editorBackend.newTab();
-                                        else if (a === "open")
+                                        else if (a === "open") {
                                             editorBackend.openFileDialog();
-                                        else if (a === "openfolder")
+                                            if (!win.modalOpen && !findBar.open)
+                                                win.focusActiveEditor();
+                                        } else if (a === "openfolder") {
                                             editorBackend.openFolderDialog();
-                                        else if (a === "save")
+                                            if (!win.modalOpen && !findBar.open)
+                                                win.focusActiveEditor();
+                                        } else if (a === "save") {
                                             editorBackend.saveFile();
-                                        else if (a === "saveas")
+                                            if (!win.modalOpen && !findBar.open)
+                                                win.focusActiveEditor();
+                                        } else if (a === "saveas") {
                                             editorBackend.saveFileAsDialog();
+                                            if (!win.modalOpen && !findBar.open)
+                                                win.focusActiveEditor();
+                                        }
                                         else if (a === "closetab")
                                             requestCloseTab(editorBackend.activeTabIndex);
                                         else if (a === "find")
@@ -1154,11 +1198,20 @@ ApplicationWindow {
                 open = false;
                 win.pendingAction = "";
                 win.pendingTabIndex = -1;
-                focusActiveEditor();
+                win.pendingDiscardTabs = [];
+                if (!findBar.open) {
+                    focusActiveEditor();
+                }
             }
             onDiscarded: {
                 open = false;
-                editorBackend.discardTabChanges(win.pendingTabIndex);
+                if (win.pendingAction === "closeTab") {
+                    editorBackend.discardTabChanges(win.pendingTabIndex);
+                } else if (win.pendingTabIndex >= 0) {
+                    const next = win.pendingDiscardTabs.slice();
+                    next.push(win.pendingTabIndex);
+                    win.pendingDiscardTabs = next;
+                }
                 win.continuePendingAction();
             }
             onSaved: {
@@ -1168,6 +1221,10 @@ ApplicationWindow {
                 } else {
                     win.pendingAction = "";
                     win.pendingTabIndex = -1;
+                    win.pendingDiscardTabs = [];
+                    if (!findBar.open) {
+                        focusActiveEditor();
+                    }
                 }
             }
         }

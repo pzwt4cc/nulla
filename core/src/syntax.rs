@@ -526,6 +526,21 @@ fn scan_multiline_only(lang: LangId, mut state: u8, line: &str) -> u8 {
                 } else if i + 1 < len && b[i] == b'/' && b[i + 1] == b'*' {
                     state = 1;
                     i += 2;
+                } else if lang == LangId::Rust && b[i] == b'\'' {
+                    if i + 2 < len && b[i + 1] != b'\\' && line.is_char_boundary(i + 1) {
+                        let next_ch = step_utf8(line, i + 1);
+                        if next_ch < len && b[next_ch] == b'\'' {
+                            i = next_ch + 1;
+                            continue;
+                        }
+                    } else if i + 3 < len && b[i + 1] == b'\\' {
+                        let next_ch = step_utf8(line, i + 2);
+                        if next_ch < len && b[next_ch] == b'\'' {
+                            i = next_ch + 1;
+                            continue;
+                        }
+                    }
+                    i += 1;
                 } else if b[i] == b'"'
                     || (b[i] == b'\'' && lang != LangId::Rust)
                     || (b[i] == b'`' && matches!(lang, LangId::Js | LangId::Go))

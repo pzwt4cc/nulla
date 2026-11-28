@@ -301,6 +301,15 @@ void UpdateManager::checkForUpdates(bool manual) {
       m_status == Installing) {
     return;
   }
+  if (m_checkReply) {
+    if (!manual) {
+      return;
+    }
+    m_checkReply->disconnect(this);
+    m_checkReply->abort();
+    m_checkReply->deleteLater();
+    m_checkReply = nullptr;
+  }
   m_manualCheck = manual;
   m_bannerOnError = false;
   if (manual) {
@@ -325,11 +334,18 @@ void UpdateManager::checkForUpdates(bool manual) {
 }
 
 void UpdateManager::onCheckFinished() {
-  QNetworkReply *reply = m_checkReply;
-  m_checkReply = nullptr;
+  QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+  if (!reply) {
+    reply = m_checkReply;
+  }
   if (!reply) {
     return;
   }
+  if (reply != m_checkReply) {
+    reply->deleteLater();
+    return;
+  }
+  m_checkReply = nullptr;
 
   const int httpCode =
       reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -471,8 +487,15 @@ void UpdateManager::startDownload() {
     openReleasePage();
     return;
   }
-  if (m_status == Downloading || m_status == Installing) {
+  if (m_status == Downloading || m_status == Installing ||
+      m_downloadReply || m_shaReply) {
     return;
+  }
+  if (m_checkReply) {
+    m_checkReply->disconnect(this);
+    m_checkReply->abort();
+    m_checkReply->deleteLater();
+    m_checkReply = nullptr;
   }
   if (m_status == ReadyToInstall && !m_downloadedFilePath.isEmpty() &&
       QFileInfo::exists(m_downloadedFilePath)) {
@@ -545,7 +568,14 @@ void UpdateManager::onDownloadReadyRead() {
 void UpdateManager::onDownloadProgress(qint64 received, qint64 total) {
   int pct = 0;
   if (total > 0) {
-    pct = qBound(0, static_cast<int>((received * 100) / total), 100);
+    if (received >= total) {
+      pct = 100;
+    } else if (received > 0) {
+      pct = qBound(0,
+                   static_cast<int>((static_cast<double>(received) * 100.0) /
+                                    static_cast<double>(total)),
+                   100);
+    }
   }
   if (pct != m_downloadProgress) {
     m_downloadProgress = pct;
@@ -554,17 +584,30 @@ void UpdateManager::onDownloadProgress(qint64 received, qint64 total) {
 }
 
 void UpdateManager::onDownloadFinished() {
-  QNetworkReply *reply = m_downloadReply;
-  m_downloadReply = nullptr;
+  QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+  if (!reply) {
+    reply = m_downloadReply;
+  }
   if (!reply) {
     return;
   }
+  if (reply != m_downloadReply) {
+    reply->deleteLater();
+    return;
+  }
+  m_downloadReply = nullptr;
 
+  bool writeOk = true;
   if (m_partFile && reply->bytesAvailable() > 0) {
-    m_partFile->write(reply->readAll());
+    const QByteArray tail = reply->readAll();
+    if (!tail.isEmpty() && m_partFile->write(tail) != tail.size()) {
+      writeOk = false;
+    }
   }
   if (m_partFile) {
-    m_partFile->flush();
+    if (!m_partFile->flush() || m_partFile->error() != QFileDevice::NoError) {
+      writeOk = false;
+    }
     m_partFile->close();
     delete m_partFile;
     m_partFile = nullptr;
@@ -576,11 +619,14 @@ void UpdateManager::onDownloadFinished() {
   const QString errStr = reply->errorString();
   reply->deleteLater();
 
-  if (netErr != QNetworkReply::NoError || httpCode < 200 || httpCode >= 300 ||
-      !QFileInfo::exists(m_partFilePath) ||
+  if (!writeOk || netErr != QNetworkReply::NoError || httpCode < 200 ||
+      httpCode >= 300 || !QFileInfo::exists(m_partFilePath) ||
       QFileInfo(m_partFilePath).size() <= 0) {
     QFile::remove(m_partFilePath);
-    failDownload(errStr.isEmpty() ? QStringLiteral("Download failed") : errStr);
+    failDownload(!writeOk
+                     ? QStringLiteral("Failed to write update file")
+                     : (errStr.isEmpty() ? QStringLiteral("Download failed")
+                                         : errStr));
     return;
   }
 
@@ -615,11 +661,18 @@ void UpdateManager::onDownloadFinished() {
 }
 
 void UpdateManager::onSha256Finished() {
-  QNetworkReply *reply = m_shaReply;
-  m_shaReply = nullptr;
+  QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+  if (!reply) {
+    reply = m_shaReply;
+  }
   if (!reply) {
     return;
   }
+  if (reply != m_shaReply) {
+    reply->deleteLater();
+    return;
+  }
+  m_shaReply = nullptr;
 
   const int httpCode =
       reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();

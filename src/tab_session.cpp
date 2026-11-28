@@ -295,6 +295,8 @@ bool TabSession::loadFile(const QString &rawPath, bool allowMissing) {
           QStringLiteral("File does not exist: %1").arg(absPath));
       return false;
     }
+    m_autoDetectTimer.stop();
+    m_widthScanTimer.stop();
     nulla_doc_clear(m_doc);
     m_filePath = absPath;
     applyLanguage();
@@ -374,9 +376,16 @@ bool TabSession::writeToFile(const QString &path) {
 }
 
 void TabSession::resetEmpty() {
+  m_autoDetectTimer.stop();
+  m_widthScanTimer.stop();
   nulla_doc_clear(m_doc);
   m_filePath.clear();
+  const bool langChanged = m_languageId != QStringLiteral("auto");
+  m_languageId = QStringLiteral("auto");
   applyLanguage();
+  if (langChanged) {
+    emit languageChanged();
+  }
   m_maxLineColumns = 0;
   emit maxLineColumnsChanged();
   emitAllAfterReset();
@@ -434,8 +443,11 @@ QVariantMap TabSession::matchStats(const QString &query) const {
     nulla_doc_match_stats(m_doc, u8(q), u8len(q), &cur, &total);
   }
   QVariantMap res;
-  res.insert(QStringLiteral("current"), static_cast<int>(cur));
-  res.insert(QStringLiteral("total"), static_cast<int>(total));
+  res.insert(QStringLiteral("current"),
+             static_cast<int>(qMin<size_t>(cur, static_cast<size_t>(INT_MAX))));
+  res.insert(
+      QStringLiteral("total"),
+      static_cast<int>(qMin<size_t>(total, static_cast<size_t>(INT_MAX))));
   return res;
 }
 
@@ -470,8 +482,9 @@ int TabSession::replaceAllMatches(const QString &query,
 
 void TabSession::gotoLine(int lineNumber) {
   const size_t total = nulla_doc_line_count(m_doc);
-  const size_t line0 = static_cast<size_t>(qBound<qint64>(
-      0, static_cast<qint64>(lineNumber) - 1, static_cast<qint64>(total) - 1));
+  const qint64 maxLine = qMax<qint64>(0, static_cast<qint64>(total) - 1);
+  const size_t line0 = static_cast<size_t>(
+      qBound<qint64>(0, static_cast<qint64>(lineNumber) - 1, maxLine));
   const size_t pos = nulla_doc_line_start_byte(m_doc, line0);
   nulla_doc_set_selection(m_doc, pos, pos);
   finishMove();

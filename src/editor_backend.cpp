@@ -15,6 +15,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMessageBox>
+#include <QPointer>
 #include <QPushButton>
 #include <QSet>
 #include <QSettings>
@@ -544,8 +545,9 @@ void EditorBackend::sidebarScaleReset() { setSidebarScalePercent(100); }
 
 int EditorBackend::newTab(const QString &initialFilePath) {
   TabSession *tab = createSession();
-  if (!initialFilePath.isEmpty()) {
-    tab->setPendingInitialFile(initialFilePath, true);
+  if (!initialFilePath.isEmpty() && !tab->loadFile(initialFilePath, true)) {
+    tab->deleteLater();
+    return -1;
   }
   m_tabModel.append(tab);
   const int newIdx = m_tabModel.count() - 1;
@@ -668,9 +670,10 @@ bool EditorBackend::openFileDialog() {
   const QString allLabel = uiStr(m_uiStrings, QStringLiteral("dlgFilterAll"),
                                  QStringLiteral("All Files"));
   const QString filters = buildDialogFilters(true, txtLabel, allLabel);
+  const QPointer<EditorBackend> self(this);
   const QString chosen =
       QFileDialog::getOpenFileName(nullptr, title, initialDir, filters);
-  if (chosen.isEmpty()) {
+  if (!self || chosen.isEmpty()) {
     return false;
   }
   return loadFile(chosen, false);
@@ -686,10 +689,11 @@ bool EditorBackend::openFolderDialog() {
                  : QDir::currentPath());
   const QString title = uiStr(m_uiStrings, QStringLiteral("openFolderBtn"),
                               QStringLiteral("Open Folder"));
+  const QPointer<EditorBackend> self(this);
   const QString chosen = QFileDialog::getExistingDirectory(
       nullptr, title, initialDir,
       QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
-  if (chosen.isEmpty()) {
+  if (!self || chosen.isEmpty()) {
     return false;
   }
   return openFolder(chosen);
@@ -840,9 +844,11 @@ bool EditorBackend::saveFileAsDialog(int index) {
     }
   }
 
+  const QPointer<EditorBackend> self(this);
+  const QPointer<TabSession> tabGuard(tab);
   QString chosen = QFileDialog::getSaveFileName(nullptr, title, initial,
                                                 filters, &selectedFilter);
-  if (chosen.isEmpty()) {
+  if (!self || !tabGuard || chosen.isEmpty()) {
     return false;
   }
   const QString withSuffix =
@@ -862,12 +868,12 @@ bool EditorBackend::saveFileAsDialog(int index) {
     QPushButton *cancelBtn = box.addButton(cancelText, QMessageBox::RejectRole);
     box.setDefaultButton(cancelBtn);
     box.exec();
-    if (box.clickedButton() != replaceBtn) {
+    if (!self || !tabGuard || box.clickedButton() != replaceBtn) {
       return false;
     }
   }
   chosen = withSuffix;
-  return tab->writeToFile(chosen);
+  return tabGuard->writeToFile(chosen);
 }
 
 void EditorBackend::discardTabChanges(int index) {

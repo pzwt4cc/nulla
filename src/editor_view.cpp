@@ -1073,8 +1073,12 @@ void NullaEditorView::mousePressEvent(QMouseEvent *e) {
 }
 
 void NullaEditorView::mouseMoveEvent(QMouseEvent *e) {
-  if (!m_dragging || !m_session ||
-      !e->buttons().testFlag(Qt::LeftButton)) {
+  if (!m_dragging || !m_session) {
+    return;
+  }
+  if (!e->buttons().testFlag(Qt::LeftButton)) {
+    m_dragging = false;
+    m_autoScrollTimer.stop();
     return;
   }
   const QPointF p = e->position();

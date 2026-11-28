@@ -120,5 +120,25 @@ mod tests {
         doc.replace_utf16_range(-3, 4, "X", 100);
         let s = doc.buf.slice_to_string(0, doc.buf.byte_len());
         assert_eq!(s, "heXworld");
+
+        doc.set_text(b"hello world", "t.txt");
+        doc.cursor = 5;
+        doc.anchor = 0;
+        doc.replace_utf16_range(1, 0, "!", 110);
+        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "hello !world");
+
+        doc.set_text(b"  let q = '\"'; /* open\nstill comment */ let ok = 1;", "c.rs");
+        let snap_rs = doc.build_viewport(0, 2, 0, 80, true);
+        assert_eq!(snap_rs.line_count, 2);
+
+        doc.set_text(b"  int x = 1;", "a.cpp");
+        doc.cursor = 0;
+        doc.anchor = 0;
+        doc.toggle_comment(120);
+        assert_eq!(doc.cursor, 0);
+        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "  // int x = 1;");
+
+        doc.clear();
+        assert_eq!(doc.lang, LangId::Plain);
     }
 }

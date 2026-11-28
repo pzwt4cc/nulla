@@ -181,7 +181,7 @@ Rectangle {
                     }
 
                     Text {
-                        width: Math.max(0, parent.width - root.itemIconSize - (fileRow.isDirty ? 19 : 7))
+                        width: Math.max(0, parent.width - root.itemIconSize - parent.spacing - (fileRow.isDirty ? (parent.spacing + 6) : 0))
                         elide: Text.ElideMiddle
                         text: (session && session.filePath !== "") ? session.fileName : (root.ui.untitled || "Untitled")
                         color: fileRow.isActive || fileRow.hovered ? root.fgMain : root.fgMuted
@@ -329,10 +329,12 @@ Rectangle {
                     width: treeList.width
                     height: root.rowHeight
 
-                    readonly property bool isDir: !!modelData.isDir
-                    readonly property bool isExpanded: !!modelData.expanded
-                    readonly property int depth: modelData.depth || 0
-                    readonly property bool isActiveFile: !isDir && root.activeFilePath !== "" && modelData.path === root.activeFilePath
+                    readonly property bool isDir: !!(modelData && modelData.isDir)
+                    readonly property bool isExpanded: !!(modelData && modelData.expanded)
+                    readonly property int depth: (modelData && modelData.depth) ? modelData.depth : 0
+                    readonly property string entryPath: (modelData && modelData.path) ? modelData.path : ""
+                    readonly property string entryName: (modelData && modelData.name) ? modelData.name : ""
+                    readonly property bool isActiveFile: !isDir && root.activeFilePath !== "" && entryPath === root.activeFilePath
                     readonly property bool hovered: treeMa.containsMouse
 
                     Rectangle {
@@ -360,10 +362,13 @@ Rectangle {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            if (treeRow.entryPath === "") {
+                                return;
+                            }
                             if (treeRow.isDir) {
-                                root.folderToggled(modelData.path);
+                                root.folderToggled(treeRow.entryPath);
                             } else {
-                                root.fileOpenRequested(modelData.path);
+                                root.fileOpenRequested(treeRow.entryPath);
                             }
                         }
                     }
@@ -402,7 +407,7 @@ Rectangle {
                         Text {
                             width: Math.max(0, parent.width - root.chevronSize - root.itemIconSize - parent.spacing * 2)
                             elide: Text.ElideRight
-                            text: modelData.name || ""
+                            text: treeRow.entryName
                             color: (treeRow.isActiveFile || treeRow.hovered) ? root.fgMain : root.fgMuted
                             font.pixelSize: root.itemFontSize
                             font.weight: treeRow.isActiveFile ? Font.DemiBold : Font.Normal
@@ -435,7 +440,7 @@ Rectangle {
         onPressed: function (mouse) {
             root.resizing = true;
             pressScreenX = mapToGlobal(mouse.x, 0).x;
-            startWidth = root.preferredWidth;
+            startWidth = root.width;
         }
         onPositionChanged: function (mouse) {
             if (pressed) {
