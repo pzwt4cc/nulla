@@ -79,6 +79,8 @@ $Lines.Add('</Wix>')
 $WxsMain = Join-Path $PSScriptRoot "Nulla.wxs"
 $IconPath = Join-Path $RootDir "assets\nulla.ico"
 $LicenseRtf = Join-Path $PSScriptRoot "License.rtf"
+$DialogBmp = Join-Path $PSScriptRoot "dialog.bmp"
+$BannerBmp = Join-Path $PSScriptRoot "banner.bmp"
 $MsiOut = Join-Path $OutPath "Nulla-$Version-win64.msi"
 
 & wix build $WxsMain $RuntimeWxs `
@@ -88,6 +90,8 @@ $MsiOut = Join-Path $OutPath "Nulla-$Version-win64.msi"
     -d "StageDir=$StageDir" `
     -d "IconPath=$IconPath" `
     -d "LicenseRtf=$LicenseRtf" `
+    -d "DialogBmp=$DialogBmp" `
+    -d "BannerBmp=$BannerBmp" `
     -o $MsiOut
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
