@@ -409,7 +409,7 @@ Module {
     }
     Component {
         file: "editor_view.h"
-        lineNumber: 19
+        lineNumber: 18
         name: "NullaEditorView"
         accessSemantics: "reference"
         prototype: "QQuickPaintedItem"
@@ -423,7 +423,7 @@ Module {
             write: "setSession"
             notify: "sessionChanged"
             index: 0
-            lineNumber: 22
+            lineNumber: 21
         }
         Property {
             name: "font"
@@ -432,7 +432,7 @@ Module {
             write: "setFont"
             notify: "metricsChanged"
             index: 1
-            lineNumber: 24
+            lineNumber: 23
         }
         Property {
             name: "darkMode"
@@ -441,7 +441,7 @@ Module {
             write: "setDarkMode"
             notify: "appearanceChanged"
             index: 2
-            lineNumber: 25
+            lineNumber: 24
         }
         Property {
             name: "showLineNumbers"
@@ -450,7 +450,7 @@ Module {
             write: "setShowLineNumbers"
             notify: "metricsChanged"
             index: 3
-            lineNumber: 27
+            lineNumber: 26
         }
         Property {
             name: "showIndentGuides"
@@ -459,7 +459,7 @@ Module {
             write: "setShowIndentGuides"
             notify: "appearanceChanged"
             index: 4
-            lineNumber: 29
+            lineNumber: 28
         }
         Property {
             name: "contentX"
@@ -468,7 +468,7 @@ Module {
             write: "setContentX"
             notify: "scrollChanged"
             index: 5
-            lineNumber: 31
+            lineNumber: 30
         }
         Property {
             name: "contentY"
@@ -477,7 +477,7 @@ Module {
             write: "setContentY"
             notify: "scrollChanged"
             index: 6
-            lineNumber: 33
+            lineNumber: 32
         }
         Property {
             name: "rightInset"
@@ -486,7 +486,7 @@ Module {
             write: "setRightInset"
             notify: "insetsChanged"
             index: 7
-            lineNumber: 35
+            lineNumber: 34
         }
         Property {
             name: "bottomInset"
@@ -495,7 +495,7 @@ Module {
             write: "setBottomInset"
             notify: "insetsChanged"
             index: 8
-            lineNumber: 37
+            lineNumber: 36
         }
         Property {
             name: "textColor"
@@ -504,7 +504,7 @@ Module {
             write: "setTextColor"
             notify: "appearanceChanged"
             index: 9
-            lineNumber: 39
+            lineNumber: 38
         }
         Property {
             name: "gutterBackground"
@@ -513,7 +513,7 @@ Module {
             write: "setGutterBackground"
             notify: "appearanceChanged"
             index: 10
-            lineNumber: 41
+            lineNumber: 40
         }
         Property {
             name: "gutterBorder"
@@ -522,7 +522,7 @@ Module {
             write: "setGutterBorder"
             notify: "appearanceChanged"
             index: 11
-            lineNumber: 43
+            lineNumber: 42
         }
         Property {
             name: "gutterTextColor"
@@ -531,7 +531,7 @@ Module {
             write: "setGutterTextColor"
             notify: "appearanceChanged"
             index: 12
-            lineNumber: 45
+            lineNumber: 44
         }
         Property {
             name: "gutterActiveTextColor"
@@ -540,7 +540,7 @@ Module {
             write: "setGutterActiveTextColor"
             notify: "appearanceChanged"
             index: 13
-            lineNumber: 47
+            lineNumber: 46
         }
         Property {
             name: "gutterActiveLineColor"
@@ -549,7 +549,7 @@ Module {
             write: "setGutterActiveLineColor"
             notify: "appearanceChanged"
             index: 14
-            lineNumber: 49
+            lineNumber: 48
         }
         Property {
             name: "selectionColor"
@@ -558,7 +558,7 @@ Module {
             write: "setSelectionColor"
             notify: "appearanceChanged"
             index: 15
-            lineNumber: 51
+            lineNumber: 50
         }
         Property {
             name: "caretColor"
@@ -567,7 +567,7 @@ Module {
             write: "setCaretColor"
             notify: "appearanceChanged"
             index: 16
-            lineNumber: 53
+            lineNumber: 52
         }
         Property {
             name: "caretSelectionColor"
@@ -576,7 +576,7 @@ Module {
             write: "setCaretSelectionColor"
             notify: "appearanceChanged"
             index: 17
-            lineNumber: 55
+            lineNumber: 54
         }
         Property {
             name: "guideColor"
@@ -585,7 +585,7 @@ Module {
             write: "setGuideColor"
             notify: "appearanceChanged"
             index: 18
-            lineNumber: 57
+            lineNumber: 56
         }
         Property {
             name: "activeGuideColor"
@@ -594,7 +594,7 @@ Module {
             write: "setActiveGuideColor"
             notify: "appearanceChanged"
             index: 19
-            lineNumber: 59
+            lineNumber: 58
         }
         Property {
             name: "gutterWidth"
@@ -602,7 +602,7 @@ Module {
             read: "gutterWidth"
             notify: "metricsChanged"
             index: 20
-            lineNumber: 61
+            lineNumber: 60
             isReadonly: true
         }
         Property {
@@ -611,7 +611,7 @@ Module {
             read: "lineHeight"
             notify: "metricsChanged"
             index: 21
-            lineNumber: 62
+            lineNumber: 61
             isReadonly: true
         }
         Property {
@@ -620,7 +620,7 @@ Module {
             read: "charWidth"
             notify: "metricsChanged"
             index: 22
-            lineNumber: 63
+            lineNumber: 62
             isReadonly: true
         }
         Property {
@@ -629,7 +629,7 @@ Module {
             read: "docContentWidth"
             notify: "contentSizeChanged"
             index: 23
-            lineNumber: 64
+            lineNumber: 63
             isReadonly: true
         }
         Property {
@@ -638,7 +638,7 @@ Module {
             read: "docContentHeight"
             notify: "contentSizeChanged"
             index: 24
-            lineNumber: 66
+            lineNumber: 65
             isReadonly: true
         }
         Property {
@@ -647,25 +647,7 @@ Module {
             read: "cursorRect"
             notify: "cursorRectChanged"
             index: 25
-            lineNumber: 68
-            isReadonly: true
-        }
-        Property {
-            name: "hoverRect"
-            type: "QRectF"
-            read: "hoverRect"
-            notify: "hoverChanged"
-            index: 26
-            lineNumber: 69
-            isReadonly: true
-        }
-        Property {
-            name: "hoverInside"
-            type: "bool"
-            read: "hoverInside"
-            notify: "hoverChanged"
-            index: 27
-            lineNumber: 70
+            lineNumber: 67
             isReadonly: true
         }
         Property {
@@ -673,8 +655,8 @@ Module {
             type: "bool"
             read: "hasSelection"
             notify: "cursorRectChanged"
-            index: 28
-            lineNumber: 71
+            index: 26
+            lineNumber: 68
             isReadonly: true
         }
         Property {
@@ -682,8 +664,8 @@ Module {
             type: "bool"
             read: "caretVisible"
             notify: "caretChanged"
-            index: 29
-            lineNumber: 72
+            index: 27
+            lineNumber: 69
             isReadonly: true
         }
         Property {
@@ -691,50 +673,49 @@ Module {
             type: "double"
             read: "preeditOffset"
             notify: "caretChanged"
-            index: 30
-            lineNumber: 73
+            index: 28
+            lineNumber: 70
             isReadonly: true
         }
-        Signal { name: "sessionChanged"; lineNumber: 140 }
-        Signal { name: "metricsChanged"; lineNumber: 141 }
-        Signal { name: "appearanceChanged"; lineNumber: 142 }
-        Signal { name: "scrollChanged"; lineNumber: 143 }
-        Signal { name: "insetsChanged"; lineNumber: 144 }
-        Signal { name: "contentSizeChanged"; lineNumber: 145 }
-        Signal { name: "cursorRectChanged"; lineNumber: 146 }
-        Signal { name: "caretChanged"; lineNumber: 147 }
-        Signal { name: "hoverChanged"; lineNumber: 148 }
-        Signal { name: "edited"; lineNumber: 149 }
-        Signal { name: "cursorMoved"; lineNumber: 150 }
+        Signal { name: "sessionChanged"; lineNumber: 135 }
+        Signal { name: "metricsChanged"; lineNumber: 136 }
+        Signal { name: "appearanceChanged"; lineNumber: 137 }
+        Signal { name: "scrollChanged"; lineNumber: 138 }
+        Signal { name: "insetsChanged"; lineNumber: 139 }
+        Signal { name: "contentSizeChanged"; lineNumber: 140 }
+        Signal { name: "cursorRectChanged"; lineNumber: 141 }
+        Signal { name: "caretChanged"; lineNumber: 142 }
+        Signal { name: "edited"; lineNumber: 143 }
+        Signal { name: "cursorMoved"; lineNumber: 144 }
         Signal {
             name: "contextMenuRequested"
-            lineNumber: 151
+            lineNumber: 145
             Parameter { name: "x"; type: "double" }
             Parameter { name: "y"; type: "double" }
         }
         Signal {
             name: "scrollByRequested"
-            lineNumber: 152
+            lineNumber: 146
             Parameter { name: "dx"; type: "double" }
             Parameter { name: "dy"; type: "double" }
         }
         Signal {
             name: "actionRequested"
-            lineNumber: 153
+            lineNumber: 147
             Parameter { name: "action"; type: "QString" }
         }
-        Method { name: "onContentChanged"; lineNumber: 172 }
-        Method { name: "onSelectionChanged"; lineNumber: 173 }
-        Method { name: "onMaxColumnsChanged"; lineNumber: 174 }
-        Method { name: "onBlink"; lineNumber: 175 }
-        Method { name: "onAutoScroll"; lineNumber: 176 }
+        Method { name: "onContentChanged"; lineNumber: 163 }
+        Method { name: "onSelectionChanged"; lineNumber: 164 }
+        Method { name: "onMaxColumnsChanged"; lineNumber: 165 }
+        Method { name: "onBlink"; lineNumber: 166 }
+        Method { name: "onAutoScroll"; lineNumber: 167 }
         Method {
             name: "performAction"
-            lineNumber: 132
+            lineNumber: 127
             Parameter { name: "action"; type: "QString" }
         }
-        Method { name: "clipboardHasText"; type: "bool"; isMethodConstant: true; lineNumber: 133 }
-        Method { name: "cursorViewportPos"; type: "QPointF"; isMethodConstant: true; lineNumber: 134 }
+        Method { name: "clipboardHasText"; type: "bool"; isMethodConstant: true; lineNumber: 128 }
+        Method { name: "cursorViewportPos"; type: "QPointF"; isMethodConstant: true; lineNumber: 129 }
     }
     Component {
         file: "qabstractitemmodel.h"

@@ -65,8 +65,6 @@ class NullaEditorView : public QQuickPaintedItem {
   Q_PROPERTY(
       qreal docContentHeight READ docContentHeight NOTIFY contentSizeChanged)
   Q_PROPERTY(QRectF cursorRect READ cursorRect NOTIFY cursorRectChanged)
-  Q_PROPERTY(QRectF hoverRect READ hoverRect NOTIFY hoverChanged)
-  Q_PROPERTY(bool hoverInside READ hoverInside NOTIFY hoverChanged)
   Q_PROPERTY(bool hasSelection READ hasSelection NOTIFY cursorRectChanged)
   Q_PROPERTY(bool caretVisible READ caretVisible NOTIFY caretChanged)
   Q_PROPERTY(qreal preeditOffset READ preeditOffset NOTIFY caretChanged)
@@ -101,8 +99,6 @@ public:
   qreal docContentWidth() const { return m_docContentWidth; }
   qreal docContentHeight() const { return m_docContentHeight; }
   QRectF cursorRect() const { return m_cursorRect; }
-  QRectF hoverRect() const { return m_hoverRect; }
-  bool hoverInside() const { return m_hoverInside; }
   bool hasSelection() const { return m_hasSelection; }
   bool caretVisible() const { return m_caretOn; }
   qreal preeditOffset() const { return m_preeditOffset; }
@@ -144,7 +140,6 @@ signals:
   void contentSizeChanged();
   void cursorRectChanged();
   void caretChanged();
-  void hoverChanged();
   void edited();
   void cursorMoved();
   void contextMenuRequested(qreal x, qreal y);
@@ -159,9 +154,6 @@ protected:
   void mouseMoveEvent(QMouseEvent *e) override;
   void mouseReleaseEvent(QMouseEvent *e) override;
   void mouseDoubleClickEvent(QMouseEvent *e) override;
-  void hoverEnterEvent(QHoverEvent *e) override;
-  void hoverMoveEvent(QHoverEvent *e) override;
-  void hoverLeaveEvent(QHoverEvent *e) override;
   void focusInEvent(QFocusEvent *e) override;
   void focusOutEvent(QFocusEvent *e) override;
   void geometryChange(const QRectF &newGeometry,
@@ -189,7 +181,6 @@ private:
   void updateGutterWidth();
   void updateContentSize();
   void syncCursor();
-  void updateHover();
   void restartBlink();
   void updatePreeditOffset();
   void copyToClipboard(bool cut);
@@ -242,11 +233,6 @@ private:
   size_t m_cursorVisCol = 0;
   QRectF m_cursorRect;
   bool m_hasSelection = false;
-
-  bool m_hovering = false;
-  QPointF m_hoverPos;
-  QRectF m_hoverRect;
-  bool m_hoverInside = false;
 
   bool m_caretOn = true;
   QTimer m_blinkTimer;

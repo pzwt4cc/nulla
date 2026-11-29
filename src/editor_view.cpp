@@ -6,7 +6,6 @@
 #include <QCursor>
 #include <QFocusEvent>
 #include <QGuiApplication>
-#include <QHoverEvent>
 #include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QMetaObject>
@@ -128,7 +127,6 @@ NullaEditorView::NullaEditorView(QQuickItem *parent)
   setFlag(QQuickItem::ItemAcceptsInputMethod, true);
   setFocus(true);
   setAcceptedMouseButtons(Qt::LeftButton | Qt::RightButton | Qt::MiddleButton);
-  setAcceptHoverEvents(true);
   setCursor(Qt::IBeamCursor);
   setClip(true);
   setOpaquePainting(false);
@@ -180,7 +178,6 @@ void NullaEditorView::setSession(TabSession *s) {
   updateGutterWidth();
   updateContentSize();
   syncCursor();
-  updateHover();
   emit sessionChanged();
   update();
 }
@@ -195,7 +192,6 @@ void NullaEditorView::setFont(const QFont &f) {
   updateGutterWidth();
   updateContentSize();
   syncCursor();
-  updateHover();
   emit metricsChanged();
   update();
 }
@@ -217,7 +213,6 @@ void NullaEditorView::setShowLineNumbers(bool v) {
   m_showLineNumbers = v;
   emit metricsChanged();
   syncCursor();
-  updateHover();
   update();
 }
 
@@ -236,7 +231,6 @@ void NullaEditorView::setContentX(qreal v) {
   }
   m_contentX = v;
   syncCursor();
-  updateHover();
   emit scrollChanged();
   update();
 }
@@ -247,7 +241,6 @@ void NullaEditorView::setContentY(qreal v) {
   }
   m_contentY = v;
   syncCursor();
-  updateHover();
   emit scrollChanged();
   update();
 }
@@ -257,7 +250,6 @@ void NullaEditorView::setRightInset(qreal v) {
     return;
   }
   m_rightInset = v;
-  updateHover();
   emit insetsChanged();
 }
 
@@ -266,7 +258,6 @@ void NullaEditorView::setBottomInset(qreal v) {
     return;
   }
   m_bottomInset = v;
-  updateHover();
   emit insetsChanged();
 }
 
@@ -516,31 +507,6 @@ void NullaEditorView::syncCursor() {
   }
 }
 
-void NullaEditorView::updateHover() {
-  const qreal gw = gutterWidth();
-  const qreal rightEdge = width() - m_rightInset;
-  const qreal bottomEdge = height() - m_bottomInset;
-  const bool inside = m_hovering && m_hoverPos.x() >= gw &&
-                      m_hoverPos.x() < rightEdge && m_hoverPos.y() >= 0.0 &&
-                      m_hoverPos.y() < bottomEdge;
-
-  QRectF nextRect = m_hoverRect;
-  if (inside && m_session) {
-    const HitPos h = hitAt(m_hoverPos);
-    const qreal hx =
-        kPadLeft + static_cast<qreal>(h.visCol) * m_charWidth - m_contentX;
-    const qreal hy =
-        kPadTop + static_cast<qreal>(h.line) * m_lineHeight - m_contentY;
-    nextRect = QRectF(hx, hy, m_charWidth, m_lineHeight);
-  }
-
-  if (m_hoverInside != inside || (inside && m_hoverRect != nextRect)) {
-    m_hoverInside = inside;
-    m_hoverRect = nextRect;
-    emit hoverChanged();
-  }
-}
-
 NullaEditorView::HitPos NullaEditorView::hitAt(const QPointF &pos) const {
   HitPos out;
   if (!m_session || !m_session->doc()) {
@@ -608,13 +574,11 @@ void NullaEditorView::onContentChanged() {
   updateGutterWidth();
   updateContentSize();
   syncCursor();
-  updateHover();
   update();
 }
 
 void NullaEditorView::onSelectionChanged() {
   syncCursor();
-  updateHover();
   update();
 }
 
@@ -1153,23 +1117,6 @@ void NullaEditorView::mouseDoubleClickEvent(QMouseEvent *e) {
   }
 }
 
-void NullaEditorView::hoverEnterEvent(QHoverEvent *e) {
-  m_hovering = true;
-  m_hoverPos = e->position();
-  updateHover();
-}
-
-void NullaEditorView::hoverMoveEvent(QHoverEvent *e) {
-  m_hovering = true;
-  m_hoverPos = e->position();
-  updateHover();
-}
-
-void NullaEditorView::hoverLeaveEvent(QHoverEvent *) {
-  m_hovering = false;
-  updateHover();
-}
-
 void NullaEditorView::focusInEvent(QFocusEvent *e) {
   QQuickPaintedItem::focusInEvent(e);
   restartBlink();
@@ -1192,7 +1139,6 @@ void NullaEditorView::focusOutEvent(QFocusEvent *e) {
 void NullaEditorView::geometryChange(const QRectF &newGeometry,
                                      const QRectF &oldGeometry) {
   QQuickPaintedItem::geometryChange(newGeometry, oldGeometry);
-  updateHover();
   if (newGeometry.size() != oldGeometry.size()) {
     update();
   }

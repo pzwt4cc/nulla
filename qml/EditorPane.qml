@@ -34,7 +34,6 @@ Item {
     readonly property int selectedLength: pane.session ? pane.session.selectedChars : 0
     readonly property bool hasSelection: editorView.hasSelection
     readonly property bool contextMenuOpen: contextMenu.opened
-    readonly property bool hoverOnActiveLine: Math.abs(editorView.hoverRect.y - editorView.cursorRect.y) < 2
     property bool typingBurst: false
     property bool suppressCursorScroll: false
     property int lastZoomPercent: zoomPercent
@@ -175,24 +174,6 @@ Item {
             clip: true
 
             Rectangle {
-                id: hoverLineBand
-                x: 0
-                y: editorView.hoverRect.y
-                width: bandsClip.width
-                height: Math.max(editorView.lineHeight, editorView.hoverRect.height)
-                color: pane.theme.hoverLineBand || (pane.darkMode ? "#0effffff" : "#07000000")
-                visible: editorView.hoverInside && !contextMenu.visible && !pane.hoverOnActiveLine
-
-                Rectangle {
-                    width: 2
-                    height: parent.height
-                    anchors.left: parent.left
-                    color: pane.borderFocus
-                    opacity: 0.6
-                }
-            }
-
-            Rectangle {
                 id: currentLineBand
                 visible: editorView.activeFocus
                 x: 0
@@ -206,25 +187,25 @@ Item {
                     height: parent.height
                     anchors.left: parent.left
                     color: pane.hasSelection ? (pane.theme.accent || (pane.darkMode ? "#7aa2f7" : "#2563eb")) : pane.fgMain
-                    opacity: pane.hasSelection ? 0.95 : (editorView.hoverInside ? 0.85 : 0.45)
+                    opacity: pane.hasSelection ? 0.95 : 0.45
                 }
 
                 Rectangle {
-                    visible: pane.hasSelection || editorView.hoverInside
+                    visible: pane.hasSelection
                     width: parent.width
                     height: 1
                     anchors.top: parent.top
                     color: pane.borderFocus
-                    opacity: pane.hasSelection ? 0.28 : 0.14
+                    opacity: 0.28
                 }
 
                 Rectangle {
-                    visible: pane.hasSelection || editorView.hoverInside
+                    visible: pane.hasSelection
                     width: parent.width
                     height: 1
                     anchors.bottom: parent.bottom
                     color: pane.borderFocus
-                    opacity: pane.hasSelection ? 0.28 : 0.14
+                    opacity: 0.28
                 }
             }
 
@@ -237,19 +218,7 @@ Item {
                 height: Math.max(editorView.lineHeight, editorView.cursorRect.height)
                 radius: 3
                 color: pane.hasSelection ? (pane.theme.accent || (pane.darkMode ? "#7aa2f7" : "#2563eb")) : pane.fgMain
-                opacity: pane.hasSelection ? 0.24 : (pane.typingBurst ? 0.22 : (editorView.hoverInside ? 0.1 : 0.0))
-            }
-
-            Rectangle {
-                id: ghostCaret
-                x: editorView.hoverRect.x
-                y: editorView.hoverRect.y
-                width: 1.5
-                height: Math.max(editorView.lineHeight, editorView.hoverRect.height)
-                radius: 1
-                color: pane.fgMain
-                opacity: 0.34
-                visible: editorView.hoverInside && !contextMenu.visible && !pane.hasSelection && (Math.abs(editorView.hoverRect.x - editorView.cursorRect.x) > 3 || !pane.hoverOnActiveLine)
+                opacity: pane.hasSelection ? 0.24 : (pane.typingBurst ? 0.22 : 0.0)
             }
         }
 

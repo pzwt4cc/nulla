@@ -38,6 +38,8 @@ Rectangle {
     readonly property int topIconSize: Math.max(15, Math.min(25, iconSize))
     readonly property int topBtnSize: Math.max(28, topIconSize + 11)
     readonly property int logoSize: Math.max(18, Math.min(26, iconSize + 1))
+    readonly property int tabRadius: (radii && radii.tab !== undefined) ? radii.tab : 7
+    readonly property int filletRadius: Math.min(7, Math.max(0, tabRadius))
 
     implicitHeight: Math.max(40, iconSize + 20)
     height: implicitHeight
@@ -88,7 +90,7 @@ Rectangle {
 
     Item {
         id: tabArea
-        x: brandSlot.x + brandSlot.width + 4
+        x: Math.max(0, root.railWidth - 1)
         y: 0
         width: Math.max(0, rightControls.x - x - 8)
         height: parent.height
@@ -99,7 +101,7 @@ Rectangle {
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            width: Math.min(contentWidth, Math.max(0, tabArea.width - addTabBtn.width - 8))
+            width: Math.min(contentWidth, Math.max(0, tabArea.width - addTabBtn.width - 6))
             contentWidth: tabRow.implicitWidth
             contentHeight: height
             clip: true
@@ -130,6 +132,7 @@ Rectangle {
                 id: tabRow
                 height: parent.height
                 spacing: 3
+                rightPadding: root.filletRadius
 
                 Repeater {
                     model: root.tabModel
@@ -137,6 +140,7 @@ Rectangle {
                     delegate: Item {
                         id: tabItem
                         readonly property bool isActive: index === root.activeIndex
+                        readonly property bool hasFillets: isActive && index > 0 && root.filletRadius > 0
                         readonly property bool hovered: tabMa.containsMouse || closeBtn.hovered
                         readonly property bool isDirty: session ? session.modified : false
 
@@ -147,6 +151,7 @@ Rectangle {
                             text: (session && session.filePath !== "") ? session.fileName : (root.ui.untitled || "Untitled")
                         }
 
+                        z: tabItem.isActive ? 2 : 0
                         height: parent.height
                         width: Math.min(200, Math.max(108, Math.ceil(Math.max(tabMetrics.advanceWidth, tabMetrics.width)) + 52))
 
@@ -156,10 +161,11 @@ Rectangle {
                                     if (!tabItem || !tabItem.isActive) {
                                         return;
                                     }
-                                    if (tabItem.x < tabFlick.contentX) {
-                                        tabFlick.contentX = tabItem.x;
-                                    } else if (tabItem.x + tabItem.width > tabFlick.contentX + tabFlick.width) {
-                                        tabFlick.contentX = Math.max(0, tabItem.x + tabItem.width - tabFlick.width);
+                                    const pad = index > 0 ? root.filletRadius : 0;
+                                    if (tabItem.x - pad < tabFlick.contentX) {
+                                        tabFlick.contentX = Math.max(0, tabItem.x - pad);
+                                    } else if (tabItem.x + tabItem.width + pad > tabFlick.contentX + tabFlick.width) {
+                                        tabFlick.contentX = Math.max(0, tabItem.x + tabItem.width + pad - tabFlick.width);
                                     }
                                 });
                             }
@@ -171,24 +177,130 @@ Rectangle {
                             anchors.bottom: parent.bottom
                             height: root.height - 7
 
-                            Rectangle {
-                                id: tabBg
+                            Item {
                                 anchors.fill: parent
-                                radius: (root.radii && root.radii.tab !== undefined) ? root.radii.tab : 7
-                                color: tabItem.isActive ? root.bgEditor : (tabItem.hovered ? root.bgHover : "transparent")
-                                border.width: tabItem.isActive ? 1 : 0
-                                border.color: root.borderSubtle
+                                clip: true
+
+                                Rectangle {
+                                    id: tabBg
+                                    anchors.fill: parent
+                                    anchors.bottomMargin: tabItem.isActive ? -root.tabRadius : 0
+                                    radius: root.tabRadius
+                                    color: tabItem.isActive ? root.bgEditor : (tabItem.hovered ? root.bgHover : "transparent")
+                                    border.width: tabItem.isActive ? 1 : 0
+                                    border.color: root.borderSubtle
+                                }
                             }
 
                             Rectangle {
-                                visible: tabItem.isActive
+                                visible: tabItem.hasFillets
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
-                                anchors.leftMargin: 1
-                                anchors.rightMargin: 1
-                                height: 8
+                                height: root.filletRadius
                                 color: root.bgEditor
+                            }
+
+                            Canvas {
+                                id: leftFillet
+                                visible: tabItem.hasFillets
+                                x: -root.filletRadius
+                                anchors.bottom: parent.bottom
+                                width: root.filletRadius + 1
+                                height: root.filletRadius + 1
+                                onVisibleChanged: if (visible)
+                                    requestPaint()
+                                Component.onCompleted: if (visible)
+                                    requestPaint()
+                                Connections {
+                                    target: root
+                                    function onBgEditorChanged() {
+                                        if (leftFillet.visible)
+                                            leftFillet.requestPaint();
+                                    }
+                                    function onBorderSubtleChanged() {
+                                        if (leftFillet.visible)
+                                            leftFillet.requestPaint();
+                                    }
+                                    function onFilletRadiusChanged() {
+                                        if (leftFillet.visible)
+                                            leftFillet.requestPaint();
+                                    }
+                                }
+                                onPaint: {
+                                    const ctx = getContext("2d");
+                                    const r = root.filletRadius;
+                                    ctx.clearRect(0, 0, width, height);
+                                    if (!tabItem.hasFillets || r <= 0) {
+                                        return;
+                                    }
+                                    ctx.fillStyle = root.bgEditor;
+                                    ctx.beginPath();
+                                    ctx.moveTo(0.5, r + 1);
+                                    ctx.lineTo(r + 1, r + 1);
+                                    ctx.lineTo(r + 1, 0.5);
+                                    ctx.lineTo(0.5 + r, 0.5);
+                                    ctx.arc(0.5, 0.5, r, 0, Math.PI * 0.5, false);
+                                    ctx.closePath();
+                                    ctx.fill();
+
+                                    ctx.strokeStyle = root.borderSubtle;
+                                    ctx.lineWidth = 1;
+                                    ctx.beginPath();
+                                    ctx.arc(0.5, 0.5, r, 0, Math.PI * 0.5, false);
+                                    ctx.stroke();
+                                }
+                            }
+
+                            Canvas {
+                                id: rightFillet
+                                visible: tabItem.hasFillets
+                                x: parent.width - 1
+                                anchors.bottom: parent.bottom
+                                width: root.filletRadius + 1
+                                height: root.filletRadius + 1
+                                onVisibleChanged: if (visible)
+                                    requestPaint()
+                                Component.onCompleted: if (visible)
+                                    requestPaint()
+                                Connections {
+                                    target: root
+                                    function onBgEditorChanged() {
+                                        if (rightFillet.visible)
+                                            rightFillet.requestPaint();
+                                    }
+                                    function onBorderSubtleChanged() {
+                                        if (rightFillet.visible)
+                                            rightFillet.requestPaint();
+                                    }
+                                    function onFilletRadiusChanged() {
+                                        if (rightFillet.visible)
+                                            rightFillet.requestPaint();
+                                    }
+                                }
+                                onPaint: {
+                                    const ctx = getContext("2d");
+                                    const r = root.filletRadius;
+                                    ctx.clearRect(0, 0, width, height);
+                                    if (!tabItem.hasFillets || r <= 0) {
+                                        return;
+                                    }
+                                    ctx.fillStyle = root.bgEditor;
+                                    ctx.beginPath();
+                                    ctx.moveTo(0, r + 1);
+                                    ctx.lineTo(r + 0.5, r + 1);
+                                    ctx.lineTo(r + 0.5, r + 0.5);
+                                    ctx.arc(r + 0.5, 0.5, r, Math.PI * 0.5, Math.PI, false);
+                                    ctx.lineTo(0, 0.5);
+                                    ctx.closePath();
+                                    ctx.fill();
+
+                                    ctx.strokeStyle = root.borderSubtle;
+                                    ctx.lineWidth = 1;
+                                    ctx.beginPath();
+                                    ctx.arc(r + 0.5, 0.5, r, Math.PI * 0.5, Math.PI, false);
+                                    ctx.stroke();
+                                }
                             }
 
                             Rectangle {
@@ -283,7 +395,7 @@ Rectangle {
         M3Button {
             id: addTabBtn
             anchors.left: tabFlick.right
-            anchors.leftMargin: 4
+            anchors.leftMargin: 2
             anchors.verticalCenter: parent.verticalCenter
             iconKind: "plus"
             iconOnly: true
