@@ -62,6 +62,20 @@ QString TabSession::fileName() const {
   return base.isEmpty() ? QStringLiteral("Untitled") : base;
 }
 
+QString TabSession::effectiveLanguageId() {
+  if (!m_syntaxEnabled) {
+    return QStringLiteral("plain");
+  }
+  if (m_autoDetectTimer.isActive()) {
+    m_autoDetectTimer.stop();
+    runAutoDetect();
+  }
+  const uint8_t *p = nullptr;
+  size_t n = 0;
+  nulla_doc_language_id(m_doc, &p, &n);
+  return fromOut(p, n);
+}
+
 QString TabSession::statusLanguage() const {
   if (!m_syntaxEnabled) {
     return QStringLiteral("Plain");

@@ -313,19 +313,42 @@ pub fn detect_language_from_content(sample: &str) -> LangId {
 
     let mut has_section = false;
     let mut has_toml_assign = false;
+    let mut has_ini_comment = false;
+    let mut kv_count = 0usize;
     for line in head.lines() {
         let t = line.trim();
-        if t.starts_with('[') && t.ends_with(']') && t.len() > 2 {
+        if t.is_empty() || t.starts_with('#') {
+            continue;
+        }
+        if t.starts_with(';') {
+            has_ini_comment = true;
+            continue;
+        }
+        if t.starts_with('[')
+            && t.find(']').is_some_and(|idx| {
+                idx > 1
+                    && (idx + 1 == t.len()
+                        || t[idx + 1..].trim_start().starts_with([';', '#']))
+            })
+        {
             has_section = true;
-        } else if let Some((_, rhs)) = t.split_once('=') {
+        } else if let Some((lhs, rhs)) = t.split_once('=') {
+            let k = lhs.trim();
             let rt = rhs.trim_start();
-            if rt.starts_with('"') || rt.starts_with('[') {
-                has_toml_assign = true;
+            if !k.is_empty()
+                && !rt.starts_with('=')
+                && k.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-' | b' '))
+            {
+                kv_count += 1;
+                if rt.starts_with('"') || rt.starts_with('[') {
+                    has_toml_assign = true;
+                }
             }
         }
     }
     if has_section {
-        return if has_toml_assign {
+        return if has_toml_assign && !has_ini_comment {
             LangId::Toml
         } else {
             LangId::Ini
@@ -358,6 +381,10 @@ pub fn detect_language_from_content(sample: &str) -> LangId {
                 }
             }
         }
+    }
+
+    if (has_ini_comment && kv_count > 0) || kv_count >= 2 {
+        return LangId::Ini;
     }
 
     LangId::Plain
@@ -693,7 +720,7 @@ pub fn tokenize_window(
             lex_json(slice, out);
         }
         LangId::Ini | LangId::Toml | LangId::Yaml => {
-            lex_config(slice, slice_is_line_start, out);
+            lex_config(lang == LangId::Ini, slice, slice_is_line_start, out);
         }
         LangId::Css => {
             lex_css(in_state, slice, out);
@@ -1146,7 +1173,7 @@ fn lex_json(s: &str, out: &mut Vec<VisToken>) {
     }
 }
 
-fn lex_config(s: &str, is_line_start: bool, out: &mut Vec<VisToken>) {
+fn lex_config(is_ini: bool, s: &str, is_line_start: bool, out: &mut Vec<VisToken>) {
     let b = s.as_bytes();
     let len = b.len();
     let mut i = 0usize;
@@ -1168,14 +1195,29 @@ fn lex_config(s: &str, is_line_start: bool, out: &mut Vec<VisToken>) {
         } else if ws < len && (b[ws].is_ascii_alphanumeric() || matches!(b[ws], b'_' | b'.' | b'-'))
         {
             let mut k = ws;
-            while k < len && (b[k].is_ascii_alphanumeric() || matches!(b[k], b'_' | b'.' | b'-')) {
+            while k < len
+                && (b[k].is_ascii_alphanumeric()
+                    || matches!(b[k], b'_' | b'.' | b'-')
+                    || (is_ini && b[k] == b' '))
+            {
                 k += 1;
+            }
+            if is_ini {
+                while k > ws && b[k - 1] == b' ' {
+                    k -= 1;
+                }
             }
             let mut after = k;
             while after < len && matches!(b[after], b' ' | b'\t') {
                 after += 1;
             }
-            if after < len && matches!(b[after], b':' | b'=') {
+            let has_delim = after < len
+                && if is_ini {
+                    b[after] == b'='
+                } else {
+                    matches!(b[after], b':' | b'=')
+                };
+            if has_delim {
                 if ws > 0 {
                     push_tok(out, 0, 0, ws, TokenKind::Plain);
                 }
@@ -1186,7 +1228,9 @@ fn lex_config(s: &str, is_line_start: bool, out: &mut Vec<VisToken>) {
     }
 
     while i < len {
-        if matches!(b[i], b'#' | b';') && (i == 0 || b[i - 1].is_ascii_whitespace()) {
+        if matches!(b[i], b'#' | b';')
+            && (i == 0 || b[i - 1].is_ascii_whitespace() || (is_ini && b[i] == b';' && b[i - 1] == b']'))
+        {
             push_tok(out, 0, i, len, TokenKind::Comment);
             break;
         }
@@ -1219,9 +1263,25 @@ fn lex_config(s: &str, is_line_start: bool, out: &mut Vec<VisToken>) {
             while i < len && is_ident_cont(b[i]) {
                 i += 1;
             }
-            let kind = match &s[start..i] {
-                "true" | "false" | "yes" | "no" | "null" => TokenKind::Keyword,
-                _ => TokenKind::Plain,
+            let word = &s[start..i];
+            let kind = if is_ini {
+                if word.eq_ignore_ascii_case("true")
+                    || word.eq_ignore_ascii_case("false")
+                    || word.eq_ignore_ascii_case("yes")
+                    || word.eq_ignore_ascii_case("no")
+                    || word.eq_ignore_ascii_case("on")
+                    || word.eq_ignore_ascii_case("off")
+                    || word.eq_ignore_ascii_case("null")
+                {
+                    TokenKind::Keyword
+                } else {
+                    TokenKind::Plain
+                }
+            } else {
+                match word {
+                    "true" | "false" | "yes" | "no" | "null" => TokenKind::Keyword,
+                    _ => TokenKind::Plain,
+                }
             };
             push_tok(out, 0, start, i, kind);
             continue;

@@ -822,7 +822,7 @@ bool EditorBackend::saveFileAsDialog(int index) {
   const QString allFilter = allLabel + QStringLiteral(" (*)");
 
   const bool hasPath = !tab->filePath().isEmpty();
-  const FileFormatEntry *langEntry = entryForLanguageId(tab->languageId());
+  const FileFormatEntry *langEntry = entryForLanguageId(tab->effectiveLanguageId());
   const QString initial =
       hasPath ? tab->filePath()
               : QDir(!m_workspaceRoot.isEmpty() ? m_workspaceRoot

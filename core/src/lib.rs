@@ -141,4 +141,45 @@ mod tests {
         doc.clear();
         assert_eq!(doc.lang, LangId::Plain);
     }
+
+    #[test]
+    fn ini_detection_and_highlighting() {
+        use crate::syntax::tokenize_window;
+        use crate::types::{TokenKind, VisToken};
+
+        let mut doc = NullaDoc::new();
+        doc.set_text(
+            b"; app settings\n[Window];comment\nWindow Title = \"Nulla\"\nEnabled = True\nPort = 8080\n",
+            "",
+        );
+        assert_eq!(doc.lang, LangId::Ini);
+        assert_eq!(doc.lang.as_str(), "ini");
+        let snap = doc.build_viewport(0, 5, 0, 80, true);
+        assert_eq!(snap.line_count, 5);
+
+        let lex = |line: &'static str| -> Vec<(u8, &'static str)> {
+            let mut toks: Vec<VisToken> = Vec::new();
+            tokenize_window(true, LangId::Ini, 0, line, true, &mut toks);
+            toks.iter()
+                .map(|t| (t.kind, &line[t.rel_start as usize..(t.rel_start + t.rel_len) as usize]))
+                .collect()
+        };
+
+        assert!(lex("; app settings").contains(&(TokenKind::Comment as u8, "; app settings")));
+        let sec = lex("[Window];comment");
+        assert!(sec.contains(&(TokenKind::Keyword as u8, "[Window]")));
+        assert!(sec.contains(&(TokenKind::Comment as u8, ";comment")));
+        let kv = lex("Window Title = \"Nulla\"");
+        assert!(kv.contains(&(TokenKind::Key as u8, "Window Title")));
+        assert!(kv.contains(&(TokenKind::String as u8, "\"Nulla\"")));
+        let flag = lex("Enabled = True");
+        assert!(flag.contains(&(TokenKind::Key as u8, "Enabled")));
+        assert!(flag.contains(&(TokenKind::Keyword as u8, "True")));
+        assert!(lex("Port = 8080").contains(&(TokenKind::Number as u8, "8080")));
+
+        doc.set_text(b"; sectionless\nmode=On\n", "");
+        assert_eq!(doc.lang, LangId::Ini);
+        doc.set_text(b"host=localhost\nport=5432\n", "");
+        assert_eq!(doc.lang, LangId::Ini);
+    }
 }

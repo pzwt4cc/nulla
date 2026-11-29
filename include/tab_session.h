@@ -47,6 +47,7 @@ public:
   QString fileName() const;
   bool modified() const { return m_modified; }
   QString languageId() const { return m_languageId; }
+  QString effectiveLanguageId();
   QString statusLanguage() const;
   QString commentPrefix() const;
   int lineCount() const;
