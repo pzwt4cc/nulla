@@ -214,6 +214,8 @@ Item {
 
             Text {
                 visible: root.text !== ""
+                elide: Text.ElideRight
+                width: (root.buttonWidth > 0 && !root.iconOnly) ? Math.min(implicitWidth, Math.max(0, root.buttonWidth - root.horizontalPadding * 2 - (root.iconKind !== "" ? root.iconSize + 6 : 0) - (root.showDot ? 12 : 0))) : implicitWidth
                 text: root.text
                 color: {
                     if (root.primaryFill)

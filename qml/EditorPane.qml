@@ -51,6 +51,7 @@ Item {
     signal closeTabRequested
     signal quitRequested
     signal toggleSettingsRequested
+    signal contextMenuClosed
 
     function focusEditor() {
         editorView.forceActiveFocus();
@@ -488,7 +489,7 @@ Item {
         fgMuted: pane.fgMuted
         fgGutter: pane.fgGutter
 
-        onClosed: pane.focusEditor()
+        onClosed: pane.contextMenuClosed()
         onActionTriggered: function (act) {
             editorView.performAction(act);
         }

@@ -156,6 +156,9 @@ ApplicationWindow {
     }
 
     function findNext(backward) {
+        if (findBar.gotoMode) {
+            return;
+        }
         if (!editorBackend.activeTab || findBar.query === "") {
             updateMatchStats();
             return;
@@ -445,7 +448,14 @@ ApplicationWindow {
     Shortcut {
         enabled: !win.modalOpen
         sequence: "Ctrl+H"
-        onActivated: openFindBar(true, false)
+        onActivated: {
+            if (findBar.open && !findBar.gotoMode && findBar.replaceMode) {
+                findBar.replaceMode = false;
+                findBar.restoreFocus();
+            } else {
+                openFindBar(true, false);
+            }
+        }
     }
     Shortcut {
         enabled: !win.modalOpen
@@ -474,9 +484,12 @@ ApplicationWindow {
             if (activePane && activePane.contextMenuOpen) {
                 activePane.closeContextMenu();
             }
+            if (openFilesDrawer.contextMenuOpen) {
+                openFilesDrawer.closeContextMenu();
+            }
             settingsModal.open = !settingsModal.open;
             if (!settingsModal.open) {
-                focusActiveEditor();
+                restoreWorkspaceFocus();
             }
         }
     }
@@ -519,10 +532,8 @@ ApplicationWindow {
         sequence: "Escape"
         onActivated: {
             if (confirmModal.open) {
-                confirmModal.open = false;
-                win.pendingAction = "";
-                win.pendingTabIndex = -1;
-                win.pendingDiscardTabs = [];
+                confirmModal.cancelled();
+                return;
             } else if (languageModal.open) {
                 languageModal.open = false;
             } else if (settingsModal.open && settingsModal.dropdownOpen) {
@@ -532,6 +543,8 @@ ApplicationWindow {
                 settingsModal.open = false;
             } else if (menuPopup.opened) {
                 menuPopup.close();
+            } else if (openFilesDrawer.contextMenuOpen) {
+                openFilesDrawer.closeContextMenu();
             } else if (activePane && activePane.contextMenuOpen) {
                 activePane.closeContextMenu();
             } else if (findBar.open) {
@@ -773,6 +786,11 @@ ApplicationWindow {
                     onResizeRequested: function (newWidth) {
                         editorBackend.sidebarWidth = newWidth;
                     }
+                    onContextMenuClosed: {
+                        if (!win.modalOpen) {
+                            win.restoreWorkspaceFocus();
+                        }
+                    }
                     onCloseFolderRequested: editorBackend.closeFolder()
                     onRefreshFolderRequested: editorBackend.refreshFolder()
                     onFolderToggled: function (dirPath) {
@@ -909,6 +927,11 @@ ApplicationWindow {
                             onCloseTabRequested: requestCloseTab(editorBackend.activeTabIndex)
                             onQuitRequested: requestQuit()
                             onToggleSettingsRequested: settingsModal.open = !settingsModal.open
+                            onContextMenuClosed: {
+                                if (!win.modalOpen) {
+                                    win.restoreWorkspaceFocus();
+                                }
+                            }
                         }
                     }
                 }
@@ -1159,13 +1182,17 @@ ApplicationWindow {
                                 Text {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 10
+                                    anchors.right: menuShortcutLbl.left
+                                    anchors.rightMargin: 8
                                     anchors.verticalCenter: parent.verticalCenter
+                                    elide: Text.ElideRight
                                     text: modelData.label
                                     color: win.fgMain
                                     font.pixelSize: 12
                                 }
 
                                 Text {
+                                    id: menuShortcutLbl
                                     anchors.right: parent.right
                                     anchors.rightMargin: 10
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1180,8 +1207,10 @@ ApplicationWindow {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        menuPopup.close();
                                         const a = modelData.act;
+                                        if (a === "settings")
+                                            settingsModal.open = true;
+                                        menuPopup.close();
                                         if (a === "new")
                                             editorBackend.newTab();
                                         else if (a === "open") {
@@ -1215,8 +1244,6 @@ ApplicationWindow {
                                             editorBackend.zoomOut();
                                         else if (a === "zoomreset")
                                             editorBackend.zoomReset();
-                                        else if (a === "settings")
-                                            settingsModal.open = true;
                                         else if (a === "quit")
                                             requestQuit();
                                     }
@@ -1361,6 +1388,9 @@ ApplicationWindow {
         DropArea {
             anchors.fill: parent
             onDropped: function (drop) {
+                if (win.modalOpen) {
+                    return;
+                }
                 if (drop.hasUrls && drop.urls.length > 0) {
                     for (let i = 0; i < drop.urls.length; i++) {
                         const u = drop.urls[i].toString();

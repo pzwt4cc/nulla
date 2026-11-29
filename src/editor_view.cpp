@@ -23,6 +23,23 @@ constexpr qreal kPadTop = 8.0;
 constexpr qreal kScrollPadRight = 20.0;
 constexpr qreal kScrollPadBottom = 16.0;
 
+bool isZeroWidthCodePoint(uint32_t cp) {
+  return (cp >= 0x0300 && cp <= 0x036F) || (cp >= 0x0483 && cp <= 0x0489) ||
+         (cp >= 0x1AB0 && cp <= 0x1AFF) || (cp >= 0x1DC0 && cp <= 0x1DFF) ||
+         (cp >= 0x200B && cp <= 0x200F) || (cp >= 0x202A && cp <= 0x202E) ||
+         (cp >= 0x2060 && cp <= 0x206F) || (cp >= 0x20D0 && cp <= 0x20FF) ||
+         (cp >= 0xFE00 && cp <= 0xFE0F) || (cp >= 0xFE20 && cp <= 0xFE2F) ||
+         cp == 0xFEFF || (cp >= 0xE0100 && cp <= 0xE01EF);
+}
+
+bool isWideCodePoint(uint32_t cp) {
+  return (cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0x303E) ||
+         (cp >= 0x3040 && cp <= 0xA4CF) || (cp >= 0xAC00 && cp <= 0xD7A3) ||
+         (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0xFE10 && cp <= 0xFE6F) ||
+         (cp >= 0xFF00 && cp <= 0xFF60) || (cp >= 0x1F300 && cp <= 0x1FAFF) ||
+         (cp >= 0x20000 && cp <= 0x3FFFF);
+}
+
 size_t utf8VisWidth(const char *s, size_t len, size_t startVisCol) {
   size_t col = startVisCol;
   size_t i = 0;
@@ -53,13 +70,9 @@ size_t utf8VisWidth(const char *s, size_t len, size_t startVisCol) {
              (static_cast<unsigned char>(s[i + 3]) & 0x3F);
         step = 4;
       }
-      const bool wide =
-          (cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0x303E) ||
-          (cp >= 0x3040 && cp <= 0xA4CF) || (cp >= 0xAC00 && cp <= 0xD7A3) ||
-          (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0xFE10 && cp <= 0xFE6F) ||
-          (cp >= 0xFF00 && cp <= 0xFF60) || (cp >= 0x1F300 && cp <= 0x1FAFF) ||
-          (cp >= 0x20000 && cp <= 0x3FFFF);
-      col += wide ? 2 : 1;
+      if (!isZeroWidthCodePoint(cp)) {
+        col += isWideCodePoint(cp) ? 2 : 1;
+      }
       i += step;
     }
   }
@@ -1250,6 +1263,13 @@ size_t NullaEditorView::drawRun(QPainter *p, const uint8_t *text, size_t from,
       step = 4;
     }
 
+    const bool zeroW = isZeroWidthCodePoint(cp);
+    const bool wide = !zeroW && isWideCodePoint(cp);
+    if (wide) {
+      flushScratch();
+      segCol = col;
+    }
+
     if (cp <= 0xFFFF) {
       m_drawScratch.append(QChar(static_cast<char16_t>(cp)));
     } else if (cp <= 0x10FFFF) {
@@ -1260,13 +1280,13 @@ size_t NullaEditorView::drawRun(QPainter *p, const uint8_t *text, size_t from,
       m_drawScratch.append(QChar(static_cast<char16_t>(0xFFFD)));
     }
 
-    const bool wide =
-        (cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0x303E) ||
-        (cp >= 0x3040 && cp <= 0xA4CF) || (cp >= 0xAC00 && cp <= 0xD7A3) ||
-        (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0xFE10 && cp <= 0xFE6F) ||
-        (cp >= 0xFF00 && cp <= 0xFF60) || (cp >= 0x1F300 && cp <= 0x1FAFF) ||
-        (cp >= 0x20000 && cp <= 0x3FFFF);
-    col += wide ? 2 : 1;
+    if (wide) {
+      flushScratch();
+      col += 2;
+      segCol = col;
+    } else if (!zeroW) {
+      col += 1;
+    }
     i += step;
   }
 

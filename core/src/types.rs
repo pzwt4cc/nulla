@@ -100,11 +100,30 @@ impl MoveDir {
 pub const TAB_STOP: usize = 4;
 
 #[inline]
+pub fn is_zero_width_char(ch: char) -> bool {
+    let u = ch as u32;
+    (0x0300..=0x036F).contains(&u)
+        || (0x0483..=0x0489).contains(&u)
+        || (0x1AB0..=0x1AFF).contains(&u)
+        || (0x1DC0..=0x1DFF).contains(&u)
+        || (0x200B..=0x200F).contains(&u)
+        || (0x202A..=0x202E).contains(&u)
+        || (0x2060..=0x206F).contains(&u)
+        || (0x20D0..=0x20FF).contains(&u)
+        || (0xFE00..=0xFE0F).contains(&u)
+        || (0xFE20..=0xFE2F).contains(&u)
+        || u == 0xFEFF
+        || (0xE0100..=0xE01EF).contains(&u)
+}
+
+#[inline]
 pub fn char_vis_width(ch: char, cur_vis_col: usize) -> usize {
     if ch == '\t' {
         TAB_STOP - (cur_vis_col % TAB_STOP)
     } else if ch.is_ascii() {
         if ch.is_ascii_control() { 0 } else { 1 }
+    } else if is_zero_width_char(ch) {
+        0
     } else if is_wide_char(ch) {
         2
     } else {

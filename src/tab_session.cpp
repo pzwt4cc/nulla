@@ -385,13 +385,32 @@ bool TabSession::writeToFile(const QString &path) {
   const QFileInfo fi(target);
   QString writePath = target;
   if (fi.isSymLink()) {
-    const QString linkTarget = fi.symLinkTarget();
-    if (!linkTarget.isEmpty()) {
-      writePath = linkTarget;
+    const QString canon = fi.canonicalFilePath();
+    if (!canon.isEmpty()) {
+      writePath = canon;
+    } else {
+      QString hop = target;
+      for (int i = 0; i < 16; ++i) {
+        const QFileInfo hfi(hop);
+        if (!hfi.isSymLink()) {
+          break;
+        }
+        const QString next = hfi.symLinkTarget();
+        if (next.isEmpty() || next == hop) {
+          break;
+        }
+        hop = next;
+      }
+      writePath = hop;
     }
   }
 
   const bool existed = QFileInfo::exists(writePath);
+  if (existed && !QFileInfo(writePath).isWritable()) {
+    emit errorOccurred(QStringLiteral("Failed to save file"),
+                       QStringLiteral("Permission denied: %1").arg(writePath));
+    return false;
+  }
   const QFileDevice::Permissions perms =
       existed ? QFile::permissions(writePath) : QFileDevice::Permissions();
   const QFileInfo dirInfo(QFileInfo(writePath).absolutePath());

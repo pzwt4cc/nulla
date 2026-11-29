@@ -114,6 +114,12 @@ Rectangle {
                     contentX = maxX;
                 }
             }
+            onContentWidthChanged: {
+                const maxX = Math.max(0, contentWidth - width);
+                if (contentX > maxX) {
+                    contentX = maxX;
+                }
+            }
 
             MouseArea {
                 anchors.fill: parent

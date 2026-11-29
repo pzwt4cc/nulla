@@ -45,6 +45,7 @@ Rectangle {
     signal deleteEntryRequested(string path, string name, bool isDir)
     signal copyPathRequested(string path)
     signal revealPathRequested(string path)
+    signal contextMenuClosed
 
     readonly property real uiScale: Math.max(0.8, Math.min(1.5, scalePercent / 100.0))
     readonly property int rowHeight: Math.round(28 * uiScale)
@@ -56,7 +57,7 @@ Rectangle {
     readonly property int closeBtnSize: Math.round(18 * uiScale)
     readonly property int indentStep: Math.round(13 * uiScale)
     readonly property bool hasFolder: workspaceRoot !== ""
-    readonly property bool contextMenuOpen: sidebarMenu.visible
+    readonly property bool contextMenuOpen: sidebarMenu.opened
 
     function parentDirOf(filePath) {
         if (!filePath || filePath === "") {
@@ -65,7 +66,17 @@ Rectangle {
         const fwd = filePath.lastIndexOf("/");
         const bck = filePath.lastIndexOf("\\");
         const idx = Math.max(fwd, bck);
+        if (idx === 0) {
+            return filePath.slice(0, 1);
+        }
+        if (idx === 2 && filePath[1] === ":") {
+            return filePath.slice(0, 3);
+        }
         return idx > 0 ? filePath.slice(0, idx) : "";
+    }
+
+    function closeContextMenu() {
+        sidebarMenu.close();
     }
 
     function isActionEnabled(actionId) {
@@ -75,7 +86,7 @@ Rectangle {
     function buildContextActions(ctx) {
         const items = [];
         const hasPath = !!(ctx.path && ctx.path !== "");
-        const targetDir = ctx.source === "folderEmpty" ? root.workspaceRoot : (ctx.isDir ? ctx.path : (hasPath ? parentDirOf(ctx.path) : root.workspaceRoot));
+        const targetDir = ctx.source === "folderEmpty" ? root.workspaceRoot : (ctx.isDir ? ctx.path : (hasPath ? parentDirOf(ctx.path) : (ctx.source === "openTab" ? "" : root.workspaceRoot)));
 
         if (targetDir !== "") {
             items.push({
@@ -621,7 +632,10 @@ Rectangle {
             open();
         }
 
-        onClosed: menuItems = []
+        onClosed: {
+            menuItems = [];
+            root.contextMenuClosed();
+        }
         width: 210
         height: Math.min((sidebarMenuCol.implicitHeight > 0 ? sidebarMenuCol.implicitHeight : estimatedContentHeight) + padding * 2, maxMenuHeight)
         padding: 6

@@ -1131,8 +1131,9 @@ impl NullaDoc {
             swapped.push_str(&block);
 
             let shift = next_line.len() + 1;
-            let new_anchor = self.anchor + shift;
-            let new_cursor = self.cursor + shift;
+            let max_b = self.buf.byte_len();
+            let new_anchor = (self.anchor + shift).min(max_b);
+            let new_cursor = (self.cursor + shift).min(max_b);
 
             self.buf.edit_with_undo(
                 block_s,

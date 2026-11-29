@@ -177,8 +177,24 @@ bool isValidEntryName(const QString &name) {
   return !name.contains(QLatin1Char('/')) && !name.contains(QLatin1Char('\\'));
 }
 
+constexpr Qt::CaseSensitivity kPathCase =
+#if defined(Q_OS_WIN)
+    Qt::CaseInsensitive;
+#else
+    Qt::CaseSensitive;
+#endif
+
+bool samePath(const QString &a, const QString &b) {
+  return !a.isEmpty() && a.compare(b, kPathCase) == 0;
+}
+
+bool existsOrSymlink(const QString &path) {
+  const QFileInfo fi(path);
+  return fi.exists() || fi.isSymLink();
+}
+
 bool isSameOrChildPath(const QString &path, const QString &base) {
-  if (path == base) {
+  if (samePath(path, base)) {
     return true;
   }
   if (path.isEmpty() || base.isEmpty()) {
@@ -186,7 +202,7 @@ bool isSameOrChildPath(const QString &path, const QString &base) {
   }
   const QString prefix =
       base.endsWith(QLatin1Char('/')) ? base : base + QLatin1Char('/');
-  return path.startsWith(prefix);
+  return path.startsWith(prefix, kPathCase);
 }
 
 QString normalizeFilePath(const QString &rawPath) {
@@ -924,8 +940,7 @@ int EditorBackend::firstModifiedTabIndex() const {
 int EditorBackend::findOpenTabByPath(const QString &absPath) const {
   const auto &tabs = m_tabModel.tabs();
   for (int i = 0; i < tabs.size(); ++i) {
-    if (!tabs.at(i)->filePath().isEmpty() &&
-        tabs.at(i)->filePath() == absPath) {
+    if (samePath(tabs.at(i)->filePath(), absPath)) {
       return i;
     }
   }
@@ -1072,7 +1087,7 @@ bool EditorBackend::createFile(const QString &dirPath, const QString &name) {
     return false;
   }
   const QString targetPath = QDir(baseDir).filePath(cleanName);
-  if (QFileInfo::exists(targetPath)) {
+  if (existsOrSymlink(targetPath)) {
     emit errorOccurred(QStringLiteral("Failed to create file"),
                        QStringLiteral("File already exists: %1").arg(cleanName));
     return false;
@@ -1109,7 +1124,7 @@ bool EditorBackend::createFolder(const QString &parentDir, const QString &name) 
     return false;
   }
   const QString targetPath = QDir(baseDir).filePath(cleanName);
-  if (QFileInfo::exists(targetPath)) {
+  if (existsOrSymlink(targetPath)) {
     emit errorOccurred(QStringLiteral("Failed to create folder"),
                        QStringLiteral("Folder already exists: %1").arg(cleanName));
     return false;
@@ -1174,7 +1189,7 @@ bool EditorBackend::renameEntry(const QString &oldPath, const QString &newName) 
     if (tp.isEmpty()) {
       continue;
     }
-    if (!wasDir && tp == absOld) {
+    if (!wasDir && samePath(tp, absOld)) {
       tab->updateFilePath(absNew);
       if (i == m_activeTabIndex) {
         activeUpdated = true;
@@ -1198,7 +1213,7 @@ bool EditorBackend::renameEntry(const QString &oldPath, const QString &newName) 
       }
     }
     m_expandedFolders = std::move(nextExpanded);
-    if (m_workspaceRoot == absOld) {
+    if (samePath(m_workspaceRoot, absOld)) {
       m_workspaceRoot = absNew;
     }
   }
@@ -1222,11 +1237,12 @@ bool EditorBackend::deleteEntry(const QString &path) {
                        QStringLiteral("Item does not exist."));
     return false;
   }
-  const bool wasDir = fi.isDir() && !fi.isSymLink();
+  const bool isRealDir = fi.isDir() && !fi.isSymLink();
+  const bool isDirLike = fi.isDir();
   bool ok = false;
   QString errMsg;
   if (m_deleteMode == DeletePermanent) {
-    if (wasDir) {
+    if (isRealDir) {
       ok = QDir(abs).removeRecursively();
       if (!ok) {
         errMsg = QStringLiteral("Unable to permanently delete folder: %1").arg(fi.fileName());
@@ -1252,12 +1268,12 @@ bool EditorBackend::deleteEntry(const QString &path) {
   for (int i = m_tabModel.count() - 1; i >= 0; --i) {
     TabSession *tab = m_tabModel.at(i);
     const QString tp = tab ? tab->filePath() : QString();
-    if (!tp.isEmpty() && (tp == abs || (wasDir && isSameOrChildPath(tp, abs)))) {
+    if (!tp.isEmpty() && (samePath(tp, abs) || (isDirLike && isSameOrChildPath(tp, abs)))) {
       closeTabImmediate(i);
     }
   }
 
-  if (wasDir) {
+  if (isDirLike) {
     QSet<QString> nextExpanded;
     for (const QString &exp : std::as_const(m_expandedFolders)) {
       if (!isSameOrChildPath(exp, abs)) {
@@ -1267,7 +1283,7 @@ bool EditorBackend::deleteEntry(const QString &path) {
     m_expandedFolders = std::move(nextExpanded);
   }
 
-  if (abs == m_workspaceRoot) {
+  if (samePath(abs, m_workspaceRoot)) {
     closeFolder();
   } else if (!m_workspaceRoot.isEmpty()) {
     rebuildFolderEntries();
@@ -1408,7 +1424,7 @@ bool EditorBackend::saveFileAsDialog(int index) {
   }
   const QString withSuffix =
       applySaveFilterSuffix(chosen, selectedFilter, txtLabel);
-  if (withSuffix != chosen && QFileInfo::exists(withSuffix)) {
+  if (withSuffix != chosen && existsOrSymlink(withSuffix)) {
     const QString promptTmpl =
         uiStr(m_uiStrings, QStringLiteral("dlgReplacePrompt"),
               QStringLiteral("%1 already exists.\nDo you want to replace it?"));
@@ -1449,20 +1465,20 @@ void EditorBackend::setInitialFiles(const QStringList &paths) {
   if (paths.isEmpty()) {
     return;
   }
-  int fileIdx = 0;
   for (const QString &p : paths) {
     const QString abs = normalizeFilePath(p);
     if (QFileInfo(abs).isDir()) {
       openFolder(abs);
       continue;
     }
-    if (fileIdx == 0 && m_tabModel.count() == 1 &&
-        m_tabModel.at(0)->isPristineUntitled()) {
-      m_tabModel.at(0)->setPendingInitialFile(p, true);
-    } else {
-      newTab(p);
+    if (findOpenTabByPath(abs) >= 0) {
+      continue;
     }
-    ++fileIdx;
+    if (m_tabModel.count() == 1 && m_tabModel.at(0)->isPristineUntitled()) {
+      m_tabModel.at(0)->loadFile(abs, true);
+    } else {
+      newTab(abs);
+    }
   }
   setActiveTabIndex(0);
 }

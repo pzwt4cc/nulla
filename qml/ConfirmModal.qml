@@ -48,6 +48,14 @@ Item {
     Keys.onPressed: function (event) {
         if (event.key === Qt.Key_Escape) {
             root.cancelled();
+        } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !root.inputMode && !root.dangerConfirm) {
+            if (root.errorOnly) {
+                root.cancelled();
+            } else if (root.confirmOnly) {
+                root.confirmed("");
+            } else {
+                root.saved();
+            }
         }
         event.accepted = true;
     }
@@ -113,14 +121,26 @@ Item {
                 wrapMode: Text.WordWrap
             }
 
-            Text {
+            Flickable {
+                id: msgFlick
                 visible: root.message !== ""
-                text: root.message
-                color: theme.fgMuted || (darkMode ? "#8f96a4" : "#5e6573")
-                font.pixelSize: 13
-                lineHeight: 1.35
                 width: parent.width
-                wrapMode: Text.WordWrap
+                height: visible ? Math.min(msgText.implicitHeight, Math.max(48, root.height - 260)) : 0
+                contentWidth: width
+                contentHeight: msgText.implicitHeight
+                clip: true
+                interactive: contentHeight > height
+                boundsBehavior: Flickable.StopAtBounds
+
+                Text {
+                    id: msgText
+                    text: root.message
+                    color: theme.fgMuted || (darkMode ? "#8f96a4" : "#5e6573")
+                    font.pixelSize: 13
+                    lineHeight: 1.35
+                    width: msgFlick.width
+                    wrapMode: Text.WordWrap
+                }
             }
 
             Rectangle {

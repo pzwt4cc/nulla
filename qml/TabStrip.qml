@@ -42,11 +42,17 @@ Rectangle {
         boundsBehavior: Flickable.StopAtBounds
 
         onWidthChanged: {
-            const maxX = Math.max(0, contentWidth - width);
-            if (contentX > maxX) {
-                contentX = maxX;
+                const maxX = Math.max(0, contentWidth - width);
+                if (contentX > maxX) {
+                    contentX = maxX;
+                }
             }
-        }
+            onContentWidthChanged: {
+                const maxX = Math.max(0, contentWidth - width);
+                if (contentX > maxX) {
+                    contentX = maxX;
+                }
+            }
 
         MouseArea {
             anchors.fill: parent

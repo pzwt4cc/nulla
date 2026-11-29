@@ -416,37 +416,55 @@ bool UpdateManager::applyReleaseMetadata(const QByteArray &jsonPayload) {
 
   const QJsonArray assets = obj.value(QStringLiteral("assets")).toArray();
   QHash<QString, QString> assetUrls;
+  QString fallbackName;
+  QString fallbackUrl;
   for (const QJsonValue &v : assets) {
     if (!v.isObject()) {
       continue;
     }
     const QJsonObject a = v.toObject();
-    const QString name = a.value(QStringLiteral("name")).toString();
+    const QString rawName = a.value(QStringLiteral("name")).toString();
+    const QString name = QFileInfo(rawName).fileName();
     const QString url =
         a.value(QStringLiteral("browser_download_url")).toString();
-    if (!name.isEmpty() && !url.isEmpty()) {
-      assetUrls.insert(name, url);
+    if (name.isEmpty() || name != rawName || name == QLatin1String(".") ||
+        name == QLatin1String("..") || url.isEmpty()) {
+      continue;
     }
-  }
-
-  for (auto it = assetUrls.constBegin(); it != assetUrls.constEnd(); ++it) {
-    const QString &name = it.key();
+    assetUrls.insert(name, url);
 #if defined(Q_OS_WIN)
-    if (name.endsWith(QLatin1String("-win64.msi"), Qt::CaseInsensitive) ||
-        (pickedName.isEmpty() &&
-         name.endsWith(QLatin1String(".msi"), Qt::CaseInsensitive))) {
-      pickedName = name;
-      pickedUrl = it.value();
+    if (name.endsWith(QLatin1String("-win64.msi"), Qt::CaseInsensitive)) {
+      if (pickedName.isEmpty()) {
+        pickedName = name;
+        pickedUrl = url;
+      }
+    } else if (fallbackName.isEmpty() &&
+               name.endsWith(QLatin1String(".msi"), Qt::CaseInsensitive) &&
+               !name.contains(QLatin1String("arm64"), Qt::CaseInsensitive) &&
+               !name.contains(QLatin1String("aarch64"), Qt::CaseInsensitive)) {
+      fallbackName = name;
+      fallbackUrl = url;
     }
 #else
     if (name.endsWith(QLatin1String("-linux-x86_64.tar.gz"),
-                      Qt::CaseInsensitive) ||
-        (pickedName.isEmpty() &&
-         name.endsWith(QLatin1String(".tar.gz"), Qt::CaseInsensitive))) {
-      pickedName = name;
-      pickedUrl = it.value();
+                      Qt::CaseInsensitive)) {
+      if (pickedName.isEmpty()) {
+        pickedName = name;
+        pickedUrl = url;
+      }
+    } else if (fallbackName.isEmpty() &&
+               name.endsWith(QLatin1String(".tar.gz"), Qt::CaseInsensitive) &&
+               !name.contains(QLatin1String("arm64"), Qt::CaseInsensitive) &&
+               !name.contains(QLatin1String("aarch64"), Qt::CaseInsensitive) &&
+               !name.contains(QLatin1String("src"), Qt::CaseInsensitive)) {
+      fallbackName = name;
+      fallbackUrl = url;
     }
 #endif
+  }
+  if (pickedName.isEmpty() && !fallbackName.isEmpty()) {
+    pickedName = fallbackName;
+    pickedUrl = fallbackUrl;
   }
 
   if (!pickedName.isEmpty()) {
@@ -770,13 +788,13 @@ bool UpdateManager::installAndRestart() {
       "$p = Start-Process -FilePath 'msiexec.exe' -ArgumentList $arg -Wait "
       "-PassThru\n"
       "if ($p.ExitCode -eq 0 -or $p.ExitCode -eq 3010) {\n"
+      "  Remove-Item -LiteralPath $MsiPath -Force -ErrorAction SilentlyContinue\n"
       "  if (Test-Path -LiteralPath $ExePath) { Start-Process -FilePath "
       "$ExePath }\n"
       "  elseif (Test-Path -LiteralPath "
       "\"$env:ProgramFiles\\Nulla\\nulla.exe\") { Start-Process -FilePath "
       "\"$env:ProgramFiles\\Nulla\\nulla.exe\" }\n"
       "}\n"
-      "Remove-Item -LiteralPath $MsiPath -Force -ErrorAction SilentlyContinue\n"
       "Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction "
       "SilentlyContinue\n";
   if (script.write(ps) != ps.size()) {
@@ -869,10 +887,12 @@ bool UpdateManager::installAndRestart() {
 
   QDir(stagingDir).removeRecursively();
   QFile::remove(m_downloadedFilePath);
+  const QString prevReleaseUrl = m_releaseUrl;
   clearCachedUpdate();
   saveState();
 
   if (!QProcess::startDetached(exePath, {})) {
+    m_releaseUrl = prevReleaseUrl;
     m_bannerOnError = true;
     failDownload(QStringLiteral("Updated, please restart Nulla manually"));
     return false;

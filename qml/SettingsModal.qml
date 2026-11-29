@@ -364,12 +364,16 @@ Item {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 14
                                     anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: viewModeBox.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
                                     text: root.ui.lblViewMode || "View mode"
                                     color: root.fgLabel
                                     font.pixelSize: 13 + root.fontDelta
                                 }
 
                                 Rectangle {
+                                    id: viewModeBox
                                     anchors.right: parent.right
                                     anchors.rightMargin: 10
                                     anchors.verticalCenter: parent.verticalCenter
@@ -443,12 +447,16 @@ Item {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 14
                                     anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: iconSizeBox.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
                                     text: root.ui.lblIconSize || "Icon size"
                                     color: root.fgLabel
                                     font.pixelSize: 13 + root.fontDelta
                                 }
 
                                 Rectangle {
+                                    id: iconSizeBox
                                     anchors.right: parent.right
                                     anchors.rightMargin: 10
                                     anchors.verticalCenter: parent.verticalCenter
@@ -557,12 +565,16 @@ Item {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 14
                                     anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: sidebarScaleBox.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
                                     text: root.ui.lblSidebarScale || "Sidebar scale"
                                     color: root.fgLabel
                                     font.pixelSize: 13 + root.fontDelta
                                 }
 
                                 Rectangle {
+                                    id: sidebarScaleBox
                                     anchors.right: parent.right
                                     anchors.rightMargin: 10
                                     anchors.verticalCenter: parent.verticalCenter
@@ -664,6 +676,9 @@ Item {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 14
                                     anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: langDropdownBtn.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
                                     text: root.ui.lblUiLanguage || "Language"
                                     color: root.fgLabel
                                     font.pixelSize: 13 + root.fontDelta
@@ -754,6 +769,10 @@ Item {
                                         modal: true
                                         focus: true
                                         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+                                        onClosed: {
+                                            if (root.open)
+                                                root.forceActiveFocus();
+                                        }
                                         onOpened: {
                                             if (root.backend && root.backend.uiLanguagesModel) {
                                                 const m = root.backend.uiLanguagesModel;
@@ -887,12 +906,16 @@ Item {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 14
                                     anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: zoomBox.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
                                     text: root.ui.lblZoom || "Zoom"
                                     color: root.fgLabel
                                     font.pixelSize: 13 + root.fontDelta
                                 }
 
                                 Rectangle {
+                                    id: zoomBox
                                     anchors.right: parent.right
                                     anchors.rightMargin: 10
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1012,12 +1035,16 @@ Item {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 14
                                     anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: lineNumSwitch.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
                                     text: root.ui.lblLineNumbers || "Line numbers"
                                     color: root.fgLabel
                                     font.pixelSize: 13 + root.fontDelta
                                 }
 
                                 M3Switch {
+                                    id: lineNumSwitch
                                     radii: root.radii
                                     anchors.right: parent.right
                                     anchors.rightMargin: 12
@@ -1049,12 +1076,16 @@ Item {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 14
                                     anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: indentSwitch.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
                                     text: root.ui.lblIndentGuides || "Indent guides"
                                     color: root.fgLabel
                                     font.pixelSize: 13 + root.fontDelta
                                 }
 
                                 M3Switch {
+                                    id: indentSwitch
                                     radii: root.radii
                                     anchors.right: parent.right
                                     anchors.rightMargin: 12
@@ -1086,12 +1117,16 @@ Item {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 14
                                     anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: syntaxSwitch.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
                                     text: root.ui.lblSyntax || "Syntax highlighting"
                                     color: root.fgLabel
                                     font.pixelSize: 13 + root.fontDelta
                                 }
 
                                 M3Switch {
+                                    id: syntaxSwitch
                                     radii: root.radii
                                     anchors.right: parent.right
                                     anchors.rightMargin: 12

@@ -106,13 +106,17 @@ Popup {
                     Text {
                         anchors.left: parent.left
                         anchors.leftMargin: 10
+                        anchors.right: ctxShortcutLbl.left
+                        anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideRight
                         text: modelData.label
                         color: modelData.enabled ? root.fgMain : root.fgGutter
                         font.pixelSize: 12
                     }
 
                     Text {
+                        id: ctxShortcutLbl
                         anchors.right: parent.right
                         anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
