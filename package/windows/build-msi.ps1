@@ -39,6 +39,28 @@ $QmlDir = Join-Path $RootDir "qml"
 & windeployqt --release --no-translations --qmldir $QmlDir $ExePath
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+$UnusedStyles = @("FluentWinUI3", "Fusion", "Imagine", "Material", "Universal", "Windows", "macOS", "iOS", "designer")
+foreach ($relControls in @("qml\QtQuick\Controls", "QtQuick\Controls")) {
+    $controlsDir = Join-Path $StageDir $relControls
+    if (Test-Path $controlsDir) {
+        foreach ($style in $UnusedStyles) {
+            $styleDir = Join-Path $controlsDir $style
+            if (Test-Path $styleDir) {
+                Remove-Item -Recurse -Force $styleDir
+            }
+        }
+    }
+}
+foreach ($style in $UnusedStyles) {
+    Get-ChildItem -Path $StageDir -File -Filter "Qt6QuickControls2${style}*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force
+}
+foreach ($relImg in @("imageformats", "plugins\imageformats")) {
+    $imgDir = Join-Path $StageDir $relImg
+    if (Test-Path $imgDir) {
+        Get-ChildItem -Path $imgDir -File | Where-Object { $_.Name -notin @("qico.dll", "qsvg.dll") } | Remove-Item -Force
+    }
+}
+
 if ($env:VCToolsRedistDir) {
     $CrtDirs = Get-ChildItem -Path (Join-Path $env:VCToolsRedistDir "x64") -Directory -Filter "Microsoft.VC*.CRT" -ErrorAction SilentlyContinue
     foreach ($dir in $CrtDirs) {
