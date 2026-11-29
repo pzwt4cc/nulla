@@ -17,6 +17,7 @@ ApplicationWindow {
     property bool forceClose: false
     property string pendingAction: ""
     property int pendingTabIndex: -1
+    property string pendingPath: ""
     property var pendingDiscardTabs: []
     property real menuAnchorX: 0
 
@@ -60,7 +61,7 @@ ApplicationWindow {
     readonly property color selBg: theme.selBg || (dark ? "#2e3d59" : "#cde0ff")
 
     readonly property var activePane: mainEditorPane
-    readonly property bool modalOpen: confirmModal.open || settingsModal.open || languageModal.open || menuPopup.opened || (activePane ? activePane.contextMenuOpen : false)
+    readonly property bool modalOpen: confirmModal.open || settingsModal.open || languageModal.open || menuPopup.opened || (activePane ? activePane.contextMenuOpen : false) || openFilesDrawer.contextMenuOpen
 
     EditorBackend {
         id: editorBackend
@@ -78,6 +79,9 @@ ApplicationWindow {
             }
         }
         onErrorOccurred: function (title, message) {
+            confirmModal.confirmOnly = false;
+            confirmModal.inputMode = false;
+            confirmModal.dangerConfirm = false;
             confirmModal.errorOnly = true;
             confirmModal.title = title;
             confirmModal.message = message;
@@ -194,6 +198,9 @@ ApplicationWindow {
             win.pendingAction = "closeTab";
             win.pendingTabIndex = index;
             confirmModal.errorOnly = false;
+            confirmModal.confirmOnly = false;
+            confirmModal.inputMode = false;
+            confirmModal.dangerConfirm = false;
             confirmModal.title = win.ui.confirmUnsavedTitle || "Unsaved changes";
             confirmModal.message = (win.ui.confirmClosePrefix || 'Save changes to "') + localizedTabName(index) + (win.ui.confirmCloseSuffix || '" before closing?');
             confirmModal.open = true;
@@ -219,6 +226,9 @@ ApplicationWindow {
             win.pendingAction = "quitApp";
             win.pendingTabIndex = dirtyIdx;
             confirmModal.errorOnly = false;
+            confirmModal.confirmOnly = false;
+            confirmModal.inputMode = false;
+            confirmModal.dangerConfirm = false;
             confirmModal.title = win.ui.confirmUnsavedTitle || "Unsaved changes";
             confirmModal.message = (win.ui.confirmClosePrefix || 'Save changes to "') + localizedTabName(dirtyIdx) + (win.ui.confirmExitSuffix || '" before exiting?');
             confirmModal.open = true;
@@ -236,6 +246,9 @@ ApplicationWindow {
             win.pendingAction = "applyUpdate";
             win.pendingTabIndex = dirtyIdx;
             confirmModal.errorOnly = false;
+            confirmModal.confirmOnly = false;
+            confirmModal.inputMode = false;
+            confirmModal.dangerConfirm = false;
             confirmModal.title = win.ui.confirmUnsavedTitle || "Unsaved changes";
             confirmModal.message = (win.ui.confirmClosePrefix || 'Save changes to "') + localizedTabName(dirtyIdx) + (win.ui.confirmExitSuffix || '" before exiting?');
             confirmModal.open = true;
@@ -247,6 +260,44 @@ ApplicationWindow {
             win.close();
             Qt.quit();
         }
+    }
+
+    function openEntryPrompt(action, targetPath, title, initialValue, confirmLabel) {
+        win.pendingAction = action;
+        win.pendingPath = targetPath;
+        confirmModal.errorOnly = false;
+        confirmModal.confirmOnly = true;
+        confirmModal.dangerConfirm = false;
+        confirmModal.inputMode = true;
+        confirmModal.inputText = initialValue;
+        confirmModal.inputPlaceholder = win.ui.namePlaceholder || "Enter name...";
+        confirmModal.confirmText = confirmLabel;
+        confirmModal.title = title;
+        confirmModal.message = "";
+        confirmModal.open = true;
+    }
+
+    function requestDeleteEntry(path, name, isDir) {
+        if (!path || path === "") {
+            return;
+        }
+        if (!editorBackend.confirmDelete) {
+            editorBackend.deleteEntry(path);
+            return;
+        }
+        win.pendingAction = "deleteEntry";
+        win.pendingPath = path;
+        confirmModal.errorOnly = false;
+        confirmModal.confirmOnly = true;
+        confirmModal.dangerConfirm = true;
+        confirmModal.inputMode = false;
+        confirmModal.confirmText = win.ui.ctxDeleteFile || "Delete";
+        confirmModal.title = win.ui.confirmDeleteTitle || "Confirm Delete";
+        const perm = editorBackend.deleteMode === 1;
+        const prefix = perm ? (win.ui.confirmDeletePermPrefix || "Permanently delete \"") : (win.ui.confirmDeleteTrashPrefix || "Move \"");
+        const suffix = perm ? (win.ui.confirmDeletePermSuffix || "\"?") : (win.ui.confirmDeleteTrashSuffix || "\" to Trash?");
+        confirmModal.message = prefix + name + suffix;
+        confirmModal.open = true;
     }
 
     function continuePendingAction() {
@@ -729,6 +780,24 @@ ApplicationWindow {
                     }
                     onFileOpenRequested: function (filePath) {
                         editorBackend.loadFile(filePath, false);
+                    }
+                    onCreateFileRequested: function (dirPath) {
+                        win.openEntryPrompt("createFile", dirPath, win.ui.dlgNewFileTitle || "New File", "", win.ui.btnCreate || "Create");
+                    }
+                    onCreateFolderRequested: function (dirPath) {
+                        win.openEntryPrompt("createFolder", dirPath, win.ui.dlgNewFolderTitle || "New Folder", "", win.ui.btnCreate || "Create");
+                    }
+                    onRenameEntryRequested: function (path, currentName, isDir) {
+                        win.openEntryPrompt("renameEntry", path, win.ui.dlgRenameTitle || "Rename", currentName, win.ui.btnRename || "Rename");
+                    }
+                    onDeleteEntryRequested: function (path, name, isDir) {
+                        win.requestDeleteEntry(path, name, isDir);
+                    }
+                    onCopyPathRequested: function (path) {
+                        editorBackend.copyToClipboard(path);
+                    }
+                    onRevealPathRequested: function (path) {
+                        editorBackend.revealInFileManager(path);
                     }
                 }
 
@@ -1236,9 +1305,33 @@ ApplicationWindow {
             ui: win.ui
             onCancelled: {
                 open = false;
+                confirmOnly = false;
+                inputMode = false;
+                dangerConfirm = false;
                 win.pendingAction = "";
                 win.pendingTabIndex = -1;
+                win.pendingPath = "";
                 win.pendingDiscardTabs = [];
+                restoreWorkspaceFocus();
+            }
+            onConfirmed: function (val) {
+                const act = win.pendingAction;
+                const p = win.pendingPath;
+                open = false;
+                confirmOnly = false;
+                inputMode = false;
+                dangerConfirm = false;
+                win.pendingAction = "";
+                win.pendingPath = "";
+                if (act === "createFile") {
+                    editorBackend.createFile(p, val);
+                } else if (act === "createFolder") {
+                    editorBackend.createFolder(p, val);
+                } else if (act === "renameEntry") {
+                    editorBackend.renameEntry(p, val);
+                } else if (act === "deleteEntry") {
+                    editorBackend.deleteEntry(p);
+                }
                 restoreWorkspaceFocus();
             }
             onDiscarded: {

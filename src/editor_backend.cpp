@@ -3,7 +3,9 @@
 #include "theme_palette.h"
 #include "update_manager.h"
 
+#include <QClipboard>
 #include <QCoreApplication>
+#include <QDesktopServices>
 #include <QDir>
 #include <QEvent>
 #include <QFile>
@@ -165,6 +167,26 @@ QString pickMonoFontFamily() {
     }
   }
   return QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
+}
+
+bool isValidEntryName(const QString &name) {
+  if (name.isEmpty() || name == QStringLiteral(".") ||
+      name == QStringLiteral("..")) {
+    return false;
+  }
+  return !name.contains(QLatin1Char('/')) && !name.contains(QLatin1Char('\\'));
+}
+
+bool isSameOrChildPath(const QString &path, const QString &base) {
+  if (path == base) {
+    return true;
+  }
+  if (path.isEmpty() || base.isEmpty()) {
+    return false;
+  }
+  const QString prefix =
+      base.endsWith(QLatin1Char('/')) ? base : base + QLatin1Char('/');
+  return path.startsWith(prefix);
 }
 
 QString normalizeFilePath(const QString &rawPath) {
@@ -747,6 +769,25 @@ void EditorBackend::setExpandedIconSize(int size) {
   emit settingsChanged();
 }
 
+void EditorBackend::setDeleteMode(int mode) {
+  const int clamped = (mode == DeletePermanent) ? DeletePermanent : DeleteTrash;
+  if (m_deleteMode == clamped) {
+    return;
+  }
+  m_deleteMode = clamped;
+  saveSettings();
+  emit settingsChanged();
+}
+
+void EditorBackend::setConfirmDelete(bool confirm) {
+  if (m_confirmDelete == confirm) {
+    return;
+  }
+  m_confirmDelete = confirm;
+  saveSettings();
+  emit settingsChanged();
+}
+
 void EditorBackend::setSyntaxEnabled(bool enabled) {
   if (m_syntaxEnabled == enabled) {
     return;
@@ -1016,6 +1057,241 @@ void EditorBackend::refreshFolder() {
   emit folderChanged();
 }
 
+bool EditorBackend::createFile(const QString &dirPath, const QString &name) {
+  const QString cleanName = name.trimmed();
+  if (!isValidEntryName(cleanName)) {
+    emit errorOccurred(QStringLiteral("Failed to create file"),
+                       QStringLiteral("Invalid file name."));
+    return false;
+  }
+  const QString baseDir = normalizeFilePath(dirPath.isEmpty() ? m_workspaceRoot : dirPath);
+  const QFileInfo dirInfo(baseDir);
+  if (baseDir.isEmpty() || !dirInfo.exists() || !dirInfo.isDir()) {
+    emit errorOccurred(QStringLiteral("Failed to create file"),
+                       QStringLiteral("Target folder does not exist."));
+    return false;
+  }
+  const QString targetPath = QDir(baseDir).filePath(cleanName);
+  if (QFileInfo::exists(targetPath)) {
+    emit errorOccurred(QStringLiteral("Failed to create file"),
+                       QStringLiteral("File already exists: %1").arg(cleanName));
+    return false;
+  }
+  QFile f(targetPath);
+  if (!f.open(QIODevice::WriteOnly)) {
+    emit errorOccurred(QStringLiteral("Failed to create file"), f.errorString());
+    return false;
+  }
+  f.close();
+  if (!m_workspaceRoot.isEmpty() && isSameOrChildPath(baseDir, m_workspaceRoot)) {
+    if (baseDir != m_workspaceRoot) {
+      m_expandedFolders.insert(baseDir);
+    }
+    rebuildFolderEntries();
+    emit folderChanged();
+  }
+  loadFile(targetPath, false);
+  return true;
+}
+
+bool EditorBackend::createFolder(const QString &parentDir, const QString &name) {
+  const QString cleanName = name.trimmed();
+  if (!isValidEntryName(cleanName)) {
+    emit errorOccurred(QStringLiteral("Failed to create folder"),
+                       QStringLiteral("Invalid folder name."));
+    return false;
+  }
+  const QString baseDir = normalizeFilePath(parentDir.isEmpty() ? m_workspaceRoot : parentDir);
+  const QFileInfo dirInfo(baseDir);
+  if (baseDir.isEmpty() || !dirInfo.exists() || !dirInfo.isDir()) {
+    emit errorOccurred(QStringLiteral("Failed to create folder"),
+                       QStringLiteral("Target folder does not exist."));
+    return false;
+  }
+  const QString targetPath = QDir(baseDir).filePath(cleanName);
+  if (QFileInfo::exists(targetPath)) {
+    emit errorOccurred(QStringLiteral("Failed to create folder"),
+                       QStringLiteral("Folder already exists: %1").arg(cleanName));
+    return false;
+  }
+  if (!QDir(baseDir).mkdir(cleanName)) {
+    emit errorOccurred(QStringLiteral("Failed to create folder"),
+                       QStringLiteral("Unable to create folder: %1").arg(cleanName));
+    return false;
+  }
+  if (!m_workspaceRoot.isEmpty() && isSameOrChildPath(baseDir, m_workspaceRoot)) {
+    if (baseDir != m_workspaceRoot) {
+      m_expandedFolders.insert(baseDir);
+    }
+    rebuildFolderEntries();
+    emit folderChanged();
+  }
+  return true;
+}
+
+bool EditorBackend::renameEntry(const QString &oldPath, const QString &newName) {
+  const QString cleanName = newName.trimmed();
+  if (!isValidEntryName(cleanName)) {
+    emit errorOccurred(QStringLiteral("Failed to rename"),
+                       QStringLiteral("Invalid name."));
+    return false;
+  }
+  const QString absOld = normalizeFilePath(oldPath);
+  const QFileInfo oldInfo(absOld);
+  if (absOld.isEmpty() || (!oldInfo.exists() && !oldInfo.isSymLink())) {
+    emit errorOccurred(QStringLiteral("Failed to rename"),
+                       QStringLiteral("Item does not exist."));
+    return false;
+  }
+  const QString parentDir = oldInfo.absolutePath();
+  const QString absNew = QDir(parentDir).filePath(cleanName);
+  if (absOld == absNew) {
+    return true;
+  }
+  const bool caseOnlyWin =
+#if defined(Q_OS_WIN)
+      absOld.compare(absNew, Qt::CaseInsensitive) == 0;
+#else
+      false;
+#endif
+  if (!caseOnlyWin && (QFileInfo::exists(absNew) || QFileInfo(absNew).isSymLink())) {
+    emit errorOccurred(QStringLiteral("Failed to rename"),
+                       QStringLiteral("Target already exists: %1").arg(cleanName));
+    return false;
+  }
+  const bool wasDir = oldInfo.isDir();
+  if (!QDir().rename(absOld, absNew)) {
+    emit errorOccurred(QStringLiteral("Failed to rename"),
+                       QStringLiteral("Unable to rename: %1").arg(oldInfo.fileName()));
+    return false;
+  }
+
+  bool activeUpdated = false;
+  const auto &tabs = m_tabModel.tabs();
+  for (int i = 0; i < tabs.size(); ++i) {
+    TabSession *tab = tabs.at(i);
+    const QString tp = tab->filePath();
+    if (tp.isEmpty()) {
+      continue;
+    }
+    if (!wasDir && tp == absOld) {
+      tab->updateFilePath(absNew);
+      if (i == m_activeTabIndex) {
+        activeUpdated = true;
+      }
+    } else if (wasDir && isSameOrChildPath(tp, absOld)) {
+      const QString rel = tp.mid(absOld.length());
+      tab->updateFilePath(absNew + rel);
+      if (i == m_activeTabIndex) {
+        activeUpdated = true;
+      }
+    }
+  }
+
+  if (wasDir) {
+    QSet<QString> nextExpanded;
+    for (const QString &exp : std::as_const(m_expandedFolders)) {
+      if (isSameOrChildPath(exp, absOld)) {
+        nextExpanded.insert(absNew + exp.mid(absOld.length()));
+      } else {
+        nextExpanded.insert(exp);
+      }
+    }
+    m_expandedFolders = std::move(nextExpanded);
+    if (m_workspaceRoot == absOld) {
+      m_workspaceRoot = absNew;
+    }
+  }
+
+  if (!m_workspaceRoot.isEmpty()) {
+    rebuildFolderEntries();
+    emit folderChanged();
+  }
+  if (activeUpdated) {
+    emit activeTabChanged();
+    emit languageChanged();
+  }
+  return true;
+}
+
+bool EditorBackend::deleteEntry(const QString &path) {
+  const QString abs = normalizeFilePath(path);
+  const QFileInfo fi(abs);
+  if (abs.isEmpty() || (!fi.exists() && !fi.isSymLink())) {
+    emit errorOccurred(QStringLiteral("Failed to delete"),
+                       QStringLiteral("Item does not exist."));
+    return false;
+  }
+  const bool wasDir = fi.isDir() && !fi.isSymLink();
+  bool ok = false;
+  QString errMsg;
+  if (m_deleteMode == DeletePermanent) {
+    if (wasDir) {
+      ok = QDir(abs).removeRecursively();
+      if (!ok) {
+        errMsg = QStringLiteral("Unable to permanently delete folder: %1").arg(fi.fileName());
+      }
+    } else {
+      QFile f(abs);
+      ok = f.remove();
+      if (!ok) {
+        errMsg = f.errorString();
+      }
+    }
+  } else {
+    ok = QFile::moveToTrash(abs);
+    if (!ok) {
+      errMsg = QStringLiteral("Unable to move to Trash: %1").arg(fi.fileName());
+    }
+  }
+  if (!ok) {
+    emit errorOccurred(QStringLiteral("Failed to delete"), errMsg);
+    return false;
+  }
+
+  for (int i = m_tabModel.count() - 1; i >= 0; --i) {
+    TabSession *tab = m_tabModel.at(i);
+    const QString tp = tab ? tab->filePath() : QString();
+    if (!tp.isEmpty() && (tp == abs || (wasDir && isSameOrChildPath(tp, abs)))) {
+      closeTabImmediate(i);
+    }
+  }
+
+  if (wasDir) {
+    QSet<QString> nextExpanded;
+    for (const QString &exp : std::as_const(m_expandedFolders)) {
+      if (!isSameOrChildPath(exp, abs)) {
+        nextExpanded.insert(exp);
+      }
+    }
+    m_expandedFolders = std::move(nextExpanded);
+  }
+
+  if (abs == m_workspaceRoot) {
+    closeFolder();
+  } else if (!m_workspaceRoot.isEmpty()) {
+    rebuildFolderEntries();
+    emit folderChanged();
+  }
+  return true;
+}
+
+void EditorBackend::copyToClipboard(const QString &text) const {
+  if (QClipboard *cb = QGuiApplication::clipboard()) {
+    cb->setText(text);
+  }
+}
+
+void EditorBackend::revealInFileManager(const QString &path) const {
+  const QString abs = normalizeFilePath(path);
+  if (abs.isEmpty()) {
+    return;
+  }
+  const QFileInfo fi(abs);
+  const QString dirPath = fi.isDir() ? fi.absoluteFilePath() : fi.absolutePath();
+  QDesktopServices::openUrl(QUrl::fromLocalFile(dirPath));
+}
+
 void EditorBackend::rebuildFolderEntries() {
   m_folderEntries.clear();
   if (m_workspaceRoot.isEmpty()) {
@@ -1262,6 +1538,9 @@ void EditorBackend::loadSettings() {
       qBound(80, s.value(QStringLiteral("sidebar_scale"), 100).toInt(), 150);
   m_expandedIconSize =
       qBound(14, s.value(QStringLiteral("expanded_icon_size"), 18).toInt(), 28);
+  const int delMode = s.value(QStringLiteral("delete_mode"), DeleteTrash).toInt();
+  m_deleteMode = (delMode == DeletePermanent) ? DeletePermanent : DeleteTrash;
+  m_confirmDelete = s.value(QStringLiteral("confirm_delete"), true).toBool();
   m_syntaxEnabled = s.value(QStringLiteral("syntax"), true).toBool();
   m_zoomPercent = qBound(50, s.value(QStringLiteral("zoom"), 100).toInt(), 300);
   const QString lang =
@@ -1287,6 +1566,8 @@ void EditorBackend::saveSettings() const {
   s.setValue(QStringLiteral("sidebar_width"), m_sidebarWidth);
   s.setValue(QStringLiteral("sidebar_scale"), m_sidebarScalePercent);
   s.setValue(QStringLiteral("expanded_icon_size"), m_expandedIconSize);
+  s.setValue(QStringLiteral("delete_mode"), m_deleteMode);
+  s.setValue(QStringLiteral("confirm_delete"), m_confirmDelete);
   s.setValue(QStringLiteral("syntax"), m_syntaxEnabled);
   s.setValue(QStringLiteral("zoom"), m_zoomPercent);
   s.setValue(QStringLiteral("ui_language"), m_uiLanguage);

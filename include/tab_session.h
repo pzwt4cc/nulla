@@ -70,6 +70,7 @@ public:
   void setPendingInitialFile(const QString &path, bool allowMissing = true);
   void setSyntaxEnabled(bool enabled);
   void noteLineColumns(int cols);
+  void updateFilePath(const QString &absPath);
 
   size_t cursorByte() const;
   size_t anchorByte() const;

@@ -58,8 +58,8 @@ class EditorBackend : public QObject {
                  setShowIndentGuides NOTIFY settingsChanged)
   Q_PROPERTY(
       int themeMode READ themeMode WRITE setThemeMode NOTIFY themeChanged)
-  Q_PROPERTY(int cornerRadiusMode READ cornerRadiusMode WRITE setCornerRadiusMode
-                 NOTIFY settingsChanged)
+  Q_PROPERTY(int cornerRadiusMode READ cornerRadiusMode WRITE
+                 setCornerRadiusMode NOTIFY settingsChanged)
   Q_PROPERTY(
       int layoutMode READ layoutMode WRITE setLayoutMode NOTIFY settingsChanged)
   Q_PROPERTY(bool sidebarOpen READ sidebarOpen WRITE setSidebarOpen NOTIFY
@@ -70,6 +70,10 @@ class EditorBackend : public QObject {
                  setSidebarScalePercent NOTIFY settingsChanged)
   Q_PROPERTY(int expandedIconSize READ expandedIconSize WRITE
                  setExpandedIconSize NOTIFY settingsChanged)
+  Q_PROPERTY(
+      int deleteMode READ deleteMode WRITE setDeleteMode NOTIFY settingsChanged)
+  Q_PROPERTY(bool confirmDelete READ confirmDelete WRITE setConfirmDelete NOTIFY
+                 settingsChanged)
   Q_PROPERTY(QString workspaceRoot READ workspaceRoot NOTIFY folderChanged)
   Q_PROPERTY(QString workspaceName READ workspaceName NOTIFY folderChanged)
   Q_PROPERTY(QVariantList folderEntries READ folderEntries NOTIFY folderChanged)
@@ -111,6 +115,9 @@ public:
   };
   Q_ENUM(CornerRadiusMode)
 
+  enum DeleteMode { DeleteTrash = 0, DeletePermanent = 1 };
+  Q_ENUM(DeleteMode)
+
   explicit EditorBackend(QObject *parent = nullptr);
 
   bool eventFilter(QObject *watched, QEvent *event) override;
@@ -129,6 +136,8 @@ public:
   int sidebarWidth() const { return m_sidebarWidth; }
   int sidebarScalePercent() const { return m_sidebarScalePercent; }
   int expandedIconSize() const { return m_expandedIconSize; }
+  int deleteMode() const { return m_deleteMode; }
+  bool confirmDelete() const { return m_confirmDelete; }
   QString workspaceRoot() const { return m_workspaceRoot; }
   QString workspaceName() const;
   QVariantList folderEntries() const { return m_folderEntries; }
@@ -155,6 +164,8 @@ public:
   void setSidebarWidth(int width);
   void setSidebarScalePercent(int percent);
   void setExpandedIconSize(int size);
+  void setDeleteMode(int mode);
+  void setConfirmDelete(bool confirm);
   void setSyntaxEnabled(bool enabled);
   void setLanguageId(const QString &id);
   void setZoomPercent(int percent);
@@ -184,6 +195,12 @@ public:
   Q_INVOKABLE void closeFolder();
   Q_INVOKABLE void toggleFolderExpanded(const QString &dirPath);
   Q_INVOKABLE void refreshFolder();
+  Q_INVOKABLE bool createFile(const QString &dirPath, const QString &name);
+  Q_INVOKABLE bool createFolder(const QString &parentDir, const QString &name);
+  Q_INVOKABLE bool renameEntry(const QString &oldPath, const QString &newName);
+  Q_INVOKABLE bool deleteEntry(const QString &path);
+  Q_INVOKABLE void copyToClipboard(const QString &text) const;
+  Q_INVOKABLE void revealInFileManager(const QString &path) const;
   Q_INVOKABLE bool saveFile(int index = -1);
   Q_INVOKABLE bool saveFileAsDialog(int index = -1);
   Q_INVOKABLE void discardTabChanges(int index = -1);
@@ -229,6 +246,8 @@ private:
   int m_sidebarWidth = 180;
   int m_sidebarScalePercent = 100;
   int m_expandedIconSize = 18;
+  int m_deleteMode = DeleteTrash;
+  bool m_confirmDelete = true;
   QString m_workspaceRoot;
   QSet<QString> m_expandedFolders;
   QVariantList m_folderEntries;

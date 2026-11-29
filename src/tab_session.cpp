@@ -165,6 +165,17 @@ void TabSession::noteLineColumns(int cols) {
   }
 }
 
+void TabSession::updateFilePath(const QString &absPath) {
+  if (m_filePath == absPath) {
+    return;
+  }
+  m_filePath = absPath;
+  applyLanguage();
+  emit fileInfoChanged();
+  emit languageStatusChanged();
+  emit contentChanged();
+}
+
 size_t TabSession::cursorByte() const { return nulla_doc_cursor_byte(m_doc); }
 
 size_t TabSession::anchorByte() const { return nulla_doc_anchor_byte(m_doc); }

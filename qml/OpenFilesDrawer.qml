@@ -19,6 +19,8 @@ Rectangle {
     property string workspaceName: ""
     property var folderEntries: []
     property var ui: ({})
+    // Stable action IDs allow future settings to hide/filter menu entries without refactoring callers.
+    property var disabledContextActions: []
 
     property color bgDrawer: "#131316"
     property color bgHover: "#27272d"
@@ -37,6 +39,12 @@ Rectangle {
     signal refreshFolderRequested
     signal folderToggled(string dirPath)
     signal fileOpenRequested(string filePath)
+    signal createFileRequested(string dirPath)
+    signal createFolderRequested(string dirPath)
+    signal renameEntryRequested(string path, string currentName, bool isDir)
+    signal deleteEntryRequested(string path, string name, bool isDir)
+    signal copyPathRequested(string path)
+    signal revealPathRequested(string path)
 
     readonly property real uiScale: Math.max(0.8, Math.min(1.5, scalePercent / 100.0))
     readonly property int rowHeight: Math.round(28 * uiScale)
@@ -48,6 +56,136 @@ Rectangle {
     readonly property int closeBtnSize: Math.round(18 * uiScale)
     readonly property int indentStep: Math.round(13 * uiScale)
     readonly property bool hasFolder: workspaceRoot !== ""
+    readonly property bool contextMenuOpen: sidebarMenu.visible
+
+    function parentDirOf(filePath) {
+        if (!filePath || filePath === "") {
+            return "";
+        }
+        const fwd = filePath.lastIndexOf("/");
+        const bck = filePath.lastIndexOf("\\");
+        const idx = Math.max(fwd, bck);
+        return idx > 0 ? filePath.slice(0, idx) : "";
+    }
+
+    function isActionEnabled(actionId) {
+        return !root.disabledContextActions || root.disabledContextActions.indexOf(actionId) === -1;
+    }
+
+    function buildContextActions(ctx) {
+        const items = [];
+        const hasPath = !!(ctx.path && ctx.path !== "");
+        const targetDir = ctx.source === "folderEmpty" ? root.workspaceRoot : (ctx.isDir ? ctx.path : (hasPath ? parentDirOf(ctx.path) : root.workspaceRoot));
+
+        if (targetDir !== "") {
+            items.push({
+                id: "newFile",
+                group: "create",
+                label: root.ui.ctxNewFile || "New File...",
+                dir: targetDir,
+                danger: false
+            });
+            items.push({
+                id: "newFolder",
+                group: "create",
+                label: root.ui.ctxNewFolder || "New Folder...",
+                dir: targetDir,
+                danger: false
+            });
+        }
+        if (ctx.source !== "folderEmpty" && hasPath) {
+            items.push({
+                id: "rename",
+                group: "edit",
+                label: root.ui.ctxRename || "Rename...",
+                path: ctx.path,
+                name: ctx.name,
+                isDir: !!ctx.isDir,
+                danger: false
+            });
+        }
+        if (hasPath) {
+            items.push({
+                id: "copyPath",
+                group: "path",
+                label: root.ui.ctxCopyPath || "Copy Path",
+                path: ctx.path,
+                danger: false
+            });
+            items.push({
+                id: "reveal",
+                group: "path",
+                label: root.ui.ctxReveal || "Show in Folder",
+                path: ctx.path,
+                danger: false
+            });
+        }
+        if (ctx.source !== "folderEmpty" && hasPath) {
+            items.push({
+                id: "delete",
+                group: "danger",
+                label: root.ui.ctxDeleteFile || "Delete",
+                path: ctx.path,
+                name: ctx.name,
+                isDir: !!ctx.isDir,
+                danger: true
+            });
+        }
+        if (ctx.source === "openTab" && ctx.tabIndex >= 0) {
+            items.push({
+                id: "closeTab",
+                group: "tab",
+                label: root.ui.menuCloseTab || "Close Tab",
+                tabIndex: ctx.tabIndex,
+                danger: false
+            });
+        }
+
+        const filtered = [];
+        for (let i = 0; i < items.length; ++i) {
+            if (isActionEnabled(items[i].id)) {
+                filtered.push(items[i]);
+            }
+        }
+        for (let i = 0; i < filtered.length; ++i) {
+            filtered[i].sep = (i + 1 < filtered.length) && (filtered[i + 1].group !== filtered[i].group);
+        }
+        return filtered;
+    }
+
+    function openContextMenuAt(sourceItem, mx, my, ctx) {
+        const actions = buildContextActions(ctx);
+        if (actions.length === 0) {
+            return;
+        }
+        sidebarMenu.menuItems = actions;
+        const overlay = Overlay.overlay;
+        const pos = overlay ? sourceItem.mapToItem(overlay, mx, my) : Qt.point(mx, my);
+        const maxW = overlay ? overlay.width : root.width;
+        const maxH = overlay ? overlay.height : root.height;
+        sidebarMenu.openAt(pos.x, pos.y, maxW, maxH);
+    }
+
+    function triggerContextAction(item) {
+        if (!item) {
+            return;
+        }
+        if (item.id === "newFile") {
+            root.createFileRequested(item.dir || "");
+        } else if (item.id === "newFolder") {
+            root.createFolderRequested(item.dir || "");
+        } else if (item.id === "rename") {
+            root.renameEntryRequested(item.path || "", item.name || "", !!item.isDir);
+        } else if (item.id === "copyPath") {
+            root.copyPathRequested(item.path || "");
+        } else if (item.id === "reveal") {
+            root.revealPathRequested(item.path || "");
+        } else if (item.id === "delete") {
+            root.deleteEntryRequested(item.path || "", item.name || "", !!item.isDir);
+        } else if (item.id === "closeTab") {
+            root.tabClosed(item.tabIndex);
+        }
+    }
 
     function svgUri(kind, col) {
         const hex = col.toString();
@@ -128,6 +266,8 @@ Rectangle {
                 readonly property bool isActive: index === root.activeIndex
                 readonly property bool hovered: rowMa.containsMouse || rowCloseBtn.hovered
                 readonly property bool isDirty: session ? session.modified : false
+                readonly property string rowPath: session ? session.filePath : ""
+                readonly property string rowName: (session && session.filePath !== "") ? session.fileName : (root.ui.untitled || "Untitled")
 
                 Rectangle {
                     anchors.fill: parent
@@ -152,10 +292,18 @@ Rectangle {
                     id: rowMa
                     anchors.fill: parent
                     hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
                     onClicked: function (mouse) {
-                        if (mouse.button === Qt.MiddleButton) {
+                        if (mouse.button === Qt.RightButton) {
+                            root.openContextMenuAt(rowMa, mouse.x, mouse.y, {
+                                source: "openTab",
+                                path: fileRow.rowPath,
+                                name: fileRow.rowName,
+                                isDir: false,
+                                tabIndex: index
+                            });
+                        } else if (mouse.button === Qt.MiddleButton) {
                             root.tabClosed(index);
                         } else {
                             root.tabActivated(index);
@@ -183,7 +331,7 @@ Rectangle {
                     Text {
                         width: Math.max(0, parent.width - root.itemIconSize - parent.spacing - (fileRow.isDirty ? (parent.spacing + 6) : 0))
                         elide: Text.ElideMiddle
-                        text: (session && session.filePath !== "") ? session.fileName : (root.ui.untitled || "Untitled")
+                        text: fileRow.rowName
                         color: fileRow.isActive || fileRow.hovered ? root.fgMain : root.fgMuted
                         font.pixelSize: root.itemFontSize
                         font.weight: fileRow.isActive ? Font.DemiBold : Font.Normal
@@ -300,6 +448,23 @@ Rectangle {
                 }
             }
 
+            MouseArea {
+                id: treeEmptyMa
+                anchors.fill: treeList
+                acceptedButtons: Qt.RightButton
+                onClicked: function (mouse) {
+                    if (mouse.button === Qt.RightButton && root.hasFolder) {
+                        root.openContextMenuAt(treeEmptyMa, mouse.x, mouse.y, {
+                            source: "folderEmpty",
+                            path: root.workspaceRoot,
+                            name: root.workspaceName,
+                            isDir: true,
+                            tabIndex: -1
+                        });
+                    }
+                }
+            }
+
             ListView {
                 id: treeList
                 anchors.top: folderHeader.bottom
@@ -360,12 +525,21 @@ Rectangle {
                         id: treeMa
                         anchors.fill: parent
                         hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
+                        onClicked: function (mouse) {
                             if (treeRow.entryPath === "") {
                                 return;
                             }
-                            if (treeRow.isDir) {
+                            if (mouse.button === Qt.RightButton) {
+                                root.openContextMenuAt(treeMa, mouse.x, mouse.y, {
+                                    source: "treeEntry",
+                                    path: treeRow.entryPath,
+                                    name: treeRow.entryName,
+                                    isDir: treeRow.isDir,
+                                    tabIndex: -1
+                                });
+                            } else if (treeRow.isDir) {
                                 root.folderToggled(treeRow.entryPath);
                             } else {
                                 root.fileOpenRequested(treeRow.entryPath);
@@ -412,6 +586,130 @@ Rectangle {
                             font.pixelSize: root.itemFontSize
                             font.weight: treeRow.isActiveFile ? Font.DemiBold : Font.Normal
                             anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: sidebarMenu
+        parent: Overlay.overlay
+        property var menuItems: []
+        readonly property real estimatedContentHeight: {
+            const n = menuItems ? menuItems.length : 0;
+            if (n === 0) {
+                return 0;
+            }
+            let h = n * 28 + Math.max(0, n - 1) * 2;
+            for (let i = 0; i < n; ++i) {
+                if (menuItems[i] && menuItems[i].sep) {
+                    h += 3;
+                }
+            }
+            return h;
+        }
+        readonly property real maxMenuHeight: Math.max(40, (Overlay.overlay ? Overlay.overlay.height : root.height) - 12)
+
+        function openAt(px, py, maxW, maxH) {
+            const menuW = Math.min(220, Math.max(120, maxW - 12));
+            const menuH = Math.min(estimatedContentHeight + padding * 2, Math.max(40, maxH - 12));
+            width = menuW;
+            x = Math.max(6, Math.min(px, maxW - menuW - 6));
+            y = Math.max(6, Math.min(py, maxH - menuH - 6));
+            open();
+        }
+
+        onClosed: menuItems = []
+        width: 210
+        height: Math.min((sidebarMenuCol.implicitHeight > 0 ? sidebarMenuCol.implicitHeight : estimatedContentHeight) + padding * 2, maxMenuHeight)
+        padding: 6
+        modal: true
+        focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        Overlay.modal: Rectangle {
+            color: "transparent"
+        }
+
+        background: Rectangle {
+            radius: (root.radii && root.radii.popup !== undefined) ? root.radii.popup : 7
+            color: root.bgSurfaceElev
+            border.width: 1
+            border.color: root.borderControl
+            clip: true
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                height: 1
+                color: root.theme.sheenBright || (root.darkMode ? "#14ffffff" : "#80ffffff")
+            }
+        }
+
+        contentItem: Flickable {
+            id: sidebarMenuFlick
+            clip: true
+            contentWidth: width
+            contentHeight: sidebarMenuCol.implicitHeight
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+
+            Column {
+                id: sidebarMenuCol
+                width: sidebarMenuFlick.width
+                spacing: 2
+
+                Repeater {
+                    model: sidebarMenu.menuItems
+
+                    delegate: Column {
+                        width: sidebarMenuCol.width
+                        spacing: 2
+
+                        Rectangle {
+                            width: parent.width
+                            height: 28
+                            radius: (root.radii && root.radii.btn !== undefined) ? root.radii.btn : 5
+                            color: modelData.danger ? (menuItemMa.pressed ? (root.theme.btnFillDanger || (root.darkMode ? "#34e5534b" : "#22e04840")) : (menuItemMa.containsMouse ? (root.theme.btnFillDanger || (root.darkMode ? "#26e5534b" : "#1ae04840")) : "transparent")) : (menuItemMa.pressed ? (root.theme.bgPressed || (root.darkMode ? "#282b34" : "#d8dce5")) : (menuItemMa.containsMouse ? root.bgHover : "transparent"))
+                            border.width: 1
+                            border.color: menuItemMa.containsMouse ? (modelData.danger ? (root.theme.danger || "#e0554d") : root.borderControl) : "transparent"
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 10
+                                anchors.right: parent.right
+                                anchors.rightMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                elide: Text.ElideRight
+                                text: modelData.label || ""
+                                color: (modelData.danger && menuItemMa.containsMouse) ? (root.theme.danger || "#e0554d") : root.fgMain
+                                font.pixelSize: 12
+                            }
+
+                            MouseArea {
+                                id: menuItemMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    const act = modelData;
+                                    sidebarMenu.close();
+                                    root.triggerContextAction(act);
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            visible: !!modelData.sep
+                            width: parent.width - 12
+                            height: 1
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            color: root.borderSubtle
                         }
                     }
                 }

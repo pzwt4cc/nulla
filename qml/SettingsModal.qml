@@ -198,6 +198,14 @@ Item {
 
                     font.pixelSize: 13 + root.fontDelta
                     font.weight: Font.DemiBold
+                    text: root.ui.tabSystem || "System"
+                }
+
+                TextMetrics {
+                    id: tabTm3
+
+                    font.pixelSize: 13 + root.fontDelta
+                    font.weight: Font.DemiBold
                     text: root.ui.tabUpdates || "Updates"
                 }
 
@@ -205,7 +213,7 @@ Item {
                     id: settingsTabsRow
 
                     anchors.centerIn: parent
-                    spacing: 3
+                    spacing: 2
 
                     M3Button {
                         text: tabTm0.text
@@ -215,8 +223,8 @@ Item {
                         darkMode: root.darkMode
                         theme: root.theme
                         buttonHeight: 30
-                        buttonWidth: Math.ceil(Math.max(tabTm0.advanceWidth, tabTm0.width)) + 30
-                        horizontalPadding: 14
+                        buttonWidth: Math.ceil(Math.max(tabTm0.advanceWidth, tabTm0.width)) + 22
+                        horizontalPadding: 11
                         cornerRadius: root.rBtnMd
                         onClicked: root.activeSettingsTab = 0
                     }
@@ -229,8 +237,8 @@ Item {
                         darkMode: root.darkMode
                         theme: root.theme
                         buttonHeight: 30
-                        buttonWidth: Math.ceil(Math.max(tabTm1.advanceWidth, tabTm1.width)) + 30
-                        horizontalPadding: 14
+                        buttonWidth: Math.ceil(Math.max(tabTm1.advanceWidth, tabTm1.width)) + 22
+                        horizontalPadding: 11
                         cornerRadius: root.rBtnMd
                         onClicked: root.activeSettingsTab = 1
                     }
@@ -239,15 +247,29 @@ Item {
                         text: tabTm2.text
                         ghost: root.activeSettingsTab !== 2
                         activeChip: root.activeSettingsTab === 2
+                        fontPixelSize: 13 + root.fontDelta
+                        darkMode: root.darkMode
+                        theme: root.theme
+                        buttonHeight: 30
+                        buttonWidth: Math.ceil(Math.max(tabTm2.advanceWidth, tabTm2.width)) + 22
+                        horizontalPadding: 11
+                        cornerRadius: root.rBtnMd
+                        onClicked: root.activeSettingsTab = 2
+                    }
+
+                    M3Button {
+                        text: tabTm3.text
+                        ghost: root.activeSettingsTab !== 3
+                        activeChip: root.activeSettingsTab === 3
                         showDot: root.updStatus === 3 || root.updStatus === 5
                         fontPixelSize: 13 + root.fontDelta
                         darkMode: root.darkMode
                         theme: root.theme
                         buttonHeight: 30
-                        buttonWidth: Math.ceil(Math.max(tabTm2.advanceWidth, tabTm2.width)) + 30 + (showDot ? 12 : 0)
-                        horizontalPadding: 14
+                        buttonWidth: Math.ceil(Math.max(tabTm3.advanceWidth, tabTm3.width)) + 22 + (showDot ? 12 : 0)
+                        horizontalPadding: 11
                         cornerRadius: root.rBtnMd
-                        onClicked: root.activeSettingsTab = 2
+                        onClicked: root.activeSettingsTab = 3
                     }
 
                 }
@@ -1739,9 +1761,161 @@ Item {
                 }
 
                 Column {
-                    id: updatesTabCol
+                    id: systemTabCol
 
                     visible: root.activeSettingsTab === 2
+                    width: parent.width
+                    spacing: 12
+
+                    Text {
+                        text: root.ui.secFiles || "FILES"
+                        color: root.fgSub
+                        font.pixelSize: 10 + root.fontDelta
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                    }
+
+                    Rectangle {
+                        width: parent.width
+                        height: systemFilesCol.implicitHeight
+                        radius: root.rBox
+                        color: root.bgGroup
+                        border.width: 1
+                        border.color: root.borderGroup
+
+                        Column {
+                            id: systemFilesCol
+
+                            width: parent.width
+                            spacing: 0
+
+                            Item {
+                                width: parent.width
+                                height: 48
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 14
+                                    anchors.right: deleteModeBox.left
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    elide: Text.ElideRight
+                                    text: root.ui.lblDeleteMode || "Delete files"
+                                    color: root.fgLabel
+                                    font.pixelSize: 13 + root.fontDelta
+                                }
+
+                                Rectangle {
+                                    id: deleteModeBox
+
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: 30
+                                    width: deleteModeRow.implicitWidth + 4
+                                    radius: root.rBox
+                                    color: theme.bgInput || (darkMode ? "#1a1c22" : "#eceef3")
+                                    border.width: 1
+                                    border.color: root.borderGroup
+
+                                    Row {
+                                        id: deleteModeRow
+
+                                        anchors.centerIn: parent
+                                        spacing: 2
+
+                                        M3Button {
+                                            text: root.ui.deleteTrash || "Trash"
+                                            ghost: !(root.backend && root.backend.deleteMode === 0)
+                                            activeChip: !!(root.backend && root.backend.deleteMode === 0)
+                                            fontPixelSize: 12 + root.fontDelta
+                                            darkMode: root.darkMode
+                                            theme: root.theme
+                                            buttonHeight: 26
+                                            horizontalPadding: 11
+                                            cornerRadius: root.rBtnLg
+                                            onClicked: {
+                                                if (root.backend)
+                                                    root.backend.deleteMode = 0;
+
+                                            }
+                                        }
+
+                                        M3Button {
+                                            text: root.ui.deletePermanent || "Permanently"
+                                            ghost: !(root.backend && root.backend.deleteMode === 1)
+                                            activeChip: !!(root.backend && root.backend.deleteMode === 1)
+                                            fontPixelSize: 12 + root.fontDelta
+                                            darkMode: root.darkMode
+                                            theme: root.theme
+                                            buttonHeight: 26
+                                            horizontalPadding: 11
+                                            cornerRadius: root.rBtnLg
+                                            onClicked: {
+                                                if (root.backend)
+                                                    root.backend.deleteMode = 1;
+
+                                            }
+                                        }
+
+                                    }
+
+                                }
+
+                            }
+
+                            Rectangle {
+                                width: parent.width - 24
+                                height: 1
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                color: root.borderDivider
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: 48
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 14
+                                    anchors.right: confirmDelSwitch.left
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    elide: Text.ElideRight
+                                    text: root.ui.lblConfirmDelete || "Confirm before deleting"
+                                    color: root.fgLabel
+                                    font.pixelSize: 13 + root.fontDelta
+                                }
+
+                                M3Switch {
+                                    id: confirmDelSwitch
+                                    radii: root.radii
+
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    darkMode: root.darkMode
+                                    theme: root.theme
+                                    checked: root.backend ? root.backend.confirmDelete : true
+                                    onToggled: function(v) {
+                                        if (root.backend)
+                                            root.backend.confirmDelete = v;
+
+                                    }
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                }
+
+                Column {
+                    id: updatesTabCol
+
+                    visible: root.activeSettingsTab === 3
                     width: parent.width
                     spacing: 0
 
