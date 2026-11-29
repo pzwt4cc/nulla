@@ -815,3 +815,18 @@ pub unsafe extern "C" fn nulla_doc_build_viewport(
     }))
     .unwrap_or(false)
 }
+
+#[no_mangle]
+pub unsafe extern "C" fn nulla_doc_scan_max_vis_cols(
+    doc: *const NullaDoc,
+    first_line: usize,
+    line_count: usize,
+) -> usize {
+    if doc.is_null() {
+        return 0;
+    }
+    catch_unwind(AssertUnwindSafe(|| unsafe {
+        (*doc).buf.scan_max_vis_cols(first_line, line_count)
+    }))
+    .unwrap_or(0)
+}

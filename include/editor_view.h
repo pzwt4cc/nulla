@@ -15,7 +15,6 @@
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
 
-
 class NullaEditorView : public QQuickPaintedItem {
   Q_OBJECT
   QML_ELEMENT
@@ -186,6 +185,7 @@ private:
   bool handleKey(QKeyEvent *e);
   HitPos hitAt(const QPointF &pos) const;
   void updateMetrics();
+  void updateTokenColors();
   void updateGutterWidth();
   void updateContentSize();
   void syncCursor();
@@ -199,9 +199,8 @@ private:
   void drawLineText(QPainter *p, const NullaViewportSnapshot &snap,
                     const NullaVisLine &ln, qreal xBase, qreal baseline,
                     const QColor *overrideColor);
-  void drawRun(QPainter *p, const uint8_t *text, size_t from, size_t to,
-               size_t startCol, size_t endCol, bool ascii, qreal xBase,
-               qreal baseline);
+  size_t drawRun(QPainter *p, const uint8_t *text, size_t from, size_t to,
+                 size_t startCol, qreal xBase, qreal baseline);
   void applyTokenStyle(QPainter *p, uint8_t kind, const QColor *overrideColor);
 
   QPointer<TabSession> m_session;
@@ -219,6 +218,7 @@ private:
   qreal m_bottomInset = 0.0;
 
   QColor m_textColor = QColor(0xec, 0xee, 0xf2);
+  QColor m_tokColors[7];
   QColor m_gutterBackground = QColor(0x13, 0x14, 0x18);
   QColor m_gutterBorder = QColor(0x22, 0x24, 0x2c);
   QColor m_gutterTextColor = QColor(0x4a, 0x4f, 0x5c);

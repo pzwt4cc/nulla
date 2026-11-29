@@ -134,13 +134,14 @@ private:
   void refreshCursorStats();
   void refreshModified();
   void applyLanguage();
-  void restartWidthScan();
+  void restartWidthScan(bool debounced = false);
   void emitAllAfterReset();
 
   NullaDoc *m_doc = nullptr;
   QTimer m_autoDetectTimer;
   QTimer m_widthScanTimer;
   size_t m_widthScanLine = 0;
+  size_t m_widthScanBest = 0;
 
   QString m_filePath;
   bool m_modified = false;

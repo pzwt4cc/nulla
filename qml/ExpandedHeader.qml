@@ -46,7 +46,21 @@ Rectangle {
 
     MouseArea {
         anchors.fill: parent
-        onPressed: root.moveWindowRequested()
+        property real pressX: 0
+        property real pressY: 0
+        property bool dragStarted: false
+        onPressed: function (mouse) {
+            pressX = mouse.x;
+            pressY = mouse.y;
+            dragStarted = false;
+        }
+        onPositionChanged: function (mouse) {
+            if (pressed && !dragStarted && (Math.abs(mouse.x - pressX) > 4 || Math.abs(mouse.y - pressY) > 4)) {
+                dragStarted = true;
+                root.moveWindowRequested();
+            }
+        }
+        onReleased: dragStarted = false
         onDoubleClicked: root.toggleMaximizeRequested()
     }
 

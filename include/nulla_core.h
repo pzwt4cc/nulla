@@ -177,6 +177,8 @@ bool nulla_doc_build_viewport(NullaDoc *doc, size_t first_line,
                               size_t line_count, size_t first_vis_col,
                               size_t max_vis_cols, bool include_guides,
                               NullaViewportSnapshot *out_snap);
+size_t nulla_doc_scan_max_vis_cols(const NullaDoc *doc, size_t first_line,
+                                   size_t line_count);
 
 #ifdef __cplusplus
 }

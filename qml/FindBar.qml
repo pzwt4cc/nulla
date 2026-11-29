@@ -46,6 +46,10 @@ Rectangle {
         findInput.selectAll();
     }
 
+    function restoreFocus() {
+        findInput.forceActiveFocus();
+    }
+
     visible: open
     implicitHeight: visible ? (replaceMode && !gotoMode ? 72 : 38) : 0
     height: implicitHeight

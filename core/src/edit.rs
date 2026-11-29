@@ -19,8 +19,10 @@ pub struct NullaDoc {
     pub indent_state: IndentState,
     scratch_utf8: String,
     scratch_slice: String,
+    scratch_line_prefix: String,
     scratch_lines: Vec<VisLine>,
     scratch_tokens: Vec<VisToken>,
+    scratch_prefix_tokens: Vec<VisToken>,
     scratch_guides: Vec<VisGuide>,
     scratch_guide_offs: Vec<(u32, u32)>,
     pub last_string_result: String,
@@ -45,8 +47,10 @@ impl NullaDoc {
             indent_state: IndentState::new(),
             scratch_utf8: String::new(),
             scratch_slice: String::new(),
+            scratch_line_prefix: String::new(),
             scratch_lines: Vec::new(),
             scratch_tokens: Vec::new(),
+            scratch_prefix_tokens: Vec::new(),
             scratch_guides: Vec::new(),
             scratch_guide_offs: Vec::new(),
             last_string_result: String::new(),
@@ -65,11 +69,17 @@ impl NullaDoc {
         if self.scratch_slice.capacity() > MAX_STR_CAP {
             self.scratch_slice = String::new();
         }
+        if self.scratch_line_prefix.capacity() > MAX_STR_CAP {
+            self.scratch_line_prefix = String::new();
+        }
         if self.scratch_lines.capacity() > MAX_VEC_CAP {
             self.scratch_lines = Vec::new();
         }
         if self.scratch_tokens.capacity() > MAX_VEC_CAP {
             self.scratch_tokens = Vec::new();
+        }
+        if self.scratch_prefix_tokens.capacity() > MAX_VEC_CAP {
+            self.scratch_prefix_tokens = Vec::new();
         }
         if self.scratch_guides.capacity() > MAX_VEC_CAP {
             self.scratch_guides = Vec::new();
@@ -1320,6 +1330,7 @@ impl NullaDoc {
         self.anchor = valid_cursor;
         self.desired_vis_col = None;
         self.syntax_state.invalidate();
+        self.shrink_oversized_scratch();
         count
     }
 
@@ -1392,29 +1403,83 @@ impl NullaDoc {
             let Ok(text_len) = u32::try_from(self.scratch_slice.len()) else {
                 break;
             };
-            if self.scratch_utf8.len().saturating_add(self.scratch_slice.len()) > u32::MAX as usize {
+            if self
+                .scratch_utf8
+                .len()
+                .saturating_add(self.scratch_slice.len())
+                > u32::MAX as usize
+            {
                 break;
             }
             self.scratch_utf8.push_str(&self.scratch_slice);
 
             let token_offset = u32::try_from(self.scratch_tokens.len()).unwrap_or(u32::MAX);
             let slice_is_line_start = win.slice_start_byte_in_line == 0;
-            tokenize_window(
-                self.syntax_enabled,
-                self.lang,
-                ml_state,
-                &self.scratch_slice,
-                slice_is_line_start,
-                &mut self.scratch_tokens,
-            );
+            let line_len = line_end - line_start;
+
+            let (full_line_lexed, lexed_end_state) = if self.syntax_enabled
+                && self.lang != LangId::Plain
+                && !slice_is_line_start
+                && win.slice_end_byte_in_line <= 16_384
+            {
+                self.buf.copy_range_into(
+                    line_start,
+                    line_start + win.slice_end_byte_in_line,
+                    &mut self.scratch_line_prefix,
+                );
+                self.scratch_prefix_tokens.clear();
+                let end_st = tokenize_window(
+                    true,
+                    self.lang,
+                    ml_state,
+                    &self.scratch_line_prefix,
+                    true,
+                    &mut self.scratch_prefix_tokens,
+                );
+                for &tok in &self.scratch_prefix_tokens {
+                    let ts = tok.rel_start as usize;
+                    let te = ts.saturating_add(tok.rel_len as usize);
+                    if te <= win.slice_start_byte_in_line || ts >= win.slice_end_byte_in_line {
+                        continue;
+                    }
+                    let cs = ts.max(win.slice_start_byte_in_line) - win.slice_start_byte_in_line;
+                    let ce = te.min(win.slice_end_byte_in_line) - win.slice_start_byte_in_line;
+                    if ce > cs {
+                        self.scratch_tokens.push(VisToken {
+                            rel_start: cs as u32,
+                            rel_len: (ce - cs) as u32,
+                            kind: tok.kind,
+                            _pad: [0; 3],
+                        });
+                    }
+                }
+                (win.slice_end_byte_in_line == line_len, end_st)
+            } else {
+                let end_st = tokenize_window(
+                    self.syntax_enabled,
+                    self.lang,
+                    ml_state,
+                    &self.scratch_slice,
+                    slice_is_line_start,
+                    &mut self.scratch_tokens,
+                );
+                (
+                    slice_is_line_start && win.slice_end_byte_in_line == line_len,
+                    end_st,
+                )
+            };
             let token_count = u32::try_from(self.scratch_tokens.len())
                 .unwrap_or(u32::MAX)
                 .saturating_sub(token_offset);
 
             if self.syntax_enabled && self.lang.has_multiline_state() {
-                ml_state = self
-                    .syntax_state
-                    .advance_line_state(&self.buf, self.lang, line_idx, ml_state);
+                if full_line_lexed {
+                    ml_state = lexed_end_state;
+                } else if line_len <= 16_384 {
+                    ml_state = self
+                        .syntax_state
+                        .advance_line_state(&self.buf, self.lang, line_idx, ml_state);
+                }
             }
 
             let slice_abs_s = line_start + win.slice_start_byte_in_line;

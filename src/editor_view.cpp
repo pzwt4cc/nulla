@@ -24,22 +24,19 @@ constexpr qreal kPadTop = 8.0;
 constexpr qreal kScrollPadRight = 20.0;
 constexpr qreal kScrollPadBottom = 16.0;
 
-size_t utf8VisWidth(const char *s, size_t len, size_t startVisCol, bool &allAscii) {
-  allAscii = true;
+size_t utf8VisWidth(const char *s, size_t len, size_t startVisCol) {
   size_t col = startVisCol;
   size_t i = 0;
   while (i < len) {
     const unsigned char b = static_cast<unsigned char>(s[i]);
     if (b < 0x80) {
       if (b == '\t') {
-        allAscii = false;
         col += 4 - (col % 4);
       } else if (b >= 0x20 && b != 0x7F) {
         col += 1;
       }
       i += 1;
     } else {
-      allAscii = false;
       uint32_t cp = 0;
       size_t step = 1;
       if ((b & 0xE0) == 0xC0 && i + 1 < len) {
@@ -72,11 +69,9 @@ size_t utf8VisWidth(const char *s, size_t len, size_t startVisCol, bool &allAsci
 
 size_t utf8PrefixVisCol(const uint8_t *lineData, size_t lineLen, size_t byteOff,
                         size_t startVisCol) {
-  bool dummy = true;
   const size_t n = std::min(byteOff, lineLen);
   return startVisCol +
-         utf8VisWidth(reinterpret_cast<const char *>(lineData), n, startVisCol,
-                      dummy);
+         utf8VisWidth(reinterpret_cast<const char *>(lineData), n, startVisCol);
 }
 
 bool isRussianShortcutKey(int key) {
@@ -125,7 +120,7 @@ bool isRussianShortcutKey(int key) {
   }
 }
 
-}
+} // namespace
 
 NullaEditorView::NullaEditorView(QQuickItem *parent)
     : QQuickPaintedItem(parent), m_metrics(m_font) {
@@ -146,6 +141,7 @@ NullaEditorView::NullaEditorView(QQuickItem *parent)
   connect(&m_autoScrollTimer, &QTimer::timeout, this,
           &NullaEditorView::onAutoScroll);
 
+  updateTokenColors();
   updateMetrics();
   updateGutterWidth();
 }
@@ -209,6 +205,7 @@ void NullaEditorView::setDarkMode(bool v) {
     return;
   }
   m_darkMode = v;
+  updateTokenColors();
   emit appearanceChanged();
   update();
 }
@@ -278,6 +275,7 @@ void NullaEditorView::setTextColor(const QColor &c) {
     return;
   }
   m_textColor = c;
+  updateTokenColors();
   emit appearanceChanged();
   update();
 }
@@ -440,6 +438,22 @@ void NullaEditorView::updateMetrics() {
   updatePreeditOffset();
 }
 
+void NullaEditorView::updateTokenColors() {
+  m_tokColors[NULLA_TOK_PLAIN] = m_textColor;
+  m_tokColors[NULLA_TOK_KEYWORD] =
+      m_darkMode ? QColor(0xC7, 0x92, 0xEA) : QColor(0x7C, 0x3A, 0xED);
+  m_tokColors[NULLA_TOK_TYPE] =
+      m_darkMode ? QColor(0x7D, 0xCF, 0xFF) : QColor(0x02, 0x84, 0xC7);
+  m_tokColors[NULLA_TOK_NUMBER] =
+      m_darkMode ? QColor(0xFF, 0x9E, 0x64) : QColor(0xC2, 0x41, 0x0C);
+  m_tokColors[NULLA_TOK_KEY] =
+      m_darkMode ? QColor(0x7A, 0xA2, 0xF7) : QColor(0x25, 0x63, 0xEB);
+  m_tokColors[NULLA_TOK_STRING] =
+      m_darkMode ? QColor(0x9E, 0xCE, 0x6A) : QColor(0x15, 0x80, 0x3D);
+  m_tokColors[NULLA_TOK_COMMENT] =
+      m_darkMode ? QColor(0x63, 0x6A, 0x78) : QColor(0x85, 0x8C, 0x99);
+}
+
 void NullaEditorView::updateGutterWidth() {
   const int lines = m_session ? qMax(1, m_session->lineCount()) : 1;
   int v = lines;
@@ -464,10 +478,10 @@ void NullaEditorView::updateGutterWidth() {
 void NullaEditorView::updateContentSize() {
   const int lines = m_session ? qMax(1, m_session->lineCount()) : 1;
   const int cols = m_session ? qMax(0, m_session->maxLineColumns()) : 0;
-  const qreal nextH = static_cast<qreal>(lines) * m_lineHeight + kPadTop +
-                      kScrollPadBottom;
-  const qreal nextW = static_cast<qreal>(cols) * m_charWidth + kPadLeft +
-                      kScrollPadRight;
+  const qreal nextH =
+      static_cast<qreal>(lines) * m_lineHeight + kPadTop + kScrollPadBottom;
+  const qreal nextW =
+      static_cast<qreal>(cols) * m_charWidth + kPadLeft + kScrollPadRight;
   if (!qFuzzyCompare(m_docContentWidth + 1.0, nextW + 1.0) ||
       !qFuzzyCompare(m_docContentHeight + 1.0, nextH + 1.0)) {
     m_docContentWidth = nextW;
@@ -557,10 +571,10 @@ NullaEditorView::HitPos NullaEditorView::hitAt(const QPointF &pos) const {
 }
 
 void NullaEditorView::updatePreeditOffset() {
-  const qreal next = m_preedit.isEmpty()
-                         ? 0.0
-                         : m_metrics.horizontalAdvance(
-                               m_preedit.left(m_preeditCursor));
+  const qreal next =
+      m_preedit.isEmpty()
+          ? 0.0
+          : m_metrics.horizontalAdvance(m_preedit.left(m_preeditCursor));
   if (!qFuzzyCompare(m_preeditOffset + 1.0, next + 1.0)) {
     m_preeditOffset = next;
     emit caretChanged();
@@ -638,9 +652,9 @@ void NullaEditorView::onAutoScroll() {
 }
 
 int NullaEditorView::pageLines() const {
-  return qMax(1, static_cast<int>(std::floor(
-                     qMax(1.0, height() - m_bottomInset - kPadTop) /
-                     m_lineHeight)));
+  return qMax(
+      1, static_cast<int>(std::floor(
+             qMax(1.0, height() - m_bottomInset - kPadTop) / m_lineHeight)));
 }
 
 void NullaEditorView::copyToClipboard(bool cut) {
@@ -684,10 +698,8 @@ void NullaEditorView::pushPrimarySelection() {
   }
   if (QClipboard *cb = QGuiApplication::clipboard();
       cb && cb->supportsSelection()) {
-    const size_t s =
-        qMin(m_session->cursorByte(), m_session->anchorByte());
-    const size_t e =
-        qMax(m_session->cursorByte(), m_session->anchorByte());
+    const size_t s = qMin(m_session->cursorByte(), m_session->anchorByte());
+    const size_t e = qMax(m_session->cursorByte(), m_session->anchorByte());
     if (e - s <= 1024 * 1024) {
       cb->setText(m_session->selectedText(), QClipboard::Selection);
     }
@@ -714,9 +726,9 @@ bool NullaEditorView::wantsShortcut(const QKeyEvent *e) const {
         k == Qt::Key_Slash || k == Qt::Key_Question || k == Qt::Key_Return ||
         k == Qt::Key_Enter || k == Qt::Key_X || k == Qt::Key_C ||
         k == Qt::Key_V || k == Qt::Key_A || k == Qt::Key_Z || k == Qt::Key_Y ||
-        (shift && k == Qt::Key_K) || k == Qt::Key_Left ||
-        k == Qt::Key_Right || k == Qt::Key_Home || k == Qt::Key_End ||
-        k == Qt::Key_Backspace || k == Qt::Key_Delete) {
+        (shift && k == Qt::Key_K) || k == Qt::Key_Left || k == Qt::Key_Right ||
+        k == Qt::Key_Home || k == Qt::Key_End || k == Qt::Key_Backspace ||
+        k == Qt::Key_Delete) {
       return true;
     }
   }
@@ -765,8 +777,7 @@ bool NullaEditorView::handleKey(QKeyEvent *e) {
     emit cursorMoved();
     return true;
   }
-  if ((k == Qt::Key_Backtab || (k == Qt::Key_Tab && shift)) && !ctrl &&
-      !alt) {
+  if ((k == Qt::Key_Backtab || (k == Qt::Key_Tab && shift)) && !ctrl && !alt) {
     m_session->indent(true);
     emit edited();
     emit cursorMoved();
@@ -1207,107 +1218,114 @@ void NullaEditorView::applyTokenStyle(QPainter *p, uint8_t kind,
   switch (kind) {
   case NULLA_TOK_KEYWORD:
     p->setFont(m_fontDemi);
-    p->setPen(m_darkMode ? QColor(0xC7, 0x92, 0xEA)
-                         : QColor(0x7C, 0x3A, 0xED));
+    p->setPen(m_tokColors[NULLA_TOK_KEYWORD]);
     break;
   case NULLA_TOK_TYPE:
     p->setFont(m_fontMedium);
-    p->setPen(m_darkMode ? QColor(0x7D, 0xCF, 0xFF)
-                         : QColor(0x02, 0x84, 0xC7));
+    p->setPen(m_tokColors[NULLA_TOK_TYPE]);
     break;
   case NULLA_TOK_NUMBER:
     p->setFont(m_font);
-    p->setPen(m_darkMode ? QColor(0xFF, 0x9E, 0x64)
-                         : QColor(0xC2, 0x41, 0x0C));
+    p->setPen(m_tokColors[NULLA_TOK_NUMBER]);
     break;
   case NULLA_TOK_KEY:
     p->setFont(m_fontMedium);
-    p->setPen(m_darkMode ? QColor(0x7A, 0xA2, 0xF7)
-                         : QColor(0x25, 0x63, 0xEB));
+    p->setPen(m_tokColors[NULLA_TOK_KEY]);
     break;
   case NULLA_TOK_STRING:
     p->setFont(m_font);
-    p->setPen(m_darkMode ? QColor(0x9E, 0xCE, 0x6A)
-                         : QColor(0x15, 0x80, 0x3D));
+    p->setPen(m_tokColors[NULLA_TOK_STRING]);
     break;
   case NULLA_TOK_COMMENT:
     p->setFont(m_fontItalic);
-    p->setPen(m_darkMode ? QColor(0x63, 0x6A, 0x78)
-                         : QColor(0x85, 0x8C, 0x99));
+    p->setPen(m_tokColors[NULLA_TOK_COMMENT]);
     break;
   default:
     p->setFont(m_font);
-    p->setPen(m_textColor);
+    p->setPen(m_tokColors[NULLA_TOK_PLAIN]);
     break;
   }
 }
 
-void NullaEditorView::drawRun(QPainter *p, const uint8_t *text, size_t from,
-                              size_t to, size_t startCol, size_t endCol,
-                              bool ascii, qreal xBase, qreal baseline) {
-  if (to <= from) {
-    return;
-  }
-  const qreal x = xBase + static_cast<qreal>(startCol) * m_charWidth;
-  if (ascii && (endCol - startCol) == (to - from)) {
-    const qsizetype len = static_cast<qsizetype>(to - from);
-    m_drawScratch.resize(len);
-    QChar *dst = m_drawScratch.data();
-    for (qsizetype k = 0; k < len; ++k) {
-      dst[k] = QChar(static_cast<char16_t>(text[from + static_cast<size_t>(k)]));
-    }
-    p->drawText(QPointF(x, baseline), m_drawScratch);
-    return;
-  }
-
-  size_t i = from;
+size_t NullaEditorView::drawRun(QPainter *p, const uint8_t *text, size_t from,
+                                size_t to, size_t startCol, qreal xBase,
+                                qreal baseline) {
   size_t col = startCol;
+  size_t i = from;
+  m_drawScratch.resize(0);
+  size_t segCol = col;
+
+  auto flushScratch = [&]() {
+    if (!m_drawScratch.isEmpty()) {
+      p->drawText(
+          QPointF(xBase + static_cast<qreal>(segCol) * m_charWidth, baseline),
+          m_drawScratch);
+      m_drawScratch.resize(0);
+    }
+  };
+
   while (i < to) {
-    if (text[i] == '\t') {
+    const unsigned char b = text[i];
+    if (b == '\t') {
+      flushScratch();
       col += 4 - (col % 4);
+      segCol = col;
       i += 1;
       continue;
     }
-    const size_t chunkStart = i;
-    const size_t chunkCol = col;
-    while (i < to && text[i] != '\t') {
-      const unsigned char b = text[i];
-      size_t step = 1;
-      if (b < 0x80) {
-        if (b >= 0x20 && b != 0x7F) {
-          col += 1;
-        }
-      } else {
-        uint32_t cp = 0;
-        if ((b & 0xE0) == 0xC0 && i + 1 < to) {
-          cp = ((b & 0x1F) << 6) | (text[i + 1] & 0x3F);
-          step = 2;
-        } else if ((b & 0xF0) == 0xE0 && i + 2 < to) {
-          cp = ((b & 0x0F) << 12) | ((text[i + 1] & 0x3F) << 6) |
-               (text[i + 2] & 0x3F);
-          step = 3;
-        } else if ((b & 0xF8) == 0xF0 && i + 3 < to) {
-          cp = ((b & 0x07) << 18) | ((text[i + 1] & 0x3F) << 12) |
-               ((text[i + 2] & 0x3F) << 6) | (text[i + 3] & 0x3F);
-          step = 4;
-        }
-        const bool wide =
-            (cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0x303E) ||
-            (cp >= 0x3040 && cp <= 0xA4CF) || (cp >= 0xAC00 && cp <= 0xD7A3) ||
-            (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0xFE10 && cp <= 0xFE6F) ||
-            (cp >= 0xFF00 && cp <= 0xFF60) || (cp >= 0x1F300 && cp <= 0x1FAFF) ||
-            (cp >= 0x20000 && cp <= 0x3FFFF);
-        col += wide ? 2 : 1;
+    if (b < 0x80) {
+      if (b >= 0x20 && b != 0x7F) {
+        m_drawScratch.append(QChar(static_cast<char16_t>(b)));
+        col += 1;
       }
-      i += step;
+      i += 1;
+      continue;
     }
-    const QString seg = QString::fromUtf8(
-        reinterpret_cast<const char *>(text + chunkStart),
-        static_cast<qsizetype>(i - chunkStart));
-    p->drawText(QPointF(xBase + static_cast<qreal>(chunkCol) * m_charWidth,
-                        baseline),
-                seg);
+
+    uint32_t cp = 0xFFFD;
+    size_t step = 1;
+    if ((b & 0xE0) == 0xC0 && i + 1 < to && (text[i + 1] & 0xC0) == 0x80) {
+      cp = (static_cast<uint32_t>(b & 0x1F) << 6) |
+           static_cast<uint32_t>(text[i + 1] & 0x3F);
+      step = 2;
+    } else if ((b & 0xF0) == 0xE0 && i + 2 < to &&
+               (text[i + 1] & 0xC0) == 0x80 && (text[i + 2] & 0xC0) == 0x80) {
+      cp = (static_cast<uint32_t>(b & 0x0F) << 12) |
+           (static_cast<uint32_t>(text[i + 1] & 0x3F) << 6) |
+           static_cast<uint32_t>(text[i + 2] & 0x3F);
+      step = 3;
+    } else if ((b & 0xF8) == 0xF0 && i + 3 < to &&
+               (text[i + 1] & 0xC0) == 0x80 && (text[i + 2] & 0xC0) == 0x80 &&
+               (text[i + 3] & 0xC0) == 0x80) {
+      cp = (static_cast<uint32_t>(b & 0x07) << 18) |
+           (static_cast<uint32_t>(text[i + 1] & 0x3F) << 12) |
+           (static_cast<uint32_t>(text[i + 2] & 0x3F) << 6) |
+           static_cast<uint32_t>(text[i + 3] & 0x3F);
+      step = 4;
+    }
+
+    if (cp <= 0xFFFF) {
+      m_drawScratch.append(QChar(static_cast<char16_t>(cp)));
+    } else if (cp <= 0x10FFFF) {
+      const uint32_t u = cp - 0x10000;
+      m_drawScratch.append(QChar(static_cast<char16_t>(0xD800 + (u >> 10))));
+      m_drawScratch.append(QChar(static_cast<char16_t>(0xDC00 + (u & 0x3FF))));
+    } else {
+      m_drawScratch.append(QChar(static_cast<char16_t>(0xFFFD)));
+    }
+
+    const bool wide =
+        (cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0x303E) ||
+        (cp >= 0x3040 && cp <= 0xA4CF) || (cp >= 0xAC00 && cp <= 0xD7A3) ||
+        (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0xFE10 && cp <= 0xFE6F) ||
+        (cp >= 0xFF00 && cp <= 0xFF60) || (cp >= 0x1F300 && cp <= 0x1FAFF) ||
+        (cp >= 0x20000 && cp <= 0x3FFFF);
+    col += wide ? 2 : 1;
+    i += step;
   }
+
+  flushScratch();
+  return col;
 }
 
 void NullaEditorView::drawLineText(QPainter *p,
@@ -1320,13 +1338,8 @@ void NullaEditorView::drawLineText(QPainter *p,
   }
   const uint8_t *lineData = snap.utf8_data + ln.text_offset;
   if (ln.token_count == 0 || !snap.tokens) {
-    bool allAscii = false;
-    const size_t cols =
-        utf8VisWidth(reinterpret_cast<const char *>(lineData), ln.text_len,
-                     ln.start_vis_col, allAscii);
     applyTokenStyle(p, NULLA_TOK_PLAIN, overrideColor);
-    drawRun(p, lineData, 0, ln.text_len, ln.start_vis_col,
-            ln.start_vis_col + cols, allAscii, xBase, baseline);
+    drawRun(p, lineData, 0, ln.text_len, ln.start_vis_col, xBase, baseline);
     return;
   }
 
@@ -1338,13 +1351,8 @@ void NullaEditorView::drawLineText(QPainter *p,
     if (to <= from) {
       continue;
     }
-    bool allAscii = false;
-    const size_t cols =
-        utf8VisWidth(reinterpret_cast<const char *>(lineData + from), to - from,
-                     col, allAscii);
     applyTokenStyle(p, tok.kind, overrideColor);
-    drawRun(p, lineData, from, to, col, col + cols, allAscii, xBase, baseline);
-    col += cols;
+    col = drawRun(p, lineData, from, to, col, xBase, baseline);
   }
 }
 
@@ -1358,11 +1366,10 @@ void NullaEditorView::paint(QPainter *painter) {
   const qreal docTop = qMax(0.0, m_contentY - kPadTop);
   const size_t totalLines =
       static_cast<size_t>(qMax(1, m_session->lineCount()));
-  const size_t firstLine =
-      std::min<size_t>(static_cast<size_t>(std::floor(docTop / m_lineHeight)),
-                       totalLines - 1);
-  const size_t visLines = static_cast<size_t>(
-      std::ceil((height() + kPadTop) / m_lineHeight)) + 2;
+  const size_t firstLine = std::min<size_t>(
+      static_cast<size_t>(std::floor(docTop / m_lineHeight)), totalLines - 1);
+  const size_t visLines =
+      static_cast<size_t>(std::ceil((height() + kPadTop) / m_lineHeight)) + 2;
 
   const qreal docLeft = qMax(0.0, m_contentX - kPadLeft);
   const size_t firstVisCol =
@@ -1401,15 +1408,16 @@ void NullaEditorView::paint(QPainter *painter) {
     painter->save();
     painter->setClipRect(QRectF(0.0, 0.0, gw, height()));
     if (gw > 1.0) {
-      painter->fillRect(QRectF(0.0, 0.0, gw - 1.0, height()), m_gutterBackground);
+      painter->fillRect(QRectF(0.0, 0.0, gw - 1.0, height()),
+                        m_gutterBackground);
     }
     painter->setRenderHint(QPainter::TextAntialiasing, true);
     painter->setFont(m_font);
 
     for (size_t i = 0; i < snap.line_count; ++i) {
       const NullaVisLine &ln = snap.lines[i];
-      const qreal y = kPadTop + static_cast<qreal>(ln.line_idx) * m_lineHeight -
-                      m_contentY;
+      const qreal y =
+          kPadTop + static_cast<qreal>(ln.line_idx) * m_lineHeight - m_contentY;
       if (y + m_lineHeight < 0.0 || y > height()) {
         continue;
       }
@@ -1453,8 +1461,8 @@ void NullaEditorView::paint(QPainter *painter) {
     if (!ln.has_selection) {
       continue;
     }
-    const qreal y = kPadTop + static_cast<qreal>(ln.line_idx) * m_lineHeight -
-                    m_contentY;
+    const qreal y =
+        kPadTop + static_cast<qreal>(ln.line_idx) * m_lineHeight - m_contentY;
     if (y + m_lineHeight < 0.0 || y > height()) {
       continue;
     }
@@ -1469,8 +1477,8 @@ void NullaEditorView::paint(QPainter *painter) {
                                      ln.start_vis_col);
     }
     if (ln.eol_selected) {
-      selColEnd = std::max(ln.line_total_vis_cols + 1,
-                           firstVisCol + maxVisCols + 2);
+      selColEnd =
+          std::max(ln.line_total_vis_cols + 1, firstVisCol + maxVisCols + 2);
     } else if (lineData && ln.sel_rel_end > ln.sel_rel_start) {
       selColEnd = utf8PrefixVisCol(lineData, ln.text_len, ln.sel_rel_end,
                                    ln.start_vis_col);
@@ -1490,8 +1498,9 @@ void NullaEditorView::paint(QPainter *painter) {
       if (ln.guide_count == 0) {
         continue;
       }
-      const qreal y0 = std::round(
-          kPadTop + static_cast<qreal>(ln.line_idx) * m_lineHeight - m_contentY);
+      const qreal y0 =
+          std::round(kPadTop + static_cast<qreal>(ln.line_idx) * m_lineHeight -
+                     m_contentY);
       const qreal y1 = std::round(
           kPadTop + static_cast<qreal>(ln.line_idx + 1) * m_lineHeight -
           m_contentY);
@@ -1520,8 +1529,8 @@ void NullaEditorView::paint(QPainter *painter) {
 
   for (size_t i = 0; i < snap.line_count; ++i) {
     const NullaVisLine &ln = snap.lines[i];
-    const qreal y = kPadTop + static_cast<qreal>(ln.line_idx) * m_lineHeight -
-                    m_contentY;
+    const qreal y =
+        kPadTop + static_cast<qreal>(ln.line_idx) * m_lineHeight - m_contentY;
     if (y + m_lineHeight < 0.0 || y > height()) {
       continue;
     }
@@ -1529,8 +1538,7 @@ void NullaEditorView::paint(QPainter *painter) {
   }
 
   if (!m_preedit.isEmpty()) {
-    const qreal px =
-        xOrigin + static_cast<qreal>(m_cursorVisCol) * m_charWidth;
+    const qreal px = xOrigin + static_cast<qreal>(m_cursorVisCol) * m_charWidth;
     const qreal py =
         kPadTop + static_cast<qreal>(m_cursorLine0) * m_lineHeight - m_contentY;
     const qreal pw = qMax(4.0, m_metrics.horizontalAdvance(m_preedit));

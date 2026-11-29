@@ -125,9 +125,15 @@ mod tests {
         doc.cursor = 5;
         doc.anchor = 0;
         doc.replace_utf16_range(1, 0, "!", 110);
-        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "hello !world");
+        assert_eq!(
+            doc.buf.slice_to_string(0, doc.buf.byte_len()),
+            "hello !world"
+        );
 
-        doc.set_text(b"  let q = '\"'; /* open\nstill comment */ let ok = 1;", "c.rs");
+        doc.set_text(
+            b"  let q = '\"'; /* open\nstill comment */ let ok = 1;",
+            "c.rs",
+        );
         let snap_rs = doc.build_viewport(0, 2, 0, 80, true);
         assert_eq!(snap_rs.line_count, 2);
 
@@ -136,7 +142,10 @@ mod tests {
         doc.anchor = 0;
         doc.toggle_comment(120);
         assert_eq!(doc.cursor, 0);
-        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "  // int x = 1;");
+        assert_eq!(
+            doc.buf.slice_to_string(0, doc.buf.byte_len()),
+            "  // int x = 1;"
+        );
 
         doc.clear();
         assert_eq!(doc.lang, LangId::Plain);
@@ -161,7 +170,12 @@ mod tests {
             let mut toks: Vec<VisToken> = Vec::new();
             tokenize_window(true, LangId::Ini, 0, line, true, &mut toks);
             toks.iter()
-                .map(|t| (t.kind, &line[t.rel_start as usize..(t.rel_start + t.rel_len) as usize]))
+                .map(|t| {
+                    (
+                        t.kind,
+                        &line[t.rel_start as usize..(t.rel_start + t.rel_len) as usize],
+                    )
+                })
                 .collect()
         };
 
@@ -200,5 +214,74 @@ mod tests {
         assert_eq!(doc.replace_all("needle", "ok", 500), 900);
         let (_, after) = doc.match_stats("needle");
         assert_eq!(after, 0);
+    }
+
+    #[test]
+    fn horizontal_scroll_highlighting_and_line_window_edges() {
+        use crate::types::TokenKind;
+
+        let mut doc = NullaDoc::new();
+        doc.set_text(br#"let msg = "hello very long string here";"#, "main.rs");
+        let snap = doc.build_viewport(0, 1, 14, 24, false);
+        assert_eq!(snap.line_count, 1);
+        let tokens = unsafe { std::slice::from_raw_parts(snap.tokens, snap.token_count) };
+        let utf8 = unsafe { std::slice::from_raw_parts(snap.utf8_data, snap.utf8_len) };
+        assert_eq!(
+            std::str::from_utf8(utf8).unwrap(),
+            "lo very long string here"
+        );
+        assert_eq!(tokens[0].kind, TokenKind::String as u8);
+
+        let mut ctrl_doc = NullaDoc::new();
+        ctrl_doc.set_text(b"\x01abc", "plain.txt");
+        let mut out = String::new();
+        let w0 = ctrl_doc.buf.extract_line_window(0, 0, 10, &mut out);
+        assert_eq!(w0.slice_start_byte_in_line, 0);
+        assert_eq!(out, "\x01abc");
+
+        ctrl_doc.set_text(b"ab\x01cd", "plain.txt");
+        let w2 = ctrl_doc.buf.extract_line_window(0, 2, 10, &mut out);
+        assert_eq!(w2.slice_start_byte_in_line, 2);
+        assert_eq!(out, "\x01cd");
+
+        let cyr_huge = "а".repeat(150_000);
+        ctrl_doc.set_text(cyr_huge.as_bytes(), "cyr.txt");
+        let w_cyr = ctrl_doc.buf.extract_line_window(0, 0, 20, &mut out);
+        assert_eq!(w_cyr.total_vis_cols, 150_000);
+    }
+
+    #[test]
+    fn stream_load_utf8_boundary_scan_cols_and_multiline_state() {
+        use crate::types::{TokenKind, VisLine};
+        use std::io::Write;
+
+        let mut payload = "a".repeat(65_535);
+        payload.push_str("😀Привет\r\n\tab\r\n");
+        let tmp = std::env::temp_dir().join("nulla_stream_boundary_test.txt");
+        {
+            let mut f = std::fs::File::create(&tmp).unwrap();
+            f.write_all(payload.as_bytes()).unwrap();
+        }
+
+        let mut doc = NullaDoc::new();
+        doc.load_file(tmp.to_str().unwrap()).unwrap();
+        let _ = std::fs::remove_file(&tmp);
+
+        assert_eq!(doc.buf.line_count(), 3);
+        assert_eq!(doc.buf.scan_max_vis_cols(0, 3), 65_543);
+        assert_eq!(doc.buf.scan_max_vis_cols(1, 2), 6);
+
+        let mut ml_doc = NullaDoc::new();
+        ml_doc.set_text(b"/* open\nstill comment\n*/ let x = 1;", "main.c");
+        let snap = ml_doc.build_viewport(0, 3, 0, 80, false);
+        assert_eq!(snap.line_count, 3);
+        let lines = unsafe { std::slice::from_raw_parts(snap.lines, snap.line_count) };
+        let tokens = unsafe { std::slice::from_raw_parts(snap.tokens, snap.token_count) };
+        let line1: &VisLine = &lines[1];
+        assert_eq!(line1.token_count, 1);
+        assert_eq!(
+            tokens[line1.token_offset as usize].kind,
+            TokenKind::Comment as u8
+        );
     }
 }

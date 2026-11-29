@@ -697,42 +697,41 @@ pub fn tokenize_window(
     slice: &str,
     slice_is_line_start: bool,
     out: &mut Vec<VisToken>,
-) {
+) -> u8 {
     if slice.is_empty() {
-        return;
+        return in_state;
     }
     if !enabled || lang == LangId::Plain {
         push_tok(out, 0, 0, slice.len(), TokenKind::Plain);
-        return;
+        return 0;
     }
 
     match lang {
         LangId::C | LangId::Js | LangId::Rust | LangId::Go => {
-            lex_code_c_like(lang, in_state, slice, slice_is_line_start, out);
+            lex_code_c_like(lang, in_state, slice, slice_is_line_start, out)
         }
-        LangId::Python => {
-            lex_python(in_state, slice, out);
-        }
+        LangId::Python => lex_python(in_state, slice, out),
         LangId::Bash | LangId::Make => {
             lex_shell_make(slice, slice_is_line_start, out);
+            0
         }
         LangId::Json => {
             lex_json(slice, out);
+            0
         }
         LangId::Ini | LangId::Toml | LangId::Yaml => {
             lex_config(lang == LangId::Ini, slice, slice_is_line_start, out);
+            0
         }
-        LangId::Css => {
-            lex_css(in_state, slice, out);
-        }
-        LangId::Html => {
-            lex_html(in_state, slice, out);
-        }
+        LangId::Css => lex_css(in_state, slice, out),
+        LangId::Html => lex_html(in_state, slice, out),
         LangId::Markdown => {
             lex_markdown(slice, slice_is_line_start, out);
+            0
         }
         LangId::Plain => {
             push_tok(out, 0, 0, slice.len(), TokenKind::Plain);
+            0
         }
     }
 }
@@ -784,7 +783,7 @@ fn lex_code_c_like(
     s: &str,
     is_line_start: bool,
     out: &mut Vec<VisToken>,
-) {
+) -> u8 {
     let b = s.as_bytes();
     let len = b.len();
     let mut i = 0usize;
@@ -910,9 +909,10 @@ fn lex_code_c_like(
         push_tok(out, 0, i, next, TokenKind::Plain);
         i = next;
     }
+    state
 }
 
-fn lex_python(mut state: u8, s: &str, out: &mut Vec<VisToken>) {
+fn lex_python(mut state: u8, s: &str, out: &mut Vec<VisToken>) -> u8 {
     let b = s.as_bytes();
     let len = b.len();
     let mut i = 0usize;
@@ -1011,6 +1011,7 @@ fn lex_python(mut state: u8, s: &str, out: &mut Vec<VisToken>) {
         push_tok(out, 0, i, next, TokenKind::Plain);
         i = next;
     }
+    state
 }
 
 fn lex_shell_make(s: &str, is_line_start: bool, out: &mut Vec<VisToken>) {
@@ -1292,7 +1293,7 @@ fn lex_config(is_ini: bool, s: &str, is_line_start: bool, out: &mut Vec<VisToken
     }
 }
 
-fn lex_css(mut state: u8, s: &str, out: &mut Vec<VisToken>) {
+fn lex_css(mut state: u8, s: &str, out: &mut Vec<VisToken>) -> u8 {
     let b = s.as_bytes();
     let len = b.len();
     let mut i = 0usize;
@@ -1392,9 +1393,10 @@ fn lex_css(mut state: u8, s: &str, out: &mut Vec<VisToken>) {
         push_tok(out, 0, i, next, TokenKind::Plain);
         i = next;
     }
+    state
 }
 
-fn lex_html(mut state: u8, s: &str, out: &mut Vec<VisToken>) {
+fn lex_html(mut state: u8, s: &str, out: &mut Vec<VisToken>) -> u8 {
     let b = s.as_bytes();
     let len = b.len();
     let mut i = 0usize;
@@ -1477,6 +1479,7 @@ fn lex_html(mut state: u8, s: &str, out: &mut Vec<VisToken>) {
         push_tok(out, 0, i, next, TokenKind::Plain);
         i = next;
     }
+    state
 }
 
 fn lex_markdown(s: &str, is_line_start: bool, out: &mut Vec<VisToken>) {

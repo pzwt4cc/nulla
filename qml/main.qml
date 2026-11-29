@@ -110,6 +110,14 @@ ApplicationWindow {
         mainEditorPane.focusEditor();
     }
 
+    function restoreWorkspaceFocus() {
+        if (findBar.open) {
+            findBar.restoreFocus();
+        } else {
+            focusActiveEditor();
+        }
+    }
+
     function openFindBar(replaceMode, gotoMode) {
         findBar.gotoMode = !!gotoMode;
         findBar.replaceMode = !gotoMode && !!replaceMode;
@@ -479,9 +487,7 @@ ApplicationWindow {
                 closeFindBar();
                 return;
             }
-            if (!findBar.open) {
-                focusActiveEditor();
-            }
+            restoreWorkspaceFocus();
         }
     }
 
@@ -931,8 +937,8 @@ ApplicationWindow {
             focus: true
             closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
             onClosed: {
-                if (!win.modalOpen && !findBar.open) {
-                    win.focusActiveEditor();
+                if (!win.modalOpen) {
+                    win.restoreWorkspaceFocus();
                 }
             }
             Overlay.modal: Rectangle {
@@ -1190,7 +1196,7 @@ ApplicationWindow {
                     onActiveSettingsTabChanged: settingsModal.activeSettingsTab = activeSettingsTab
                     onClosed: {
                         settingsModal.open = false;
-                        focusActiveEditor();
+                        restoreWorkspaceFocus();
                     }
                     onUpdateRestartRequested: win.requestUpdateRestart()
                 }
@@ -1216,7 +1222,7 @@ ApplicationWindow {
                     ui: win.ui
                     onClosed: {
                         languageModal.open = false;
-                        focusActiveEditor();
+                        restoreWorkspaceFocus();
                     }
                 }
             }
@@ -1233,9 +1239,7 @@ ApplicationWindow {
                 win.pendingAction = "";
                 win.pendingTabIndex = -1;
                 win.pendingDiscardTabs = [];
-                if (!findBar.open) {
-                    focusActiveEditor();
-                }
+                restoreWorkspaceFocus();
             }
             onDiscarded: {
                 open = false;
@@ -1256,9 +1260,7 @@ ApplicationWindow {
                     win.pendingAction = "";
                     win.pendingTabIndex = -1;
                     win.pendingDiscardTabs = [];
-                    if (!findBar.open) {
-                        focusActiveEditor();
-                    }
+                    restoreWorkspaceFocus();
                 }
             }
         }

@@ -175,10 +175,45 @@ impl PagedBuffer {
 
     pub fn load_from_path(&mut self, path: &Path) -> io::Result<()> {
         let mut file = File::open(path)?;
-        let meta_len = file.metadata().map(|m| m.len() as usize).unwrap_or(0);
-        let mut raw = Vec::with_capacity(meta_len.min(256 * 1024 * 1024));
-        file.read_to_end(&mut raw)?;
-        self.load_from_raw_bytes(&raw);
+        self.clear();
+
+        let mut loader = StreamLoader::new();
+        let mut buf = vec![0u8; 65536 + 4];
+        let mut carry = 0usize;
+        let mut first_chunk = true;
+
+        loop {
+            let n = file.read(&mut buf[carry..carry + 65536])?;
+            let total = carry + n;
+            if total == 0 {
+                break;
+            }
+            if first_chunk {
+                first_chunk = false;
+                self.use_crlf = detect_crlf(&buf[..total]);
+            }
+            if n == 0 {
+                loader.feed_chunk(&buf[..total], &mut self.pages);
+                break;
+            }
+            let split = utf8_split_point(&buf[..total]);
+            if split > 0 {
+                loader.feed_chunk(&buf[..split], &mut self.pages);
+                carry = total - split;
+                if carry > 0 {
+                    buf.copy_within(split..total, 0);
+                }
+            } else {
+                loader.feed_chunk(&buf[..total], &mut self.pages);
+                carry = 0;
+            }
+        }
+
+        self.max_line_cols_hint = loader.finish(&mut self.pages);
+        self.rebuild_summaries();
+        self.revision = 0;
+        self.next_revision = 1;
+        self.saved_revision = 0;
         Ok(())
     }
 
@@ -188,49 +223,10 @@ impl PagedBuffer {
             return;
         }
 
-        let head = &raw[..raw.len().min(65536)];
-        let mut crlf_count = 0usize;
-        let mut lf_only_count = 0usize;
-        for i in 0..head.len() {
-            if head[i] == b'\n' {
-                if i > 0 && head[i - 1] == b'\r' {
-                    crlf_count += 1;
-                } else {
-                    lf_only_count += 1;
-                }
-            }
-        }
-        self.use_crlf = crlf_count > 0 && crlf_count >= lf_only_count;
-
-        let mut page_buf = String::with_capacity(TARGET_PAGE_BYTES + 64);
-        let mut cur_line_bytes = 0usize;
-        let mut max_line_bytes = 0usize;
-
-        let push_sanitized = |ch: char,
-                              page_buf: &mut String,
-                              pages: &mut Vec<Page>,
-                              cur_line_bytes: &mut usize,
-                              max_line_bytes: &mut usize| {
-            let safe_ch = if ch == '\0' { '\u{FFFD}' } else { ch };
-            if safe_ch == '\n' {
-                if *cur_line_bytes > *max_line_bytes {
-                    *max_line_bytes = *cur_line_bytes;
-                }
-                *cur_line_bytes = 0;
-            } else {
-                *cur_line_bytes += safe_ch.len_utf8();
-            }
-            page_buf.push(safe_ch);
-            if page_buf.len() >= TARGET_PAGE_BYTES {
-                let full =
-                    std::mem::replace(page_buf, String::with_capacity(TARGET_PAGE_BYTES + 64));
-                pages.push(Page::from_string(full));
-            }
-        };
-
+        self.use_crlf = detect_crlf(&raw[..raw.len().min(65536)]);
+        let mut loader = StreamLoader::new();
         let chunk_size = 65536;
         let mut offset = 0usize;
-        let mut prev_was_cr = false;
 
         while offset < raw.len() {
             let mut end = (offset + chunk_size).min(raw.len());
@@ -241,61 +237,11 @@ impl PagedBuffer {
                     back += 1;
                 }
             }
-            let slice = &raw[offset..end];
-            let cow = String::from_utf8_lossy(slice);
-            for ch in cow.chars() {
-                if prev_was_cr {
-                    prev_was_cr = false;
-                    if ch == '\n' {
-                        push_sanitized(
-                            '\n',
-                            &mut page_buf,
-                            &mut self.pages,
-                            &mut cur_line_bytes,
-                            &mut max_line_bytes,
-                        );
-                        continue;
-                    } else {
-                        push_sanitized(
-                            '\n',
-                            &mut page_buf,
-                            &mut self.pages,
-                            &mut cur_line_bytes,
-                            &mut max_line_bytes,
-                        );
-                    }
-                }
-                if ch == '\r' {
-                    prev_was_cr = true;
-                } else {
-                    push_sanitized(
-                        ch,
-                        &mut page_buf,
-                        &mut self.pages,
-                        &mut cur_line_bytes,
-                        &mut max_line_bytes,
-                    );
-                }
-            }
+            loader.feed_chunk(&raw[offset..end], &mut self.pages);
             offset = end;
         }
-        if prev_was_cr {
-            push_sanitized(
-                '\n',
-                &mut page_buf,
-                &mut self.pages,
-                &mut cur_line_bytes,
-                &mut max_line_bytes,
-            );
-        }
-        if cur_line_bytes > max_line_bytes {
-            max_line_bytes = cur_line_bytes;
-        }
-        if !page_buf.is_empty() {
-            self.pages.push(Page::from_string(page_buf));
-        }
 
-        self.max_line_cols_hint = max_line_bytes;
+        self.max_line_cols_hint = loader.finish(&mut self.pages);
         self.rebuild_summaries();
         self.revision = 0;
         self.next_revision = 1;
@@ -330,8 +276,11 @@ impl PagedBuffer {
             if !path.exists() {
                 let f = File::create(path)?;
                 let mut w = BufWriter::with_capacity(65536, f);
-                self.write_stream(&mut w)?;
-                w.flush()?;
+                if let Err(direct_err) = self.write_stream(&mut w).and_then(|()| w.flush()) {
+                    drop(w);
+                    let _ = fs::remove_file(path);
+                    return Err(direct_err);
+                }
                 if let Ok(inner) = w.into_inner() {
                     let _ = inner.sync_all();
                 }
@@ -345,15 +294,10 @@ impl PagedBuffer {
             self.saved_revision = self.revision;
             return Ok(());
         }
+        // Rename can fail on locked handles; copy from already-written temp file without truncating before write_stream.
+        let copy_res = fs::copy(&tmp_path, path);
         let _ = fs::remove_file(&tmp_path);
-
-        let f = File::create(path)?;
-        let mut w = BufWriter::with_capacity(65536, f);
-        self.write_stream(&mut w)?;
-        w.flush()?;
-        if let Ok(inner) = w.into_inner() {
-            let _ = inner.sync_all();
-        }
+        copy_res?;
         self.saved_revision = self.revision;
         Ok(())
     }
@@ -623,6 +567,86 @@ impl PagedBuffer {
         self.pages.get(p_idx)?.buf.as_bytes().get(local).copied()
     }
 
+    pub fn copy_prefix_bytes(&self, start_byte: usize, end_byte: usize, out: &mut [u8]) -> usize {
+        let s = start_byte.min(self.total_bytes);
+        let e = end_byte.min(self.total_bytes);
+        if s >= e || out.is_empty() || self.pages.is_empty() {
+            return 0;
+        }
+        let (mut p_idx, mut local) = self.locate_byte(s);
+        let mut rem = (e - s).min(out.len());
+        let mut written = 0usize;
+        while rem > 0 && p_idx < self.pages.len() {
+            let bytes = self.pages[p_idx].buf.as_bytes();
+            let avail = bytes.len() - local;
+            let take = avail.min(rem);
+            out[written..written + take].copy_from_slice(&bytes[local..local + take]);
+            written += take;
+            rem -= take;
+            p_idx += 1;
+            local = 0;
+        }
+        written
+    }
+
+    pub fn scan_max_vis_cols(&self, first_line: usize, count: usize) -> usize {
+        let total = self.line_count();
+        if count == 0 || first_line >= total || self.pages.is_empty() {
+            return 0;
+        }
+        let target_lines = count.min(total - first_line);
+        let start_byte = self.line_start_byte(first_line);
+        let (mut p_idx, mut local) = self.locate_byte(start_byte);
+
+        let mut lines_done = 0usize;
+        let mut cur_col = 0usize;
+        let mut max_col = 0usize;
+
+        while lines_done < target_lines && p_idx < self.pages.len() {
+            let p = &self.pages[p_idx];
+            if p.ascii_simple {
+                let bytes = p.buf.as_bytes();
+                let mut pos = local;
+                let mut nl_i = p.newlines.partition_point(|&nl| (nl as usize) < pos);
+                while lines_done < target_lines && nl_i < p.newlines.len() {
+                    let nl = p.newlines[nl_i] as usize;
+                    cur_col += nl - pos;
+                    if cur_col > max_col {
+                        max_col = cur_col;
+                    }
+                    cur_col = 0;
+                    lines_done += 1;
+                    pos = nl + 1;
+                    nl_i += 1;
+                }
+                if lines_done < target_lines && pos < bytes.len() {
+                    cur_col += bytes.len() - pos;
+                }
+            } else {
+                for ch in p.buf[local..].chars() {
+                    if ch == '\n' {
+                        if cur_col > max_col {
+                            max_col = cur_col;
+                        }
+                        cur_col = 0;
+                        lines_done += 1;
+                        if lines_done >= target_lines {
+                            break;
+                        }
+                    } else {
+                        cur_col += char_vis_width(ch, cur_col);
+                    }
+                }
+            }
+            p_idx += 1;
+            local = 0;
+        }
+        if lines_done < target_lines && cur_col > max_col {
+            max_col = cur_col;
+        }
+        max_col
+    }
+
     pub fn char_at(&self, pos: usize) -> Option<char> {
         if pos >= self.total_bytes || self.pages.is_empty() {
             return None;
@@ -820,9 +844,12 @@ impl PagedBuffer {
                 if p.ascii_simple {
                     vis_col += take;
                     rel_byte += take;
+                } else if local == 0 && take == p.buf.len() && p.newlines.is_empty() && rem > 262_144 {
+                    vis_col += p.chars as usize;
+                    rel_byte += take;
                 } else if rem > 262_144 {
-                    vis_col += rem;
-                    break;
+                    vis_col += seg.bytes().filter(|&b| (b & 0xC0) != 0x80).count();
+                    rel_byte += take;
                 } else {
                     for ch in seg.chars() {
                         vis_col += char_vis_width(ch, vis_col);
@@ -832,7 +859,7 @@ impl PagedBuffer {
             } else {
                 for (ci, ch) in seg.char_indices() {
                     let w = char_vis_width(ch, vis_col);
-                    if !started && vis_col + w > first_vis_col {
+                    if !started && (vis_col >= first_vis_col || vis_col + w > first_vis_col) {
                         started = true;
                         slice_start_rel = rel_byte + ci;
                         start_vis_col = vis_col;
@@ -1065,4 +1092,152 @@ fn max_line_len_in_str(s: &str) -> usize {
         }
     }
     best
+}
+
+fn detect_crlf(head: &[u8]) -> bool {
+    let mut crlf_count = 0usize;
+    let mut lf_only_count = 0usize;
+    for i in 0..head.len() {
+        if head[i] == b'\n' {
+            if i > 0 && head[i - 1] == b'\r' {
+                crlf_count += 1;
+            } else {
+                lf_only_count += 1;
+            }
+        }
+    }
+    crlf_count > 0 && crlf_count >= lf_only_count
+}
+
+fn utf8_split_point(buf: &[u8]) -> usize {
+    let len = buf.len();
+    if len == 0 {
+        return 0;
+    }
+    let min_start = len.saturating_sub(4);
+    let mut pos = len;
+    while pos > min_start && (buf[pos - 1] & 0b1100_0000) == 0b1000_0000 {
+        pos -= 1;
+    }
+    if pos == 0 {
+        return len;
+    }
+    let lead = buf[pos - 1];
+    let expected = if (lead & 0b1000_0000) == 0 {
+        1
+    } else if (lead & 0b1110_0000) == 0b1100_0000 {
+        2
+    } else if (lead & 0b1111_0000) == 0b1110_0000 {
+        3
+    } else if (lead & 0b1111_1000) == 0b1111_0000 {
+        4
+    } else {
+        1
+    };
+    if len - (pos - 1) < expected {
+        pos - 1
+    } else {
+        len
+    }
+}
+
+struct StreamLoader {
+    page_buf: String,
+    cur_line_bytes: usize,
+    max_line_bytes: usize,
+    prev_was_cr: bool,
+}
+
+impl StreamLoader {
+    fn new() -> Self {
+        Self {
+            page_buf: String::with_capacity(TARGET_PAGE_BYTES + 64),
+            cur_line_bytes: 0,
+            max_line_bytes: 0,
+            prev_was_cr: false,
+        }
+    }
+
+    #[inline]
+    fn push_sanitized(&mut self, ch: char, pages: &mut Vec<Page>) {
+        let safe_ch = if ch == '\0' { '\u{FFFD}' } else { ch };
+        if safe_ch == '\n' {
+            if self.cur_line_bytes > self.max_line_bytes {
+                self.max_line_bytes = self.cur_line_bytes;
+            }
+            self.cur_line_bytes = 0;
+        } else {
+            self.cur_line_bytes += safe_ch.len_utf8();
+        }
+        self.page_buf.push(safe_ch);
+        if self.page_buf.len() >= TARGET_PAGE_BYTES {
+            let full =
+                std::mem::replace(&mut self.page_buf, String::with_capacity(TARGET_PAGE_BYTES + 64));
+            pages.push(Page::from_string(full));
+        }
+    }
+
+    fn feed_chunk(&mut self, slice: &[u8], pages: &mut Vec<Page>) {
+        if !self.prev_was_cr
+            && slice.iter().all(|&b| b < 0x80 && b != b'\r' && b != 0)
+        {
+            if let Ok(ascii_str) = std::str::from_utf8(slice) {
+                let mut pos = 0usize;
+                while pos < ascii_str.len() {
+                    let room = TARGET_PAGE_BYTES.saturating_sub(self.page_buf.len()).max(1);
+                    let take = (ascii_str.len() - pos).min(room);
+                    let part = &ascii_str[pos..pos + take];
+                    for &b in part.as_bytes() {
+                        if b == b'\n' {
+                            if self.cur_line_bytes > self.max_line_bytes {
+                                self.max_line_bytes = self.cur_line_bytes;
+                            }
+                            self.cur_line_bytes = 0;
+                        } else {
+                            self.cur_line_bytes += 1;
+                        }
+                    }
+                    self.page_buf.push_str(part);
+                    if self.page_buf.len() >= TARGET_PAGE_BYTES {
+                        let full = std::mem::replace(
+                            &mut self.page_buf,
+                            String::with_capacity(TARGET_PAGE_BYTES + 64),
+                        );
+                        pages.push(Page::from_string(full));
+                    }
+                    pos += take;
+                }
+                return;
+            }
+        }
+
+        let cow = String::from_utf8_lossy(slice);
+        for ch in cow.chars() {
+            if self.prev_was_cr {
+                self.prev_was_cr = false;
+                self.push_sanitized('\n', pages);
+                if ch == '\n' {
+                    continue;
+                }
+            }
+            if ch == '\r' {
+                self.prev_was_cr = true;
+            } else {
+                self.push_sanitized(ch, pages);
+            }
+        }
+    }
+
+    fn finish(mut self, pages: &mut Vec<Page>) -> usize {
+        if self.prev_was_cr {
+            self.push_sanitized('\n', pages);
+        }
+        if self.cur_line_bytes > self.max_line_bytes {
+            self.max_line_bytes = self.cur_line_bytes;
+        }
+        if !self.page_buf.is_empty() {
+            pages.push(Page::from_string(self.page_buf));
+        }
+        self.max_line_bytes
+    }
 }

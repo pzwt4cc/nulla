@@ -32,7 +32,7 @@ uint64_t nowMs() {
 
 constexpr size_t kWidthScanChunk = 20000;
 
-}
+} // namespace
 
 TabSession::TabSession(QObject *parent)
     : QObject(parent), m_doc(nulla_doc_new()) {
@@ -202,49 +202,66 @@ void TabSession::selectLineAt(size_t line) {
 }
 
 void TabSession::insertText(const QString &text) {
+  const bool hadSel = nulla_doc_has_selection(m_doc);
   const QByteArray b = text.toUtf8();
   nulla_doc_insert_text(m_doc, u8(b), u8len(b), nowMs());
   finishEdit();
-  if (b.size() > 256) {
-    restartWidthScan();
+  if (b.size() > 256 || (hadSel && m_maxLineColumns > 0)) {
+    restartWidthScan(true);
   }
 }
 
 void TabSession::replaceUtf16Range(int relStart, int repLen,
                                    const QString &text) {
+  const bool hadSel = nulla_doc_has_selection(m_doc);
   const QByteArray b = text.toUtf8();
   nulla_doc_replace_utf16(m_doc, static_cast<int32_t>(relStart),
                           static_cast<int32_t>(repLen), u8(b), u8len(b),
                           nowMs());
   finishEdit();
-  if (b.size() > 256) {
-    restartWidthScan();
+  if (b.size() > 256 || (hadSel && m_maxLineColumns > 0)) {
+    restartWidthScan(true);
   }
 }
 
 void TabSession::insertNewline() {
   nulla_doc_insert_newline(m_doc, nowMs());
   finishEdit();
+  if (m_maxLineColumns > 0) {
+    restartWidthScan(true);
+  }
 }
 
 void TabSession::backspace(bool word) {
   nulla_doc_backspace(m_doc, word, nowMs());
   finishEdit();
+  if (m_maxLineColumns > 0) {
+    restartWidthScan(true);
+  }
 }
 
 void TabSession::deleteForward(bool word) {
   nulla_doc_delete_forward(m_doc, word, nowMs());
   finishEdit();
+  if (m_maxLineColumns > 0) {
+    restartWidthScan(true);
+  }
 }
 
 void TabSession::indent(bool unindent) {
   nulla_doc_indent(m_doc, unindent, nowMs());
   finishEdit();
+  if (m_maxLineColumns > 0) {
+    restartWidthScan(true);
+  }
 }
 
 void TabSession::toggleComment() {
   nulla_doc_toggle_comment(m_doc, nowMs());
   finishEdit();
+  if (m_maxLineColumns > 0) {
+    restartWidthScan(true);
+  }
 }
 
 void TabSession::duplicate() {
@@ -255,6 +272,9 @@ void TabSession::duplicate() {
 void TabSession::deleteLines() {
   nulla_doc_delete_lines(m_doc, nowMs());
   finishEdit();
+  if (m_maxLineColumns > 0) {
+    restartWidthScan(true);
+  }
 }
 
 void TabSession::insertLineSibling(bool above) {
@@ -283,6 +303,9 @@ QString TabSession::cutSelectionOrLine() {
   nulla_doc_cut_or_line(m_doc, nowMs(), &p, &n);
   const QString out = fromOut(p, n);
   finishEdit();
+  if (m_maxLineColumns > 0) {
+    restartWidthScan(true);
+  }
   return out;
 }
 
@@ -314,6 +337,7 @@ bool TabSession::loadFile(const QString &rawPath, bool allowMissing) {
     nulla_doc_clear(m_doc);
     m_filePath = absPath;
     applyLanguage();
+    m_widthScanBest = 0;
     m_maxLineColumns = 0;
     emit maxLineColumnsChanged();
     emitAllAfterReset();
@@ -337,10 +361,11 @@ bool TabSession::loadFile(const QString &rawPath, bool allowMissing) {
 
   m_filePath = absPath;
   applyLanguage();
+  m_widthScanBest = 0;
   m_maxLineColumns = 0;
   emit maxLineColumnsChanged();
   emitAllAfterReset();
-  restartWidthScan();
+  restartWidthScan(false);
   return true;
 }
 
@@ -400,6 +425,7 @@ void TabSession::resetEmpty() {
   if (langChanged) {
     emit languageChanged();
   }
+  m_widthScanBest = 0;
   m_maxLineColumns = 0;
   emit maxLineColumnsChanged();
   emitAllAfterReset();
@@ -413,12 +439,18 @@ void TabSession::discardChanges() {
 void TabSession::undo() {
   if (nulla_doc_undo(m_doc)) {
     finishEdit();
+    if (m_maxLineColumns > 0) {
+      restartWidthScan(true);
+    }
   }
 }
 
 void TabSession::redo() {
   if (nulla_doc_redo(m_doc)) {
     finishEdit();
+    if (m_maxLineColumns > 0) {
+      restartWidthScan(true);
+    }
   }
 }
 
@@ -475,6 +507,9 @@ bool TabSession::replaceMatch(const QString &query,
   const bool ok = nulla_doc_replace_current_and_find(m_doc, u8(q), u8len(q),
                                                      u8(r), u8len(r), nowMs());
   finishEdit();
+  if (m_maxLineColumns > 0) {
+    restartWidthScan(true);
+  }
   return ok;
 }
 
@@ -489,7 +524,7 @@ int TabSession::replaceAllMatches(const QString &query,
       nulla_doc_replace_all(m_doc, u8(q), u8len(q), u8(r), u8len(r), nowMs());
   if (count > 0) {
     finishEdit();
-    restartWidthScan();
+    restartWidthScan(true);
   }
   return static_cast<int>(qMin<size_t>(count, static_cast<size_t>(INT_MAX)));
 }
@@ -520,22 +555,19 @@ void TabSession::scanWidthChunk() {
   if (m_widthScanLine >= total) {
     return;
   }
-  nulla_doc_set_syntax_enabled(m_doc, false);
-  NullaViewportSnapshot snap{};
-  const bool ok = nulla_doc_build_viewport(m_doc, m_widthScanLine,
-                                           kWidthScanChunk, 0, 1, false, &snap);
-  nulla_doc_set_syntax_enabled(m_doc, m_syntaxEnabled);
-  if (!ok) {
-    return;
-  }
-  size_t best = static_cast<size_t>(qMax(0, m_maxLineColumns));
-  for (size_t i = 0; i < snap.line_count; ++i) {
-    best = qMax(best, snap.lines[i].line_total_vis_cols);
-  }
-  noteLineColumns(static_cast<int>(qMin<size_t>(best, 50000000)));
+  const size_t chunkMax =
+      nulla_doc_scan_max_vis_cols(m_doc, m_widthScanLine, kWidthScanChunk);
+  m_widthScanBest = qMax(m_widthScanBest, chunkMax);
+  const int bestCols =
+      static_cast<int>(qMin<size_t>(m_widthScanBest, 50000000));
   m_widthScanLine += kWidthScanChunk;
   if (m_widthScanLine < total) {
+    noteLineColumns(bestCols);
+    m_widthScanTimer.setInterval(0);
     m_widthScanTimer.start();
+  } else if (bestCols != m_maxLineColumns) {
+    m_maxLineColumns = bestCols;
+    emit maxLineColumnsChanged();
   }
 }
 
@@ -590,8 +622,10 @@ void TabSession::applyLanguage() {
   nulla_doc_set_language(m_doc, u8(lang), u8len(lang), u8(p), u8len(p));
 }
 
-void TabSession::restartWidthScan() {
+void TabSession::restartWidthScan(bool debounced) {
   m_widthScanLine = 0;
+  m_widthScanBest = 0;
+  m_widthScanTimer.setInterval(debounced ? 120 : 0);
   m_widthScanTimer.start();
 }
 

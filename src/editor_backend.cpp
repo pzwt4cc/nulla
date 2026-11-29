@@ -277,6 +277,71 @@ void winApplyFilters(IFileDialog *dlg, bool allFilesFirst,
   }
 }
 
+void winUpdateDefaultExtForFilter(IFileDialog *dlg, UINT idx1Based,
+                                  bool allFilesFirst) {
+  if (!dlg || allFilesFirst) {
+    return;
+  }
+  const size_t count = sizeof(kFileFormats) / sizeof(kFileFormats[0]);
+  if (idx1Based >= 1 && idx1Based <= count) {
+    const QString ext = QLatin1String(kFileFormats[idx1Based - 1].defaultExt);
+    dlg->SetDefaultExtension(reinterpret_cast<LPCWSTR>(ext.utf16()));
+  } else {
+    dlg->SetDefaultExtension(L"");
+  }
+}
+
+class WinSaveDialogEvents final : public IFileDialogEvents {
+public:
+  IFACEMETHODIMP QueryInterface(REFIID riid, void **ppv) override {
+    if (!ppv) {
+      return E_POINTER;
+    }
+    if (riid == IID_IUnknown || riid == IID_IFileDialogEvents) {
+      *ppv = static_cast<IFileDialogEvents *>(this);
+      AddRef();
+      return S_OK;
+    }
+    *ppv = nullptr;
+    return E_NOINTERFACE;
+  }
+  IFACEMETHODIMP_(ULONG) AddRef() override {
+    return static_cast<ULONG>(InterlockedIncrement(&m_ref));
+  }
+  IFACEMETHODIMP_(ULONG) Release() override {
+    const ULONG c = static_cast<ULONG>(InterlockedDecrement(&m_ref));
+    if (c == 0) {
+      delete this;
+    }
+    return c;
+  }
+  IFACEMETHODIMP OnFileOk(IFileDialog *) override { return E_NOTIMPL; }
+  IFACEMETHODIMP OnFolderChanging(IFileDialog *, IShellItem *) override {
+    return E_NOTIMPL;
+  }
+  IFACEMETHODIMP OnFolderChange(IFileDialog *) override { return E_NOTIMPL; }
+  IFACEMETHODIMP OnSelectionChange(IFileDialog *) override { return E_NOTIMPL; }
+  IFACEMETHODIMP OnShareViolation(IFileDialog *, IShellItem *,
+                                  FDE_SHAREVIOLATION_RESPONSE *) override {
+    return E_NOTIMPL;
+  }
+  IFACEMETHODIMP OnTypeChange(IFileDialog *dlg) override {
+    UINT idx = 0;
+    if (dlg && SUCCEEDED(dlg->GetFileTypeIndex(&idx))) {
+      winUpdateDefaultExtForFilter(dlg, idx, false);
+    }
+    return S_OK;
+  }
+  IFACEMETHODIMP OnOverwrite(IFileDialog *, IShellItem *,
+                             FDE_OVERWRITERESPONSE *) override {
+    return E_NOTIMPL;
+  }
+
+private:
+  ~WinSaveDialogEvents() = default;
+  LONG m_ref = 1;
+};
+
 QString winPickFileDialog(bool saveMode, const QString &title,
                           const QString &initialPath, bool allFilesFirst,
                           const QString &txtLabel, const QString &allLabel,
@@ -301,7 +366,13 @@ QString winPickFileDialog(bool saveMode, const QString &title,
   winApplyFilters(dlg, allFilesFirst, txtLabel, allLabel, defaultFilter1Based,
                   filterStrings);
 
+  WinSaveDialogEvents *events = nullptr;
+  DWORD cookie = 0;
+  bool advised = false;
   if (saveMode) {
+    winUpdateDefaultExtForFilter(dlg, defaultFilter1Based, allFilesFirst);
+    events = new WinSaveDialogEvents();
+    advised = SUCCEEDED(dlg->Advise(events, &cookie));
     const QFileInfo fi(initialPath);
     winSetInitialFolder(dlg, fi.absolutePath());
     const QString fname = fi.fileName();
@@ -326,6 +397,12 @@ QString winPickFileDialog(bool saveMode, const QString &title,
         *outSelectedFilter = filterStrings.at(static_cast<qsizetype>(idx - 1));
       }
     }
+  }
+  if (advised) {
+    dlg->Unadvise(cookie);
+  }
+  if (events) {
+    events->Release();
   }
   dlg->Release();
   return chosen;

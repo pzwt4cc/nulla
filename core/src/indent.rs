@@ -219,22 +219,22 @@ fn detect_indent_step(buf: &PagedBuffer) -> u32 {
         if s >= e {
             continue;
         }
-        let max_scan = (e - s).min(128);
+        let mut raw = [0u8; 128];
+        let n = buf.copy_prefix_bytes(s, e, &mut raw);
         let mut spaces = 0u32;
         let mut has_tab = false;
         let mut non_space = false;
-        for off in 0..max_scan {
-            match buf.byte_at(s + off) {
-                Some(b' ') => spaces += 1,
-                Some(b'\t') => {
+        for &b in &raw[..n] {
+            match b {
+                b' ' => spaces += 1,
+                b'\t' => {
                     has_tab = true;
                     break;
                 }
-                Some(_) => {
+                _ => {
                     non_space = true;
                     break;
                 }
-                None => break,
             }
         }
         if !non_space && !has_tab {
@@ -269,33 +269,33 @@ fn analyze_line_indent(buf: &PagedBuffer, line_idx: usize, step: u32, out: &mut 
         return;
     }
 
-    let max_ws = (e - s).min(512);
+    let mut raw = [0u8; 512];
+    let n = buf.copy_prefix_bytes(s, e, &mut raw);
     let mut col = 0u32;
     let mut ws_end = 0usize;
     let mut has_tab = false;
     let mut found_non_ws = false;
 
-    for off in 0..max_ws {
-        match buf.byte_at(s + off) {
-            Some(b' ') => {
+    for (off, &b) in raw[..n].iter().enumerate() {
+        match b {
+            b' ' => {
                 col += 1;
                 ws_end = off + 1;
             }
-            Some(b'\t') => {
+            b'\t' => {
                 has_tab = true;
                 let ts = TAB_STOP as u32;
                 col = ((col / ts) + 1) * ts;
                 ws_end = off + 1;
             }
-            Some(_) => {
+            _ => {
                 found_non_ws = true;
                 break;
             }
-            None => break,
         }
     }
 
-    if !found_non_ws && (e - s) <= max_ws {
+    if !found_non_ws && (e - s) <= raw.len() {
         return;
     }
 
@@ -318,8 +318,8 @@ fn analyze_line_indent(buf: &PagedBuffer, line_idx: usize, step: u32, out: &mut 
     let ts = TAB_STOP as u32;
     let mut cur = 0u32;
     let mut space_run = 0u32;
-    for off in 0..ws_end {
-        if buf.byte_at(s + off) == Some(b'\t') {
+    for &b in &raw[..ws_end] {
+        if b == b'\t' {
             cur = ((cur / ts) + 1) * ts;
             space_run = 0;
             if cur < col {
