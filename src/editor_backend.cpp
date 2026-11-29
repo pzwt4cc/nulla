@@ -371,7 +371,7 @@ public:
     return S_OK;
   }
   IFACEMETHODIMP OnOverwrite(IFileDialog *, IShellItem *,
-                             FDE_OVERWRITERESPONSE *) override {
+                             FDE_OVERWRITE_RESPONSE *) override {
     return E_NOTIMPL;
   }
 
