@@ -166,6 +166,7 @@ void NullaEditorView::setSession(TabSession *s) {
   m_session = s;
   m_preedit.clear();
   m_preeditCursor = 0;
+  updatePreeditOffset();
   m_dragging = false;
   m_autoScrollTimer.stop();
 
@@ -437,6 +438,7 @@ void NullaEditorView::updateMetrics() {
   m_charWidth = qMax(1.0, m_metrics.horizontalAdvance(QLatin1Char(' ')));
   m_lineHeight = qMax(1.0, std::ceil(m_metrics.height()));
   m_ascent = m_metrics.ascent();
+  updatePreeditOffset();
 }
 
 void NullaEditorView::updateGutterWidth() {
@@ -555,23 +557,38 @@ NullaEditorView::HitPos NullaEditorView::hitAt(const QPointF &pos) const {
   return out;
 }
 
+void NullaEditorView::updatePreeditOffset() {
+  const qreal next = m_preedit.isEmpty()
+                         ? 0.0
+                         : m_metrics.horizontalAdvance(
+                               m_preedit.left(m_preeditCursor));
+  if (!qFuzzyCompare(m_preeditOffset + 1.0, next + 1.0)) {
+    m_preeditOffset = next;
+    emit caretChanged();
+  }
+}
+
 void NullaEditorView::restartBlink() {
-  m_caretOn = true;
+  if (!m_caretOn) {
+    m_caretOn = true;
+    emit caretChanged();
+  }
   if (hasActiveFocus()) {
     m_blinkTimer.start();
   }
-  update();
 }
 
 void NullaEditorView::onBlink() {
   if (!hasActiveFocus()) {
-    m_caretOn = false;
     m_blinkTimer.stop();
-    update();
+    if (m_caretOn) {
+      m_caretOn = false;
+      emit caretChanged();
+    }
     return;
   }
   m_caretOn = !m_caretOn;
-  update();
+  emit caretChanged();
 }
 
 void NullaEditorView::onContentChanged() {
@@ -988,6 +1005,7 @@ void NullaEditorView::inputMethodEvent(QInputMethodEvent *e) {
       m_preeditCursor = qBound(0, attr.start, m_preedit.size());
     }
   }
+  updatePreeditOffset();
   restartBlink();
   update();
   e->accept();
@@ -1012,6 +1030,7 @@ void NullaEditorView::mousePressEvent(QMouseEvent *e) {
   if (!m_preedit.isEmpty()) {
     m_preedit.clear();
     m_preeditCursor = 0;
+    updatePreeditOffset();
     update();
   }
   if (!m_session) {
@@ -1144,13 +1163,19 @@ void NullaEditorView::hoverLeaveEvent(QHoverEvent *) {
 void NullaEditorView::focusInEvent(QFocusEvent *e) {
   QQuickPaintedItem::focusInEvent(e);
   restartBlink();
+  update();
 }
 
 void NullaEditorView::focusOutEvent(QFocusEvent *e) {
   QQuickPaintedItem::focusOutEvent(e);
   m_blinkTimer.stop();
-  m_caretOn = false;
+  if (m_caretOn) {
+    m_caretOn = false;
+    emit caretChanged();
+  }
   m_preedit.clear();
+  m_preeditCursor = 0;
+  updatePreeditOffset();
   update();
 }
 
@@ -1226,10 +1251,13 @@ void NullaEditorView::drawRun(QPainter *p, const uint8_t *text, size_t from,
   }
   const qreal x = xBase + static_cast<qreal>(startCol) * m_charWidth;
   if (ascii && (endCol - startCol) == (to - from)) {
-    const QString str = QString::fromUtf8(
-        reinterpret_cast<const char *>(text + from),
-        static_cast<qsizetype>(to - from));
-    p->drawText(QPointF(x, baseline), str);
+    const qsizetype len = static_cast<qsizetype>(to - from);
+    m_drawScratch.resize(len);
+    QChar *dst = m_drawScratch.data();
+    for (qsizetype k = 0; k < len; ++k) {
+      dst[k] = QChar(static_cast<char16_t>(text[from + static_cast<size_t>(k)]));
+    }
+    p->drawText(QPointF(x, baseline), m_drawScratch);
     return;
   }
 
@@ -1392,9 +1420,20 @@ void NullaEditorView::paint(QPainter *painter) {
                           m_gutterActiveLineColor);
       }
       painter->setPen(isCur ? m_gutterActiveTextColor : m_gutterTextColor);
+      size_t num = ln.line_idx + 1;
+      char numBuf[24];
+      int nLen = 0;
+      do {
+        numBuf[nLen++] = static_cast<char>('0' + (num % 10));
+        num /= 10;
+      } while (num > 0 && nLen < 24);
+      m_drawScratch.resize(nLen);
+      QChar *ndst = m_drawScratch.data();
+      for (int k = 0; k < nLen; ++k) {
+        ndst[k] = QChar(static_cast<char16_t>(numBuf[nLen - 1 - k]));
+      }
       painter->drawText(QRectF(0.0, y, gw - 1.0, m_lineHeight),
-                        Qt::AlignHCenter | Qt::AlignVCenter,
-                        QString::number(ln.line_idx + 1));
+                        Qt::AlignHCenter | Qt::AlignVCenter, m_drawScratch);
     }
 
     painter->fillRect(QRectF(gw - 1.0, 0.0, 1.0, height()), m_gutterBorder);
@@ -1502,20 +1541,6 @@ void NullaEditorView::paint(QPainter *painter) {
     painter->drawText(QPointF(px, py + baselineDelta), m_preedit);
     painter->fillRect(QRectF(px, py + m_lineHeight - 1.5, pw, 1.5),
                       m_caretSelectionColor);
-  }
-
-  if (focused && m_caretOn) {
-    const qreal preOff = m_preedit.isEmpty()
-                             ? 0.0
-                             : m_metrics.horizontalAdvance(
-                                   m_preedit.left(m_preeditCursor));
-    const qreal cx = gw + m_cursorRect.x() + preOff;
-    const qreal cy = m_cursorRect.y();
-    const qreal cw = m_hasSelection ? 2.5 : 2.0;
-    painter->setRenderHint(QPainter::Antialiasing, true);
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(m_hasSelection ? m_caretSelectionColor : m_caretColor);
-    painter->drawRoundedRect(QRectF(cx, cy, cw, m_lineHeight), 1.0, 1.0);
   }
 
   painter->restore();

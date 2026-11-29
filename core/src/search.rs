@@ -398,6 +398,144 @@ pub fn matches_exact_ci(
     match_at_char_ci(&sel, &q_lower) == Some(sel.len())
 }
 
+fn for_each_match_forward<F>(
+    buf: &PagedBuffer,
+    query: &str,
+    query_lower: &str,
+    is_ascii: bool,
+    mut on_match: F,
+) where
+    F: FnMut(usize, usize) -> bool,
+{
+    if query.is_empty() || buf.pages().is_empty() {
+        return;
+    }
+
+    let max_match_bytes = if is_ascii {
+        query_lower.len()
+    } else {
+        query_lower.chars().count().saturating_mul(4).max(4)
+    };
+    let overlap_cap = max_match_bytes.saturating_sub(1);
+    let q_chars = query_lower.chars().count();
+
+    let mut abs_pos = 0usize;
+    let mut min_allowed_abs = 0usize;
+    let mut tail = String::new();
+    let mut tail_abs_start = 0usize;
+    let mut window = String::new();
+
+    for page in buf.pages() {
+        let seg = page.buf.as_str();
+        let seg_end_abs = abs_pos + seg.len();
+
+        if min_allowed_abs >= seg_end_abs {
+            tail.clear();
+            abs_pos = seg_end_abs;
+            continue;
+        }
+
+        if !tail.is_empty() {
+            window.clear();
+            window.push_str(&tail);
+            let head_take = seg
+                .char_indices()
+                .nth(q_chars)
+                .map(|(i, _)| i)
+                .unwrap_or(seg.len());
+            window.push_str(&seg[..head_take]);
+
+            let mut w_off = min_allowed_abs.saturating_sub(tail_abs_start);
+            while w_off < tail.len() {
+                let Some((rel_off, m_len)) =
+                    find_first_in_str_ci(&window[w_off..], query, query_lower, is_ascii)
+                else {
+                    break;
+                };
+                let abs_m_off = w_off + rel_off;
+                if abs_m_off >= tail.len() {
+                    break;
+                }
+                let ms = tail_abs_start + abs_m_off;
+                let step = if m_len > 0 {
+                    m_len
+                } else {
+                    window[abs_m_off..]
+                        .chars()
+                        .next()
+                        .map_or(1, char::len_utf8)
+                };
+                let me = ms + m_len;
+                min_allowed_abs = ms + step;
+                if !on_match(ms, me) {
+                    return;
+                }
+                w_off = abs_m_off + step;
+            }
+        }
+
+        let mut seg_pos = min_allowed_abs.saturating_sub(abs_pos);
+        while seg_pos < seg.len() {
+            let Some((rel_off, m_len)) =
+                find_first_in_str_ci(&seg[seg_pos..], query, query_lower, is_ascii)
+            else {
+                break;
+            };
+            let local_m = seg_pos + rel_off;
+            let ms = abs_pos + local_m;
+            let step = if m_len > 0 {
+                m_len
+            } else {
+                seg[local_m..]
+                    .chars()
+                    .next()
+                    .map_or(1, char::len_utf8)
+            };
+            let me = ms + m_len;
+            min_allowed_abs = ms + step;
+            if !on_match(ms, me) {
+                return;
+            }
+            seg_pos = local_m + step;
+        }
+
+        if overlap_cap > 0 {
+            let rem_start = seg_pos.min(seg.len());
+            let rem_seg = &seg[rem_start..];
+            let rem_abs = abs_pos + rem_start;
+            if rem_start > 0 {
+                tail.clear();
+            }
+            if !rem_seg.is_empty() {
+                if tail.len() + rem_seg.len() <= overlap_cap {
+                    if tail.is_empty() {
+                        tail_abs_start = rem_abs;
+                    }
+                    tail.push_str(rem_seg);
+                } else if rem_seg.len() >= overlap_cap {
+                    let mut cut = rem_seg.len() - overlap_cap;
+                    while cut < rem_seg.len() && !rem_seg.is_char_boundary(cut) {
+                        cut += 1;
+                    }
+                    tail.clear();
+                    tail.push_str(&rem_seg[cut..]);
+                    tail_abs_start = rem_abs + cut;
+                } else {
+                    tail.push_str(rem_seg);
+                    let mut cut = tail.len() - overlap_cap;
+                    while cut < tail.len() && !tail.is_char_boundary(cut) {
+                        cut += 1;
+                    }
+                    tail.drain(..cut);
+                    tail_abs_start += cut;
+                }
+            }
+        }
+
+        abs_pos = seg_end_abs;
+    }
+}
+
 pub fn match_stats(
     buf: &PagedBuffer,
     query: &str,
@@ -418,27 +556,14 @@ pub fn match_stats(
     let s_max = sel_start.max(sel_end);
     let mut total = 0usize;
     let mut current = 0usize;
-    let mut pos = 0usize;
 
-    while pos < buf.byte_len() {
-        let Some((ms, me)) =
-            find_forward_range(buf, pos, buf.byte_len(), query, &query_lower, is_ascii)
-        else {
-            break;
-        };
+    for_each_match_forward(buf, query, &query_lower, is_ascii, |ms, me| {
         total += 1;
         if ms == s_min && me == s_max {
             current = total;
         }
-        pos = if me > ms {
-            me
-        } else {
-            buf.next_char_boundary(ms)
-        };
-        if total >= max_cap && pos > s_max {
-            break;
-        }
-    }
+        !(total >= max_cap && me > s_max)
+    });
 
     (current, total)
 }
@@ -457,14 +582,15 @@ pub fn build_replace_all(
         return None;
     }
 
-    let first_hit = find_forward_range(buf, 0, buf.byte_len(), query, &query_lower, is_ascii)?;
-    let mut out = String::with_capacity(buf.byte_len());
+    let mut out = String::new();
     let mut scratch = String::new();
     let mut count = 0usize;
     let mut last = 0usize;
-    let mut next_hit = Some(first_hit);
 
-    while let Some((ms, me)) = next_hit {
+    for_each_match_forward(buf, query, &query_lower, is_ascii, |ms, me| {
+        if count == 0 {
+            out.reserve(buf.byte_len());
+        }
         if ms > last {
             buf.copy_range_into(last, ms, &mut scratch);
             out.push_str(&scratch);
@@ -476,11 +602,11 @@ pub fn build_replace_all(
         } else {
             buf.next_char_boundary(ms)
         };
-        next_hit = if last < buf.byte_len() {
-            find_forward_range(buf, last, buf.byte_len(), query, &query_lower, is_ascii)
-        } else {
-            None
-        };
+        true
+    });
+
+    if count == 0 {
+        return None;
     }
 
     if last < buf.byte_len() {

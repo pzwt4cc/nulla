@@ -322,6 +322,25 @@ Item {
             }
         }
 
+        Item {
+            x: bandsClip.x
+            y: bandsClip.y
+            width: bandsClip.width
+            height: bandsClip.height
+            clip: true
+            z: 2
+
+            Rectangle {
+                visible: editorView.activeFocus && editorView.caretVisible
+                x: editorView.cursorRect.x + editorView.preeditOffset
+                y: editorView.cursorRect.y
+                width: editorView.hasSelection ? 2.5 : 2.0
+                height: Math.max(editorView.lineHeight, editorView.cursorRect.height)
+                radius: 1.0
+                color: editorView.hasSelection ? editorView.caretSelectionColor : editorView.caretColor
+            }
+        }
+
         Flickable {
             id: flick
             x: Math.min(parent.width, editorView.gutterWidth)

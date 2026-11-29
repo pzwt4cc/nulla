@@ -1161,30 +1161,64 @@ ApplicationWindow {
             }
         }
 
-        SettingsModal {
+        Item {
             id: settingsModal
-            radii: win.radii
-            darkMode: win.dark
-            theme: win.theme
-            backend: editorBackend
-            ui: win.ui
-            onClosed: {
-                open = false;
-                focusActiveEditor();
+            anchors.fill: parent
+            z: 150
+            visible: open
+            property bool open: false
+            property int activeSettingsTab: 0
+            readonly property bool dropdownOpen: settingsLoader.item ? settingsLoader.item.dropdownOpen : false
+            function closeDropdown() {
+                if (settingsLoader.item) {
+                    settingsLoader.item.closeDropdown();
+                }
             }
-            onUpdateRestartRequested: win.requestUpdateRestart()
+
+            Loader {
+                id: settingsLoader
+                anchors.fill: parent
+                active: settingsModal.open
+                sourceComponent: SettingsModal {
+                    open: settingsModal.open
+                    activeSettingsTab: settingsModal.activeSettingsTab
+                    radii: win.radii
+                    darkMode: win.dark
+                    theme: win.theme
+                    backend: editorBackend
+                    ui: win.ui
+                    onActiveSettingsTabChanged: settingsModal.activeSettingsTab = activeSettingsTab
+                    onClosed: {
+                        settingsModal.open = false;
+                        focusActiveEditor();
+                    }
+                    onUpdateRestartRequested: win.requestUpdateRestart()
+                }
+            }
         }
 
-        LanguageModal {
+        Item {
             id: languageModal
-            radii: win.radii
-            darkMode: win.dark
-            theme: win.theme
-            backend: editorBackend
-            ui: win.ui
-            onClosed: {
-                open = false;
-                focusActiveEditor();
+            anchors.fill: parent
+            z: 160
+            visible: open
+            property bool open: false
+
+            Loader {
+                anchors.fill: parent
+                active: languageModal.open
+                sourceComponent: LanguageModal {
+                    open: languageModal.open
+                    radii: win.radii
+                    darkMode: win.dark
+                    theme: win.theme
+                    backend: editorBackend
+                    ui: win.ui
+                    onClosed: {
+                        languageModal.open = false;
+                        focusActiveEditor();
+                    }
+                }
             }
         }
 

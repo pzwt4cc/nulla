@@ -69,6 +69,8 @@ class NullaEditorView : public QQuickPaintedItem {
   Q_PROPERTY(QRectF hoverRect READ hoverRect NOTIFY hoverChanged)
   Q_PROPERTY(bool hoverInside READ hoverInside NOTIFY hoverChanged)
   Q_PROPERTY(bool hasSelection READ hasSelection NOTIFY cursorRectChanged)
+  Q_PROPERTY(bool caretVisible READ caretVisible NOTIFY caretChanged)
+  Q_PROPERTY(qreal preeditOffset READ preeditOffset NOTIFY caretChanged)
 
 public:
   explicit NullaEditorView(QQuickItem *parent = nullptr);
@@ -103,6 +105,8 @@ public:
   QRectF hoverRect() const { return m_hoverRect; }
   bool hoverInside() const { return m_hoverInside; }
   bool hasSelection() const { return m_hasSelection; }
+  bool caretVisible() const { return m_caretOn; }
+  qreal preeditOffset() const { return m_preeditOffset; }
 
   void setSession(TabSession *s);
   void setFont(const QFont &f);
@@ -140,6 +144,7 @@ signals:
   void insetsChanged();
   void contentSizeChanged();
   void cursorRectChanged();
+  void caretChanged();
   void hoverChanged();
   void edited();
   void cursorMoved();
@@ -186,6 +191,7 @@ private:
   void syncCursor();
   void updateHover();
   void restartBlink();
+  void updatePreeditOffset();
   void copyToClipboard(bool cut);
   void pasteFromClipboard(bool selectionMode);
   void pushPrimarySelection();
@@ -254,6 +260,8 @@ private:
 
   QString m_preedit;
   int m_preeditCursor = 0;
+  qreal m_preeditOffset = 0.0;
+  QString m_drawScratch;
 
   int m_lastStyleKind = -1;
   bool m_lastStyleOverride = false;

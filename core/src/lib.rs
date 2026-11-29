@@ -182,4 +182,23 @@ mod tests {
         doc.set_text(b"host=localhost\nport=5432\n", "");
         assert_eq!(doc.lang, LangId::Ini);
     }
+
+    #[test]
+    fn streaming_search_cross_page_and_overlap() {
+        let mut doc = NullaDoc::new();
+        let mut raw = "xxxx".repeat(4500);
+        raw.push_str("aaaa");
+        doc.set_text(raw.as_bytes(), "big.txt");
+        let (cur, total) = doc.match_stats("AA");
+        assert_eq!(cur, 0);
+        assert_eq!(total, 2);
+
+        let line_hit = "needle_gap_".repeat(900);
+        doc.set_text(line_hit.as_bytes(), "big2.txt");
+        let (_, hits) = doc.match_stats("NEEDLE");
+        assert_eq!(hits, 900);
+        assert_eq!(doc.replace_all("needle", "ok", 500), 900);
+        let (_, after) = doc.match_stats("needle");
+        assert_eq!(after, 0);
+    }
 }

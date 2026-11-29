@@ -30,6 +30,15 @@ Item {
         }
     }
 
+    Component.onCompleted: {
+        if (open) {
+            langFilter = "";
+            Qt.callLater(function () {
+                langSearch.forceActiveFocus();
+            });
+        }
+    }
+
     onOpenChanged: {
         if (open) {
             langFilter = "";

@@ -66,6 +66,12 @@ Item {
         return backend.uiLanguage || "English";
     }
 
+    Component.onCompleted: {
+        if (open) {
+            cardFlick.contentY = 0;
+            forceActiveFocus();
+        }
+    }
     onOpenChanged: {
         if (open) {
             cardFlick.contentY = 0;
