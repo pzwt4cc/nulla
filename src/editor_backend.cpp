@@ -7,16 +7,31 @@
 #include <QDir>
 #include <QEvent>
 #include <QFile>
-#include <QFileDialog>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QMessageBox>
 #include <QPointer>
+#if defined(Q_OS_WIN)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <objbase.h>
+#include <shobjidl.h>
+#include <windows.h>
+#include <string>
+#include <utility>
+#include <vector>
+#else
+#include <QFileDialog>
+#include <QMessageBox>
 #include <QPushButton>
+#endif
 #include <QSet>
 #include <QSettings>
 #include <QStandardPaths>
@@ -68,6 +83,7 @@ QString filterStringForEntry(const FileFormatEntry &entry,
   return QLatin1String(entry.filter);
 }
 
+#if !defined(Q_OS_WIN)
 QString buildDialogFilters(bool allFilesFirst, const QString &txtFilterLabel,
                            const QString &allFilterLabel) {
   QStringList list;
@@ -83,6 +99,7 @@ QString buildDialogFilters(bool allFilesFirst, const QString &txtFilterLabel,
   }
   return list.join(QStringLiteral(";;"));
 }
+#endif
 
 bool filterMatchesSuffix(const QString &filterStr, const QString &suffix) {
   if (suffix.isEmpty()) {
@@ -176,6 +193,170 @@ QString applySaveFilterSuffix(const QString &path,
   }
   return path + QLatin1Char('.') + ext;
 }
+
+#if defined(Q_OS_WIN)
+struct WinComGuard {
+  bool shouldUninit = false;
+  WinComGuard() {
+    const HRESULT hr =
+        CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    shouldUninit = (hr == S_OK || hr == S_FALSE);
+  }
+  ~WinComGuard() {
+    if (shouldUninit) {
+      CoUninitialize();
+    }
+  }
+};
+
+QString winShellItemPath(IShellItem *item) {
+  if (!item) {
+    return QString();
+  }
+  PWSTR raw = nullptr;
+  QString out;
+  if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &raw)) && raw) {
+    out = QString::fromWCharArray(raw);
+    CoTaskMemFree(raw);
+  }
+  return out;
+}
+
+void winSetInitialFolder(IFileDialog *dlg, const QString &dirPath) {
+  if (!dlg || dirPath.isEmpty()) {
+    return;
+  }
+  const QString native = QDir::toNativeSeparators(dirPath);
+  IShellItem *folder = nullptr;
+  if (SUCCEEDED(SHCreateItemFromParsingName(
+          reinterpret_cast<LPCWSTR>(native.utf16()), nullptr,
+          IID_PPV_ARGS(&folder))) &&
+      folder) {
+    dlg->SetFolder(folder);
+    folder->Release();
+  }
+}
+
+void winApplyFilters(IFileDialog *dlg, bool allFilesFirst,
+                     const QString &txtLabel, const QString &allLabel,
+                     UINT defaultFilter1Based, QStringList &outFilterStrings) {
+  outFilterStrings.clear();
+  std::vector<std::pair<std::wstring, std::wstring>> specs;
+  auto pushAll = [&]() {
+    const QString label = allLabel + QStringLiteral(" (*)");
+    outFilterStrings.append(label);
+    specs.emplace_back((allLabel + QStringLiteral(" (*.*)")).toStdWString(),
+                       L"*.*");
+  };
+  if (allFilesFirst) {
+    pushAll();
+  }
+  for (const auto &entry : kFileFormats) {
+    const QString full = filterStringForEntry(entry, txtLabel);
+    outFilterStrings.append(full);
+    const int open = full.lastIndexOf(QLatin1Char('('));
+    const int close = full.lastIndexOf(QLatin1Char(')'));
+    QString spec = (open >= 0 && close > open)
+                       ? full.mid(open + 1, close - open - 1)
+                       : QStringLiteral("*.*");
+    spec.replace(QLatin1Char(' '), QLatin1Char(';'));
+    specs.emplace_back(full.toStdWString(), spec.toStdWString());
+  }
+  if (!allFilesFirst) {
+    pushAll();
+  }
+  std::vector<COMDLG_FILTERSPEC> rawSpecs(specs.size());
+  for (size_t i = 0; i < specs.size(); ++i) {
+    rawSpecs[i].pszName = specs[i].first.c_str();
+    rawSpecs[i].pszSpec = specs[i].second.c_str();
+  }
+  dlg->SetFileTypes(static_cast<UINT>(rawSpecs.size()), rawSpecs.data());
+  if (defaultFilter1Based >= 1 &&
+      defaultFilter1Based <= static_cast<UINT>(rawSpecs.size())) {
+    dlg->SetFileTypeIndex(defaultFilter1Based);
+  }
+}
+
+QString winPickFileDialog(bool saveMode, const QString &title,
+                          const QString &initialPath, bool allFilesFirst,
+                          const QString &txtLabel, const QString &allLabel,
+                          UINT defaultFilter1Based, QString *outSelectedFilter) {
+  WinComGuard com;
+  IFileDialog *dlg = nullptr;
+  const CLSID clsid = saveMode ? CLSID_FileSaveDialog : CLSID_FileOpenDialog;
+  if (FAILED(CoCreateInstance(clsid, nullptr, CLSCTX_INPROC_SERVER,
+                              IID_PPV_ARGS(&dlg))) ||
+      !dlg) {
+    return QString();
+  }
+
+  DWORD opts = 0;
+  dlg->GetOptions(&opts);
+  opts |= FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST;
+  opts |= saveMode ? FOS_OVERWRITEPROMPT : FOS_FILEMUSTEXIST;
+  dlg->SetOptions(opts);
+  dlg->SetTitle(reinterpret_cast<LPCWSTR>(title.utf16()));
+
+  QStringList filterStrings;
+  winApplyFilters(dlg, allFilesFirst, txtLabel, allLabel, defaultFilter1Based,
+                  filterStrings);
+
+  if (saveMode) {
+    const QFileInfo fi(initialPath);
+    winSetInitialFolder(dlg, fi.absolutePath());
+    const QString fname = fi.fileName();
+    if (!fname.isEmpty()) {
+      dlg->SetFileName(reinterpret_cast<LPCWSTR>(fname.utf16()));
+    }
+  } else {
+    winSetInitialFolder(dlg, initialPath);
+  }
+
+  QString chosen;
+  if (SUCCEEDED(dlg->Show(GetActiveWindow()))) {
+    IShellItem *item = nullptr;
+    if (SUCCEEDED(dlg->GetResult(&item)) && item) {
+      chosen = winShellItemPath(item);
+      item->Release();
+    }
+    if (outSelectedFilter) {
+      UINT idx = 0;
+      if (SUCCEEDED(dlg->GetFileTypeIndex(&idx)) && idx >= 1 &&
+          static_cast<qsizetype>(idx - 1) < filterStrings.size()) {
+        *outSelectedFilter = filterStrings.at(static_cast<qsizetype>(idx - 1));
+      }
+    }
+  }
+  dlg->Release();
+  return chosen;
+}
+
+QString winPickFolderDialog(const QString &title, const QString &initialDir) {
+  WinComGuard com;
+  IFileDialog *dlg = nullptr;
+  if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr,
+                              CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg))) ||
+      !dlg) {
+    return QString();
+  }
+  DWORD opts = 0;
+  dlg->GetOptions(&opts);
+  dlg->SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM |
+                  FOS_PATHMUSTEXIST);
+  dlg->SetTitle(reinterpret_cast<LPCWSTR>(title.utf16()));
+  winSetInitialFolder(dlg, initialDir);
+  QString chosen;
+  if (SUCCEEDED(dlg->Show(GetActiveWindow()))) {
+    IShellItem *item = nullptr;
+    if (SUCCEEDED(dlg->GetResult(&item)) && item) {
+      chosen = winShellItemPath(item);
+      item->Release();
+    }
+  }
+  dlg->Release();
+  return chosen;
+}
+#endif
 
 }
 
@@ -669,10 +850,16 @@ bool EditorBackend::openFileDialog() {
                                  QStringLiteral("Text Documents"));
   const QString allLabel = uiStr(m_uiStrings, QStringLiteral("dlgFilterAll"),
                                  QStringLiteral("All Files"));
-  const QString filters = buildDialogFilters(true, txtLabel, allLabel);
   const QPointer<EditorBackend> self(this);
+#if defined(Q_OS_WIN)
+  const QString chosen =
+      winPickFileDialog(false, title, initialDir, true, txtLabel, allLabel, 1,
+                        nullptr);
+#else
+  const QString filters = buildDialogFilters(true, txtLabel, allLabel);
   const QString chosen =
       QFileDialog::getOpenFileName(nullptr, title, initialDir, filters);
+#endif
   if (!self || chosen.isEmpty()) {
     return false;
   }
@@ -690,9 +877,13 @@ bool EditorBackend::openFolderDialog() {
   const QString title = uiStr(m_uiStrings, QStringLiteral("openFolderBtn"),
                               QStringLiteral("Open Folder"));
   const QPointer<EditorBackend> self(this);
+#if defined(Q_OS_WIN)
+  const QString chosen = winPickFolderDialog(title, initialDir);
+#else
   const QString chosen = QFileDialog::getExistingDirectory(
       nullptr, title, initialDir,
       QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+#endif
   if (!self || chosen.isEmpty()) {
     return false;
   }
@@ -818,7 +1009,6 @@ bool EditorBackend::saveFileAsDialog(int index) {
   const QString untitledBase = uiStr(m_uiStrings, QStringLiteral("untitled"),
                                      QStringLiteral("Untitled"));
 
-  const QString filters = buildDialogFilters(false, txtLabel, allLabel);
   const QString allFilter = allLabel + QStringLiteral(" (*)");
 
   const bool hasPath = !tab->filePath().isEmpty();
@@ -831,14 +1021,19 @@ bool EditorBackend::saveFileAsDialog(int index) {
                               QLatin1String(langEntry->defaultExt));
 
   QString selectedFilter = allFilter;
+  unsigned int filterIdx1Based =
+      static_cast<unsigned int>(sizeof(kFileFormats) / sizeof(kFileFormats[0])) + 1;
   if (!hasPath) {
     selectedFilter = filterStringForEntry(*langEntry, txtLabel);
+    filterIdx1Based = static_cast<unsigned int>(langEntry - kFileFormats) + 1;
   } else {
     const QString suffix = QFileInfo(initial).suffix();
-    for (const auto &entry : kFileFormats) {
-      const QString candidate = filterStringForEntry(entry, txtLabel);
+    for (size_t fi = 0; fi < sizeof(kFileFormats) / sizeof(kFileFormats[0]);
+         ++fi) {
+      const QString candidate = filterStringForEntry(kFileFormats[fi], txtLabel);
       if (filterMatchesSuffix(candidate, suffix)) {
         selectedFilter = candidate;
+        filterIdx1Based = static_cast<unsigned int>(fi) + 1;
         break;
       }
     }
@@ -846,8 +1041,15 @@ bool EditorBackend::saveFileAsDialog(int index) {
 
   const QPointer<EditorBackend> self(this);
   const QPointer<TabSession> tabGuard(tab);
+#if defined(Q_OS_WIN)
+  QString chosen = winPickFileDialog(true, title, initial, false, txtLabel,
+                                     allLabel, filterIdx1Based, &selectedFilter);
+#else
+  (void)filterIdx1Based;
+  const QString filters = buildDialogFilters(false, txtLabel, allLabel);
   QString chosen = QFileDialog::getSaveFileName(nullptr, title, initial,
                                                 filters, &selectedFilter);
+#endif
   if (!self || !tabGuard || chosen.isEmpty()) {
     return false;
   }
@@ -857,12 +1059,19 @@ bool EditorBackend::saveFileAsDialog(int index) {
     const QString promptTmpl =
         uiStr(m_uiStrings, QStringLiteral("dlgReplacePrompt"),
               QStringLiteral("%1 already exists.\nDo you want to replace it?"));
+    const QString msg = promptTmpl.arg(QFileInfo(withSuffix).fileName());
+#if defined(Q_OS_WIN)
+    if (MessageBoxW(GetActiveWindow(), reinterpret_cast<LPCWSTR>(msg.utf16()),
+                    reinterpret_cast<LPCWSTR>(title.utf16()),
+                    MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) {
+      return false;
+    }
+#else
     const QString replaceText = uiStr(m_uiStrings, QStringLiteral("replaceBtn"),
                                       QStringLiteral("Replace"));
     const QString cancelText = uiStr(m_uiStrings, QStringLiteral("btnCancel"),
                                      QStringLiteral("Cancel"));
-    QMessageBox box(QMessageBox::Question, title,
-                    promptTmpl.arg(QFileInfo(withSuffix).fileName()));
+    QMessageBox box(QMessageBox::Question, title, msg);
     QPushButton *replaceBtn =
         box.addButton(replaceText, QMessageBox::AcceptRole);
     QPushButton *cancelBtn = box.addButton(cancelText, QMessageBox::RejectRole);
@@ -871,6 +1080,7 @@ bool EditorBackend::saveFileAsDialog(int index) {
     if (!self || !tabGuard || box.clickedButton() != replaceBtn) {
       return false;
     }
+#endif
   }
   chosen = withSuffix;
   return tabGuard->writeToFile(chosen);

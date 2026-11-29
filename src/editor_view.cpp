@@ -2,7 +2,6 @@
 
 #include "tab_session.h"
 
-#include <QApplication>
 #include <QClipboard>
 #include <QCursor>
 #include <QFocusEvent>

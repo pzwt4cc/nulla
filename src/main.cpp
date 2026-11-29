@@ -3,7 +3,11 @@
 #include "tab_session.h"
 #include "update_manager.h"
 
+#if defined(Q_OS_WIN)
+#include <QGuiApplication>
+#else
 #include <QApplication>
+#endif
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -51,7 +55,11 @@ int main(int argc, char *argv[]) {
 #if defined(Q_OS_LINUX)
   configureWaylandRenderer();
 #endif
+#if defined(Q_OS_WIN)
+  QGuiApplication app(argc, argv);
+#else
   QApplication app(argc, argv);
+#endif
   app.setApplicationName(QStringLiteral("Nulla"));
   app.setApplicationVersion(QStringLiteral(NULLA_APP_VERSION));
   app.setOrganizationName(QStringLiteral("Nulla"));

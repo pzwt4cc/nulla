@@ -7,7 +7,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Quick QuickControls2 Network)
+if(WIN32)
+    find_package(Qt6 REQUIRED COMPONENTS Quick QuickControls2 Network)
+else()
+    find_package(Qt6 REQUIRED COMPONENTS Widgets Quick QuickControls2 Network)
+endif()
 find_program(CARGO_EXECUTABLE cargo REQUIRED)
 
 if(MSVC)
@@ -66,7 +70,6 @@ target_include_directories(nulla PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_definitions(nulla PRIVATE NULLA_APP_VERSION="${PROJECT_VERSION}")
 
 target_link_libraries(nulla PRIVATE
-    Qt6::Widgets
     Qt6::QuickControls2
     Qt6::Quick
     Qt6::Network
@@ -77,7 +80,7 @@ target_link_libraries(nulla PRIVATE
 
 if(WIN32)
     set_target_properties(nulla PROPERTIES WIN32_EXECUTABLE TRUE)
-    target_link_libraries(nulla PRIVATE synchronization ws2_32 userenv ntdll bcrypt advapi32)
+    target_link_libraries(nulla PRIVATE synchronization ws2_32 userenv ntdll bcrypt advapi32 ole32 shell32 user32 uuid)
     if(MSVC)
         target_compile_options(nulla PRIVATE /W4 /utf-8)
         target_link_options(nulla PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
@@ -87,6 +90,7 @@ if(WIN32)
     endif()
     install(TARGETS nulla RUNTIME DESTINATION .)
 else()
+    target_link_libraries(nulla PRIVATE Qt6::Widgets)
     target_compile_options(nulla PRIVATE -Wall -Wextra -Werror -Wpedantic)
     target_link_libraries(nulla PRIVATE ${CMAKE_DL_LIBS} pthread m)
     include(GNUInstallDirs)
