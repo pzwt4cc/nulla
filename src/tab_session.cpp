@@ -222,6 +222,16 @@ void TabSession::insertText(const QString &text) {
   }
 }
 
+void TabSession::typeText(const QString &text) {
+  const bool hadSel = nulla_doc_has_selection(m_doc);
+  const QByteArray b = text.toUtf8();
+  nulla_doc_type_text(m_doc, u8(b), u8len(b), nowMs());
+  finishEdit();
+  if (b.size() > 256 || (hadSel && m_maxLineColumns > 0)) {
+    restartWidthScan(true);
+  }
+}
+
 void TabSession::replaceUtf16Range(int relStart, int repLen,
                                    const QString &text) {
   const bool hadSel = nulla_doc_has_selection(m_doc);

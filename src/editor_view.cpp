@@ -952,7 +952,7 @@ bool NullaEditorView::handleKey(QKeyEvent *e) {
     if (!txt.isEmpty()) {
       const QChar first = txt.at(0);
       if (first.unicode() >= 0x20 && first.unicode() != 0x7F) {
-        m_session->insertText(txt);
+        m_session->typeText(txt);
         emit edited();
         emit cursorMoved();
         return true;
@@ -980,7 +980,11 @@ void NullaEditorView::inputMethodEvent(QInputMethodEvent *e) {
   const int repStart = e->replacementStart();
   const int repLen = e->replacementLength();
   const QString commit = e->commitString();
-  if (repLen > 0 || !commit.isEmpty()) {
+  if (repLen == 0 && repStart == 0 && commit.size() == 1) {
+    m_session->typeText(commit);
+    emit edited();
+    emit cursorMoved();
+  } else if (repLen > 0 || !commit.isEmpty()) {
     m_session->replaceUtf16Range(repStart, repLen, commit);
     emit edited();
     emit cursorMoved();

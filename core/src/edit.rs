@@ -488,6 +488,100 @@ impl NullaDoc {
         p
     }
 
+    pub fn type_text(&mut self, raw_text: &str, timestamp_ms: u64) {
+        let mut chars = raw_text.chars();
+        let Some(ch) = chars.next() else {
+            return;
+        };
+        if chars.next().is_some() {
+            self.insert_text(raw_text, timestamp_ms);
+            return;
+        }
+
+        if self.has_selection() {
+            if let Some(close) = matching_close(ch) {
+                let (s, e) = self.selection_range();
+                if e - s <= 4 * 1024 * 1024 {
+                    let inner = self.buf.slice_to_string(s, e);
+                    let mut wrapped = String::with_capacity(inner.len() + 2);
+                    wrapped.push(ch);
+                    wrapped.push_str(&inner);
+                    wrapped.push(close);
+                    let new_anchor = s + 1;
+                    let new_cursor = e + 1;
+                    self.buf.edit_with_undo(
+                        s,
+                        e,
+                        &wrapped,
+                        self.cursor,
+                        self.anchor,
+                        new_cursor,
+                        new_anchor,
+                        timestamp_ms,
+                        0,
+                    );
+                    self.anchor = new_anchor;
+                    self.cursor = new_cursor;
+                    self.desired_vis_col = None;
+                    self.syntax_state.invalidate();
+                    return;
+                }
+            }
+            self.insert_text(raw_text, timestamp_ms);
+            return;
+        }
+
+        let escaped = self.cursor > 0 && self.buf.byte_at(self.cursor - 1) == Some(b'\\');
+        if !escaped
+            && matches!(ch, ')' | ']' | '}' | '"' | '\'' | '`')
+            && self.buf.byte_at(self.cursor) == Some(ch as u8)
+        {
+            self.cursor += 1;
+            self.anchor = self.cursor;
+            self.desired_vis_col = None;
+            return;
+        }
+
+        if !escaped {
+            if let Some(close) = matching_close(ch) {
+                let skip_quote_after_word = matches!(ch, '"' | '\'' | '`')
+                    && self.cursor > 0
+                    && matches!(
+                        self.buf.char_at(self.buf.prev_char_boundary(self.cursor)),
+                        Some(p) if p.is_alphanumeric() || p == '_'
+                    );
+                let before_word = matches!(
+                    self.buf.char_at(self.cursor),
+                    Some(n) if n.is_alphanumeric() || n == '_'
+                );
+                if !skip_quote_after_word && !before_word {
+                    let pair = [ch as u8, close as u8];
+                    let pair_str = std::str::from_utf8(&pair).unwrap_or("");
+                    let pos = self.cursor;
+                    let new_cursor = pos + 1;
+                    self.buf.edit_with_undo(
+                        pos,
+                        pos,
+                        pair_str,
+                        self.cursor,
+                        self.anchor,
+                        new_cursor,
+                        new_cursor,
+                        timestamp_ms,
+                        0,
+                    );
+                    self.cursor = new_cursor;
+                    self.anchor = new_cursor;
+                    self.desired_vis_col = None;
+                    self.syntax_state.invalidate();
+                    return;
+                }
+            }
+        }
+
+        self.insert_text(raw_text, timestamp_ms);
+    }
+
     pub fn insert_text(&mut self, raw_text: &str, timestamp_ms: u64) {
         if raw_text.is_empty() && !self.has_selection() {
             return;
@@ -606,6 +700,36 @@ impl NullaDoc {
                 _ => break,
             }
         }
+        let between_brackets = !self.has_selection()
+            && s > 0
+            && s < self.buf.byte_len()
+            && matches!(
+                (self.buf.byte_at(s - 1), self.buf.byte_at(s)),
+                (Some(b'{'), Some(b'}')) | (Some(b'('), Some(b')')) | (Some(b'['), Some(b']'))
+            );
+        if between_brackets {
+            let mut full = String::with_capacity(indent.len() * 2 + 4);
+            full.push_str(&indent);
+            full.push_str("    ");
+            let new_cursor = s + full.len();
+            full.push_str(&indent);
+            self.buf.edit_with_undo(
+                s,
+                e,
+                &full,
+                self.cursor,
+                self.anchor,
+                new_cursor,
+                new_cursor,
+                timestamp_ms,
+                0,
+            );
+            self.cursor = new_cursor;
+            self.anchor = new_cursor;
+            self.desired_vis_col = None;
+            self.syntax_state.invalidate();
+            return;
+        }
         let new_cursor = s + indent.len();
         self.buf.edit_with_undo(
             s,
@@ -637,6 +761,39 @@ impl NullaDoc {
         }
         if self.cursor == 0 {
             return;
+        }
+        if !word && self.cursor < self.buf.byte_len() {
+            let escaped = self.cursor >= 2 && self.buf.byte_at(self.cursor - 2) == Some(b'\\');
+            if !escaped
+                && matches!(
+                    (self.buf.byte_at(self.cursor - 1), self.buf.byte_at(self.cursor)),
+                    (Some(b'('), Some(b')'))
+                        | (Some(b'['), Some(b']'))
+                        | (Some(b'{'), Some(b'}'))
+                        | (Some(b'"'), Some(b'"'))
+                        | (Some(b'\''), Some(b'\''))
+                        | (Some(b'`'), Some(b'`'))
+                )
+            {
+                let del_start = self.cursor - 1;
+                let del_end = self.cursor + 1;
+                self.buf.edit_with_undo(
+                    del_start,
+                    del_end,
+                    "",
+                    self.cursor,
+                    self.anchor,
+                    del_start,
+                    del_start,
+                    timestamp_ms,
+                    0,
+                );
+                self.cursor = del_start;
+                self.anchor = del_start;
+                self.desired_vis_col = None;
+                self.syntax_state.invalidate();
+                return;
+            }
         }
         let del_start = if word {
             self.word_left_pos(self.cursor)
@@ -1578,4 +1735,16 @@ fn sanitize_insert(raw: &str) -> String {
         out.push('\n');
     }
     out
+}
+
+fn matching_close(ch: char) -> Option<char> {
+    match ch {
+        '(' => Some(')'),
+        '[' => Some(']'),
+        '{' => Some('}'),
+        '"' => Some('"'),
+        '\'' => Some('\''),
+        '`' => Some('`'),
+        _ => None,
+    }
 }

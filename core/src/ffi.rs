@@ -544,6 +544,21 @@ pub unsafe extern "C" fn nulla_doc_insert_text(
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn nulla_doc_type_text(
+    doc: *mut NullaDoc,
+    text_ptr: *const u8,
+    text_len: usize,
+    ts_ms: u64,
+) {
+    if doc.is_null() {
+        return;
+    }
+    let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
+        with_lossy_str(text_ptr, text_len, |s| (*doc).type_text(s, ts_ms));
+    }));
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn nulla_doc_replace_utf16(
     doc: *mut NullaDoc,
     rel_start: i32,

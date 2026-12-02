@@ -284,4 +284,44 @@ mod tests {
             TokenKind::Comment as u8
         );
     }
+
+    #[test]
+    fn auto_pair_brackets_quotes_and_backspace() {
+        let mut doc = NullaDoc::new();
+        doc.type_text("(", 10);
+        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "()");
+        assert_eq!(doc.cursor, 1);
+
+        doc.type_text(")", 20);
+        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "()");
+        assert_eq!(doc.cursor, 2);
+
+        doc.set_text(b"", "main.rs");
+        doc.type_text("\"", 30);
+        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "\"\"");
+        doc.backspace(false, 40);
+        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "");
+
+        doc.set_text(b"don", "notes.txt");
+        doc.cursor = 3;
+        doc.anchor = 3;
+        doc.type_text("'", 50);
+        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "don'");
+
+        doc.set_text(b"hello", "notes.txt");
+        doc.set_selection(0, 5);
+        doc.type_text("(", 60);
+        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "(hello)");
+        assert_eq!(doc.anchor, 1);
+        assert_eq!(doc.cursor, 6);
+
+        doc.set_text(b"  {}", "main.rs");
+        doc.cursor = 3;
+        doc.anchor = 3;
+        doc.insert_newline_auto_indent(70);
+        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "  {\n      \n  }");
+        assert_eq!(doc.cursor, 10);
+        assert!(doc.undo());
+        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "  {}");
+    }
 }
