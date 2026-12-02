@@ -48,6 +48,7 @@
   "statusLineOne": "рядок",
   "statusLineMany": "рядків",
   "statusUnsaved": "Не збережено",
+  "statusSaved": "Збережено",
   "statusGotoTip": "Перейти до рядка (Ctrl+G)",
   "statusLangTip": "Змінити мову підсвітки",
   "statusZoomOutTip": "Зменшити (Ctrl+-)",

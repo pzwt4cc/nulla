@@ -48,6 +48,7 @@
   "statusLineOne": "riga",
   "statusLineMany": "righe",
   "statusUnsaved": "Non salvato",
+  "statusSaved": "Salvato",
   "statusGotoTip": "Vai alla riga (Ctrl+G)",
   "statusLangTip": "Cambia linguaggio sintassi",
   "statusZoomOutTip": "Riduci (Ctrl+-)",

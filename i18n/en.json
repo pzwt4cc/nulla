@@ -48,6 +48,7 @@
   "statusLineOne": "line",
   "statusLineMany": "lines",
   "statusUnsaved": "Unsaved",
+  "statusSaved": "Saved",
   "statusGotoTip": "Go to Line (Ctrl+G)",
   "statusLangTip": "Change syntax language",
   "statusZoomOutTip": "Zoom Out (Ctrl+-)",

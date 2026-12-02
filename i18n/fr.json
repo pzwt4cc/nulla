@@ -48,6 +48,7 @@
   "statusLineOne": "ligne",
   "statusLineMany": "lignes",
   "statusUnsaved": "Non enregistré",
+  "statusSaved": "Enregistré",
   "statusGotoTip": "Atteindre la ligne (Ctrl+G)",
   "statusLangTip": "Changer la coloration syntaxique",
   "statusZoomOutTip": "Zoom arrière (Ctrl+-)",

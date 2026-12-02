@@ -48,6 +48,7 @@
   "statusLineOne": "satır",
   "statusLineMany": "satır",
   "statusUnsaved": "Kaydedilmedi",
+  "statusSaved": "Kaydedildi",
   "statusGotoTip": "Satıra Git (Ctrl+G)",
   "statusLangTip": "Sözdizimi dilini değiştir",
   "statusZoomOutTip": "Uzaklaştır (Ctrl+-)",

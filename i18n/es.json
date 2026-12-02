@@ -48,6 +48,7 @@
   "statusLineOne": "línea",
   "statusLineMany": "líneas",
   "statusUnsaved": "Sin guardar",
+  "statusSaved": "Guardado",
   "statusGotoTip": "Ir a la línea (Ctrl+G)",
   "statusLangTip": "Cambiar lenguaje de sintaxis",
   "statusZoomOutTip": "Alejar (Ctrl+-)",

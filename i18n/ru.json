@@ -48,6 +48,7 @@
   "statusLineOne": "стр.",
   "statusLineMany": "стр.",
   "statusUnsaved": "Не сохранено",
+  "statusSaved": "Сохранено",
   "statusGotoTip": "Перейти к строке (Ctrl+G)",
   "statusLangTip": "Язык подсветки",
   "statusZoomOutTip": "Уменьшить (Ctrl+-)",

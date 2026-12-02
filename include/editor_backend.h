@@ -214,6 +214,7 @@ signals:
   void themeChanged();
   void languageChanged();
   void uiLanguageChanged();
+  void fileSaved(int index);
   void errorOccurred(const QString &title, const QString &message);
 
 private slots:

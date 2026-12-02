@@ -20,6 +20,7 @@ ApplicationWindow {
     property string pendingPath: ""
     property var pendingDiscardTabs: []
     property real menuAnchorX: 0
+    property bool savedRecently: false
 
     readonly property bool dark: editorBackend.effectiveDark
     readonly property var theme: editorBackend.theme
@@ -63,9 +64,17 @@ ApplicationWindow {
     readonly property var activePane: mainEditorPane
     readonly property bool modalOpen: confirmModal.open || settingsModal.open || languageModal.open || menuPopup.opened || (activePane ? activePane.contextMenuOpen : false) || openFilesDrawer.contextMenuOpen
 
+    Timer {
+        id: savedTimer
+        interval: 2200
+        onTriggered: win.savedRecently = false
+    }
+
     EditorBackend {
         id: editorBackend
         onActiveTabChanged: {
+            win.savedRecently = false;
+            savedTimer.stop();
             if (findBar.open && !findBar.gotoMode) {
                 updateMatchStats();
             }
@@ -76,6 +85,12 @@ ApplicationWindow {
                         focusActiveEditor();
                     }
                 });
+            }
+        }
+        onFileSaved: function (index) {
+            if (index === editorBackend.activeTabIndex) {
+                win.savedRecently = true;
+                savedTimer.restart();
             }
         }
         onErrorOccurred: function (title, message) {
@@ -91,6 +106,16 @@ ApplicationWindow {
 
     Connections {
         target: editorBackend.activeTab
+        function onModifiedChanged() {
+            if (editorBackend.activeTab && editorBackend.activeTab.modified) {
+                win.savedRecently = false;
+                savedTimer.stop();
+            }
+        }
+        function onDocumentLoaded() {
+            win.savedRecently = false;
+            savedTimer.stop();
+        }
         function onContentChanged() {
             if (findBar.open && !findBar.gotoMode) {
                 win.updateMatchStats();
@@ -958,6 +983,7 @@ ApplicationWindow {
                     activeTab: editorBackend.activeTab
                     zoomPercent: editorBackend.zoomPercent
                     selectedChars: editorBackend.activeTab ? editorBackend.activeTab.selectedChars : 0
+                    savedIndicator: win.savedRecently
                     ui: win.ui
                     bgShell: win.bgShell
                     bgSurfaceElev: win.bgSurfaceElev
@@ -986,6 +1012,7 @@ ApplicationWindow {
                     activeTab: editorBackend.activeTab
                     zoomPercent: editorBackend.zoomPercent
                     selectedChars: editorBackend.activeTab ? editorBackend.activeTab.selectedChars : 0
+                    savedIndicator: win.savedRecently
                     ui: win.ui
                     bgShell: win.bgShell
                     borderSubtle: win.borderSubtle

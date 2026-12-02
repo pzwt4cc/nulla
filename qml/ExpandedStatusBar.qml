@@ -9,6 +9,7 @@ Rectangle {
     property var activeTab: null
     property int zoomPercent: 100
     property int selectedChars: 0
+    property bool savedIndicator: false
     property var ui: ({})
     property color bgShell: "#101012"
     property color borderSubtle: "#242429"
@@ -78,7 +79,9 @@ Rectangle {
             }
 
             Row {
-                visible: root.activeTab ? root.activeTab.modified : false
+                readonly property bool isModified: root.activeTab ? root.activeTab.modified : false
+                readonly property bool showSaved: !isModified && root.savedIndicator
+                visible: isModified || showSaved
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 5
                 leftPadding: 4
@@ -95,13 +98,13 @@ Rectangle {
                     height: 5
                     radius: 3
                     anchors.verticalCenter: parent.verticalCenter
-                    color: root.fgMain
+                    color: parent.showSaved ? (root.theme.accent || (root.darkMode ? "#7aa2f7" : "#2563eb")) : root.fgMain
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.ui.statusUnsaved || "Unsaved"
-                    color: root.fgMain
+                    text: parent.showSaved ? (root.ui.statusSaved || "Saved") : (root.ui.statusUnsaved || "Unsaved")
+                    color: parent.showSaved ? (root.theme.accentStrong || root.fgMain) : root.fgMain
                     font.pixelSize: 11
                     font.weight: Font.Medium
                 }

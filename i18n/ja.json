@@ -48,6 +48,7 @@
   "statusLineOne": "行",
   "statusLineMany": "行",
   "statusUnsaved": "未保存",
+  "statusSaved": "保存済み",
   "statusGotoTip": "行へ移動 (Ctrl+G)",
   "statusLangTip": "構文言語を変更",
   "statusZoomOutTip": "縮小 (Ctrl+-)",

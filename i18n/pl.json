@@ -48,6 +48,7 @@
   "statusLineOne": "wiersz",
   "statusLineMany": "wierszy",
   "statusUnsaved": "Niezapisany",
+  "statusSaved": "Zapisano",
   "statusGotoTip": "Idź do wiersza (Ctrl+G)",
   "statusLangTip": "Zmień język składni",
   "statusZoomOutTip": "Pomniejsz (Ctrl+-)",

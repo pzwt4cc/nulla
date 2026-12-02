@@ -48,6 +48,7 @@
   "statusLineOne": "行",
   "statusLineMany": "行",
   "statusUnsaved": "未保存",
+  "statusSaved": "已保存",
   "statusGotoTip": "转到行 (Ctrl+G)",
   "statusLangTip": "更改语法语言",
   "statusZoomOutTip": "缩小 (Ctrl+-)",

@@ -48,6 +48,7 @@
   "statusLineOne": "Zeile",
   "statusLineMany": "Zeilen",
   "statusUnsaved": "Ungespeichert",
+  "statusSaved": "Gespeichert",
   "statusGotoTip": "Gehe zu Zeile (Ctrl+G)",
   "statusLangTip": "Syntaxsprache ändern",
   "statusZoomOutTip": "Verkleinern (Ctrl+-)",

@@ -48,6 +48,7 @@
   "statusLineOne": "줄",
   "statusLineMany": "줄",
   "statusUnsaved": "저장 안 됨",
+  "statusSaved": "저장됨",
   "statusGotoTip": "줄로 이동 (Ctrl+G)",
   "statusLangTip": "구문 언어 변경",
   "statusZoomOutTip": "축소 (Ctrl+-)",

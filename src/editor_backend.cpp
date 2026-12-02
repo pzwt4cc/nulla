@@ -1361,7 +1361,11 @@ bool EditorBackend::saveFile(int index) {
   if (tab->filePath().isEmpty()) {
     return saveFileAsDialog(index);
   }
-  return tab->writeToFile(tab->filePath());
+  if (tab->writeToFile(tab->filePath())) {
+    emit fileSaved(m_tabModel.indexOf(tab));
+    return true;
+  }
+  return false;
 }
 
 bool EditorBackend::saveFileAsDialog(int index) {
@@ -1452,7 +1456,11 @@ bool EditorBackend::saveFileAsDialog(int index) {
 #endif
   }
   chosen = withSuffix;
-  return tabGuard->writeToFile(chosen);
+  if (tabGuard->writeToFile(chosen)) {
+    emit fileSaved(m_tabModel.indexOf(tabGuard));
+    return true;
+  }
+  return false;
 }
 
 void EditorBackend::discardTabChanges(int index) {
