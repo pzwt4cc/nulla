@@ -176,5 +176,6 @@
   "confirmDeletePermPrefix": "\"",
   "confirmDeletePermSuffix": "\" kalıcı olarak silinsin mi?",
   "secFont": "YAZI TİPİ",
-  "lblEditorFont": "Düzenleyici yazı tipi"
+  "lblEditorFont": "Düzenleyici yazı tipi",
+  "lblUiFont": "Uygulama yazı tipi"
 }

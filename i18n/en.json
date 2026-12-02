@@ -176,5 +176,6 @@
   "confirmDeletePermPrefix": "Permanently delete \"",
   "confirmDeletePermSuffix": "\"?",
   "secFont": "FONT",
-  "lblEditorFont": "Editor font"
+  "lblEditorFont": "Editor font",
+  "lblUiFont": "App font"
 }

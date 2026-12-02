@@ -176,5 +176,6 @@
   "confirmDeletePermPrefix": "Видалити «",
   "confirmDeletePermSuffix": "» назавжди?",
   "secFont": "ШРИФТ",
-  "lblEditorFont": "Шрифт редактора"
+  "lblEditorFont": "Шрифт редактора",
+  "lblUiFont": "Шрифт програми"
 }

@@ -94,6 +94,9 @@ class EditorBackend : public QObject {
   Q_PROPERTY(QString monoFontFamily READ monoFontFamily WRITE
                  setMonoFontFamily NOTIFY settingsChanged)
   Q_PROPERTY(QStringList monoFontsModel READ monoFontsModel CONSTANT)
+  Q_PROPERTY(QString uiFontFamily READ uiFontFamily WRITE setUiFontFamily
+                 NOTIFY settingsChanged)
+  Q_PROPERTY(QStringList uiFontsModel READ uiFontsModel CONSTANT)
   Q_PROPERTY(UpdateManager *updater READ updater CONSTANT)
 
 public:
@@ -155,6 +158,8 @@ public:
   bool showWindowControls() const { return m_showWindowControls; }
   QString monoFontFamily() const { return m_monoFontFamily; }
   QStringList monoFontsModel() const { return m_monoFontsModel; }
+  QString uiFontFamily() const { return m_uiFontFamily; }
+  QStringList uiFontsModel() const { return m_uiFontsModel; }
   UpdateManager *updater() const { return m_updater; }
 
   void setActiveTabIndex(int index);
@@ -174,6 +179,7 @@ public:
   void setZoomPercent(int percent);
   void setUiLanguage(const QString &lang);
   void setMonoFontFamily(const QString &family);
+  void setUiFontFamily(const QString &family);
 
   Q_INVOKABLE void zoomIn();
   Q_INVOKABLE void zoomOut();
@@ -238,6 +244,7 @@ private:
   void applyUiLanguageStrings();
   void loadSettings();
   void saveSettings() const;
+  void applyUiFont() const;
 
   TabModel m_tabModel;
   int m_activeTabIndex = 0;
@@ -267,6 +274,9 @@ private:
   bool m_showWindowControls = false;
   QString m_monoFontFamily;
   QStringList m_monoFontsModel;
+  QString m_defaultUiFontFamily;
+  QString m_uiFontFamily;
+  QStringList m_uiFontsModel;
   QFileSystemWatcher *m_themeWatcher = nullptr;
   QTimer *m_themeReloadTimer = nullptr;
   QStringList m_watchedThemeFiles;

@@ -176,5 +176,6 @@
   "confirmDeletePermPrefix": "Usunąć „",
   "confirmDeletePermSuffix": "” na stałe?",
   "secFont": "CZCIONKA",
-  "lblEditorFont": "Czcionka edytora"
+  "lblEditorFont": "Czcionka edytora",
+  "lblUiFont": "Czcionka programu"
 }

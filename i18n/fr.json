@@ -176,5 +176,6 @@
   "confirmDeletePermPrefix": "Supprimer « ",
   "confirmDeletePermSuffix": " » définitivement ?",
   "secFont": "POLICE",
-  "lblEditorFont": "Police de l’éditeur"
+  "lblEditorFont": "Police de l’éditeur",
+  "lblUiFont": "Police de l’application"
 }

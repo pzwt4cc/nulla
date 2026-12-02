@@ -23,7 +23,7 @@ Item {
     property int activeSettingsTab: 0
     readonly property var updater: backend ? backend.updater : null
     readonly property int updStatus: updater ? updater.status : 0
-    readonly property bool dropdownOpen: langPopup.opened || fontPopup.opened
+    readonly property bool dropdownOpen: langPopup.opened || fontPopup.opened || uiFontPopup.opened
     readonly property int fontDelta: card.width >= 760 ? 2 : (card.width >= 650 ? 1 : 0)
     readonly property color bgCard: theme.bgCard || (darkMode ? "#17191e" : "#ffffff")
     readonly property color bgGroup: theme.bgGroup || (darkMode ? "#131418" : "#f7f8fa")
@@ -45,6 +45,7 @@ Item {
     function closeDropdown() {
         langPopup.close();
         fontPopup.close();
+        uiFontPopup.close();
     }
 
     function formattedLastCheck() {
@@ -82,6 +83,8 @@ Item {
                 langPopup.close();
             if (fontPopup.opened)
                 fontPopup.close();
+            if (uiFontPopup.opened)
+                uiFontPopup.close();
         }
     }
     onActiveSettingsTabChanged: {
@@ -90,6 +93,8 @@ Item {
             langPopup.close();
         if (activeSettingsTab !== 1 && fontPopup.opened)
             fontPopup.close();
+        if (activeSettingsTab !== 1 && uiFontPopup.opened)
+            uiFontPopup.close();
 
     }
     visible: open
@@ -1809,220 +1814,467 @@ Item {
 
                     Rectangle {
                         width: parent.width
-                        height: 48
+                        height: fontCol.implicitHeight
                         radius: root.rBox
                         color: root.bgGroup
                         border.width: 1
                         border.color: root.borderGroup
 
-                        Text {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 14
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.right: fontDropdownBtn.left
-                            anchors.rightMargin: 10
-                            elide: Text.ElideRight
-                            text: root.ui.lblEditorFont || "Editor font"
-                            color: root.fgLabel
-                            font.pixelSize: 13 + root.fontDelta
-                        }
+                        Column {
+                            id: fontCol
 
-                        Rectangle {
-                            id: fontDropdownBtn
+                            width: parent.width
+                            spacing: 0
 
-                            anchors.right: parent.right
-                            anchors.rightMargin: 10
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 216 + root.fontDelta * 12
-                            height: 30
-                            radius: root.rBox
-                            color: fontPopup.opened ? (theme.bgPressed || (darkMode ? "#262a35" : "#e2e6ef")) : (fontBtnMa.pressed ? (theme.bgPressed || (darkMode ? "#242832" : "#dde1eb")) : (fontBtnMa.containsMouse ? (theme.bgHover || (darkMode ? "#21252f" : "#e8ebf2")) : (theme.bgInput || (darkMode ? "#1a1c22" : "#eceef3"))))
-                            border.width: 1
-                            border.color: (fontPopup.opened || fontBtnMa.containsMouse) ? (theme.borderHover || (darkMode ? "#4d5466" : "#9aa2b4")) : root.borderGroup
+                            Item {
+                                width: parent.width
+                                height: 48
 
-                            Text {
-                                anchors.left: parent.left
-                                anchors.leftMargin: 11
-                                anchors.right: fontChevron.left
-                                anchors.rightMargin: 8
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.backend ? root.backend.monoFontFamily : ""
-                                color: root.fgTitle
-                                font.pixelSize: 12 + root.fontDelta
-                                font.weight: Font.Medium
-                                elide: Text.ElideRight
-                            }
-
-                            Canvas {
-                                id: fontChevron
-
-                                property color strokeColor: root.fgSub
-                                property bool up: fontPopup.opened
-
-                                anchors.right: parent.right
-                                anchors.rightMargin: 10
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 10
-                                height: 6
-                                onStrokeColorChanged: requestPaint()
-                                onUpChanged: requestPaint()
-                                onPaint: {
-                                    const ctx = getContext("2d");
-                                    ctx.reset();
-                                    ctx.strokeStyle = strokeColor;
-                                    ctx.lineWidth = 1.5;
-                                    ctx.lineCap = "round";
-                                    ctx.lineJoin = "round";
-                                    ctx.beginPath();
-                                    if (up) {
-                                        ctx.moveTo(1.5, 4.5);
-                                        ctx.lineTo(5, 1.5);
-                                        ctx.lineTo(8.5, 4.5);
-                                    } else {
-                                        ctx.moveTo(1.5, 1.5);
-                                        ctx.lineTo(5, 4.5);
-                                        ctx.lineTo(8.5, 1.5);
-                                    }
-                                    ctx.stroke();
-                                }
-                            }
-
-                            MouseArea {
-                                id: fontBtnMa
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (fontPopup.opened)
-                                        fontPopup.close();
-                                    else
-                                        fontPopup.open();
-                                }
-                            }
-
-                            Popup {
-                                id: fontPopup
-
-                                x: parent.width - width
-                                y: parent.height + 5
-                                width: 236 + root.fontDelta * 12
-                                padding: 5
-                                margins: 8
-                                modal: true
-                                focus: true
-                                closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-                                onClosed: {
-                                    if (root.open)
-                                        root.forceActiveFocus();
-                                }
-                                onOpened: {
-                                    if (root.backend && root.backend.monoFontsModel) {
-                                        const m = root.backend.monoFontsModel;
-                                        for (let i = 0; i < m.length; i++) {
-                                            if (m[i] === root.backend.monoFontFamily) {
-                                                fontDropList.positionViewAtIndex(i, ListView.Contain);
-                                                break;
-                                            }
-                                        }
-                                    }
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: fontDropdownBtn.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
+                                    text: root.ui.lblEditorFont || "Editor font"
+                                    color: root.fgLabel
+                                    font.pixelSize: 13 + root.fontDelta
                                 }
 
-                                Overlay.modal: Rectangle {
-                                    color: "transparent"
-                                }
+                                Rectangle {
+                                    id: fontDropdownBtn
 
-                                background: Rectangle {
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 216 + root.fontDelta * 12
+                                    height: 30
                                     radius: root.rBox
-                                    color: theme.bgSurfaceElev || (darkMode ? "#1c1f27" : "#ffffff")
+                                    color: fontPopup.opened ? (theme.bgPressed || (darkMode ? "#262a35" : "#e2e6ef")) : (fontBtnMa.pressed ? (theme.bgPressed || (darkMode ? "#242832" : "#dde1eb")) : (fontBtnMa.containsMouse ? (theme.bgHover || (darkMode ? "#21252f" : "#e8ebf2")) : (theme.bgInput || (darkMode ? "#1a1c22" : "#eceef3"))))
                                     border.width: 1
-                                    border.color: theme.borderControl || (darkMode ? "#313644" : "#c6ccd8")
-                                    clip: true
+                                    border.color: (fontPopup.opened || fontBtnMa.containsMouse) ? (theme.borderHover || (darkMode ? "#4d5466" : "#9aa2b4")) : root.borderGroup
 
-                                    Rectangle {
-                                        anchors.top: parent.top
-                                        anchors.topMargin: 1
+                                    Text {
                                         anchors.left: parent.left
+                                        anchors.leftMargin: 11
+                                        anchors.right: fontChevron.left
+                                        anchors.rightMargin: 8
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.backend ? root.backend.monoFontFamily : ""
+                                        color: root.fgTitle
+                                        font.pixelSize: 12 + root.fontDelta
+                                        font.weight: Font.Medium
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Canvas {
+                                        id: fontChevron
+
+                                        property color strokeColor: root.fgSub
+                                        property bool up: fontPopup.opened
+
                                         anchors.right: parent.right
-                                        anchors.leftMargin: 10
                                         anchors.rightMargin: 10
-                                        height: 1
-                                        color: theme.sheenBright || (darkMode ? "#14ffffff" : "#80ffffff")
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 10
+                                        height: 6
+                                        onStrokeColorChanged: requestPaint()
+                                        onUpChanged: requestPaint()
+                                        onPaint: {
+                                            const ctx = getContext("2d");
+                                            ctx.reset();
+                                            ctx.strokeStyle = strokeColor;
+                                            ctx.lineWidth = 1.5;
+                                            ctx.lineCap = "round";
+                                            ctx.lineJoin = "round";
+                                            ctx.beginPath();
+                                            if (up) {
+                                                ctx.moveTo(1.5, 4.5);
+                                                ctx.lineTo(5, 1.5);
+                                                ctx.lineTo(8.5, 4.5);
+                                            } else {
+                                                ctx.moveTo(1.5, 1.5);
+                                                ctx.lineTo(5, 4.5);
+                                                ctx.lineTo(8.5, 1.5);
+                                            }
+                                            ctx.stroke();
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: fontBtnMa
+
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (fontPopup.opened)
+                                                fontPopup.close();
+                                            else
+                                                fontPopup.open();
+                                        }
+                                    }
+
+                                    Popup {
+                                        id: fontPopup
+
+                                        x: parent.width - width
+                                        y: parent.height + 5
+                                        width: 236 + root.fontDelta * 12
+                                        padding: 5
+                                        margins: 8
+                                        modal: true
+                                        focus: true
+                                        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+                                        onClosed: {
+                                            if (root.open)
+                                                root.forceActiveFocus();
+                                        }
+                                        onOpened: {
+                                            if (root.backend && root.backend.monoFontsModel) {
+                                                const m = root.backend.monoFontsModel;
+                                                for (let i = 0; i < m.length; i++) {
+                                                    if (m[i] === root.backend.monoFontFamily) {
+                                                        fontDropList.positionViewAtIndex(i, ListView.Contain);
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Overlay.modal: Rectangle {
+                                            color: "transparent"
+                                        }
+
+                                        background: Rectangle {
+                                            radius: root.rBox
+                                            color: theme.bgSurfaceElev || (darkMode ? "#1c1f27" : "#ffffff")
+                                            border.width: 1
+                                            border.color: theme.borderControl || (darkMode ? "#313644" : "#c6ccd8")
+                                            clip: true
+
+                                            Rectangle {
+                                                anchors.top: parent.top
+                                                anchors.topMargin: 1
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.leftMargin: 10
+                                                anchors.rightMargin: 10
+                                                height: 1
+                                                color: theme.sheenBright || (darkMode ? "#14ffffff" : "#80ffffff")
+                                            }
+
+                                        }
+
+                                        contentItem: ListView {
+                                            id: fontDropList
+
+                                            implicitWidth: fontPopup.width - fontPopup.padding * 2
+                                            implicitHeight: Math.min(248, contentHeight, Math.max(88, root.height - 32))
+                                            clip: true
+                                            spacing: 2
+                                            boundsBehavior: Flickable.StopAtBounds
+                                            model: root.backend ? root.backend.monoFontsModel : []
+
+                                            ScrollBar.vertical: ScrollBar {
+                                                policy: ScrollBar.AsNeeded
+                                                width: 5
+
+                                                contentItem: Rectangle {
+                                                    implicitWidth: 3
+                                                    radius: 2
+                                                    color: theme.scrollHover || (darkMode ? "#454b5a" : "#b8beca")
+                                                }
+
+                                            }
+
+                                            delegate: Rectangle {
+                                                readonly property bool isCurrent: root.backend && root.backend.monoFontFamily === modelData
+
+                                                width: fontDropList.width - 4
+                                                height: 30
+                                                radius: root.rPopup
+                                                color: isCurrent ? (theme.chipBg || (darkMode ? "#293245" : "#e3ebfa")) : (fontDropItemMa.pressed ? (theme.bgPressed || (darkMode ? "#282b34" : "#d8dce5")) : (fontDropItemMa.containsMouse ? (theme.bgHover || (darkMode ? "#252934" : "#eceff5")) : "transparent"))
+                                                border.width: 1
+                                                border.color: isCurrent ? (theme.chipBorder || (darkMode ? "#44577a" : "#b7c9ec")) : (fontDropItemMa.containsMouse ? (theme.borderControl || (darkMode ? "#343947" : "#cfd5e1")) : "transparent")
+
+                                                Text {
+                                                    objectName: "fontPreviewText"
+                                                    anchors.left: parent.left
+                                                    anchors.leftMargin: 10
+                                                    anchors.right: fontActiveDot.left
+                                                    anchors.rightMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: modelData
+                                                    color: parent.isCurrent ? (theme.chipFg || (darkMode ? "#f3f6fc" : "#153672")) : root.fgTitle
+                                                    font.family: modelData
+                                                    font.pixelSize: 12 + root.fontDelta
+                                                    font.weight: parent.isCurrent ? Font.DemiBold : Font.Normal
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Rectangle {
+                                                    id: fontActiveDot
+
+                                                    visible: parent.isCurrent
+                                                    anchors.right: parent.right
+                                                    anchors.rightMargin: 10
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: 6
+                                                    height: 6
+                                                    radius: 3
+                                                    color: theme.accent || (darkMode ? "#7aa2f7" : "#2563eb")
+                                                }
+
+                                                MouseArea {
+                                                    id: fontDropItemMa
+
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (root.backend)
+                                                            root.backend.monoFontFamily = modelData;
+
+                                                        fontPopup.close();
+                                                    }
+                                                }
+
+                                            }
+
+                                        }
+
                                     }
 
                                 }
 
-                                contentItem: ListView {
-                                    id: fontDropList
+                            }
 
-                                    implicitWidth: fontPopup.width - fontPopup.padding * 2
-                                    implicitHeight: Math.min(248, contentHeight, Math.max(88, root.height - 32))
-                                    clip: true
-                                    spacing: 2
-                                    boundsBehavior: Flickable.StopAtBounds
-                                    model: root.backend ? root.backend.monoFontsModel : []
+                            Rectangle {
+                                width: parent.width - 24
+                                height: 1
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                color: root.borderDivider
+                            }
 
-                                    ScrollBar.vertical: ScrollBar {
-                                        policy: ScrollBar.AsNeeded
-                                        width: 5
+                            Item {
+                                width: parent.width
+                                height: 48
 
-                                        contentItem: Rectangle {
-                                            implicitWidth: 3
-                                            radius: 2
-                                            color: theme.scrollHover || (darkMode ? "#454b5a" : "#b8beca")
-                                        }
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: uiFontDropdownBtn.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
+                                    text: root.ui.lblUiFont || "App font"
+                                    color: root.fgLabel
+                                    font.pixelSize: 13 + root.fontDelta
+                                }
 
+                                Rectangle {
+                                    id: uiFontDropdownBtn
+
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 216 + root.fontDelta * 12
+                                    height: 30
+                                    radius: root.rBox
+                                    color: uiFontPopup.opened ? (theme.bgPressed || (darkMode ? "#262a35" : "#e2e6ef")) : (uiFontBtnMa.pressed ? (theme.bgPressed || (darkMode ? "#242832" : "#dde1eb")) : (uiFontBtnMa.containsMouse ? (theme.bgHover || (darkMode ? "#21252f" : "#e8ebf2")) : (theme.bgInput || (darkMode ? "#1a1c22" : "#eceef3"))))
+                                    border.width: 1
+                                    border.color: (uiFontPopup.opened || uiFontBtnMa.containsMouse) ? (theme.borderHover || (darkMode ? "#4d5466" : "#9aa2b4")) : root.borderGroup
+
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: 11
+                                        anchors.right: uiFontChevron.left
+                                        anchors.rightMargin: 8
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.backend ? root.backend.uiFontFamily : ""
+                                        color: root.fgTitle
+                                        font.pixelSize: 12 + root.fontDelta
+                                        font.weight: Font.Medium
+                                        elide: Text.ElideRight
                                     }
 
-                                    delegate: Rectangle {
-                                        readonly property bool isCurrent: root.backend && root.backend.monoFontFamily === modelData
+                                    Canvas {
+                                        id: uiFontChevron
 
-                                        width: fontDropList.width - 4
-                                        height: 30
-                                        radius: root.rPopup
-                                        color: isCurrent ? (theme.chipBg || (darkMode ? "#293245" : "#e3ebfa")) : (fontDropItemMa.pressed ? (theme.bgPressed || (darkMode ? "#282b34" : "#d8dce5")) : (fontDropItemMa.containsMouse ? (theme.bgHover || (darkMode ? "#252934" : "#eceff5")) : "transparent"))
-                                        border.width: 1
-                                        border.color: isCurrent ? (theme.chipBorder || (darkMode ? "#44577a" : "#b7c9ec")) : (fontDropItemMa.containsMouse ? (theme.borderControl || (darkMode ? "#343947" : "#cfd5e1")) : "transparent")
+                                        property color strokeColor: root.fgSub
+                                        property bool up: uiFontPopup.opened
 
-                                        Text {
-                                            anchors.left: parent.left
-                                            anchors.leftMargin: 10
-                                            anchors.right: fontActiveDot.left
-                                            anchors.rightMargin: 8
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: modelData
-                                            color: parent.isCurrent ? (theme.chipFg || (darkMode ? "#f3f6fc" : "#153672")) : root.fgTitle
-                                            font.family: modelData
-                                            font.pixelSize: 12 + root.fontDelta
-                                            font.weight: parent.isCurrent ? Font.DemiBold : Font.Normal
-                                            elide: Text.ElideRight
-                                        }
-
-                                        Rectangle {
-                                            id: fontActiveDot
-
-                                            visible: parent.isCurrent
-                                            anchors.right: parent.right
-                                            anchors.rightMargin: 10
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 6
-                                            height: 6
-                                            radius: 3
-                                            color: theme.accent || (darkMode ? "#7aa2f7" : "#2563eb")
-                                        }
-
-                                        MouseArea {
-                                            id: fontDropItemMa
-
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                if (root.backend)
-                                                    root.backend.monoFontFamily = modelData;
-
-                                                fontPopup.close();
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 10
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 10
+                                        height: 6
+                                        onStrokeColorChanged: requestPaint()
+                                        onUpChanged: requestPaint()
+                                        onPaint: {
+                                            const ctx = getContext("2d");
+                                            ctx.reset();
+                                            ctx.strokeStyle = strokeColor;
+                                            ctx.lineWidth = 1.5;
+                                            ctx.lineCap = "round";
+                                            ctx.lineJoin = "round";
+                                            ctx.beginPath();
+                                            if (up) {
+                                                ctx.moveTo(1.5, 4.5);
+                                                ctx.lineTo(5, 1.5);
+                                                ctx.lineTo(8.5, 4.5);
+                                            } else {
+                                                ctx.moveTo(1.5, 1.5);
+                                                ctx.lineTo(5, 4.5);
+                                                ctx.lineTo(8.5, 1.5);
                                             }
+                                            ctx.stroke();
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: uiFontBtnMa
+
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (uiFontPopup.opened)
+                                                uiFontPopup.close();
+                                            else
+                                                uiFontPopup.open();
+                                        }
+                                    }
+
+                                    Popup {
+                                        id: uiFontPopup
+
+                                        x: parent.width - width
+                                        y: parent.height + 5
+                                        width: 236 + root.fontDelta * 12
+                                        padding: 5
+                                        margins: 8
+                                        modal: true
+                                        focus: true
+                                        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+                                        onClosed: {
+                                            if (root.open)
+                                                root.forceActiveFocus();
+                                        }
+                                        onOpened: {
+                                            if (root.backend && root.backend.uiFontsModel) {
+                                                const m = root.backend.uiFontsModel;
+                                                for (let i = 0; i < m.length; i++) {
+                                                    if (m[i] === root.backend.uiFontFamily) {
+                                                        uiFontDropList.positionViewAtIndex(i, ListView.Contain);
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Overlay.modal: Rectangle {
+                                            color: "transparent"
+                                        }
+
+                                        background: Rectangle {
+                                            radius: root.rBox
+                                            color: theme.bgSurfaceElev || (darkMode ? "#1c1f27" : "#ffffff")
+                                            border.width: 1
+                                            border.color: theme.borderControl || (darkMode ? "#313644" : "#c6ccd8")
+                                            clip: true
+
+                                            Rectangle {
+                                                anchors.top: parent.top
+                                                anchors.topMargin: 1
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.leftMargin: 10
+                                                anchors.rightMargin: 10
+                                                height: 1
+                                                color: theme.sheenBright || (darkMode ? "#14ffffff" : "#80ffffff")
+                                            }
+
+                                        }
+
+                                        contentItem: ListView {
+                                            id: uiFontDropList
+
+                                            implicitWidth: uiFontPopup.width - uiFontPopup.padding * 2
+                                            implicitHeight: Math.min(248, contentHeight, Math.max(88, root.height - 32))
+                                            clip: true
+                                            spacing: 2
+                                            boundsBehavior: Flickable.StopAtBounds
+                                            model: root.backend ? root.backend.uiFontsModel : []
+
+                                            ScrollBar.vertical: ScrollBar {
+                                                policy: ScrollBar.AsNeeded
+                                                width: 5
+
+                                                contentItem: Rectangle {
+                                                    implicitWidth: 3
+                                                    radius: 2
+                                                    color: theme.scrollHover || (darkMode ? "#454b5a" : "#b8beca")
+                                                }
+
+                                            }
+
+                                            delegate: Rectangle {
+                                                readonly property bool isCurrent: root.backend && root.backend.uiFontFamily === modelData
+
+                                                width: uiFontDropList.width - 4
+                                                height: 30
+                                                radius: root.rPopup
+                                                color: isCurrent ? (theme.chipBg || (darkMode ? "#293245" : "#e3ebfa")) : (uiFontDropItemMa.pressed ? (theme.bgPressed || (darkMode ? "#282b34" : "#d8dce5")) : (uiFontDropItemMa.containsMouse ? (theme.bgHover || (darkMode ? "#252934" : "#eceff5")) : "transparent"))
+                                                border.width: 1
+                                                border.color: isCurrent ? (theme.chipBorder || (darkMode ? "#44577a" : "#b7c9ec")) : (uiFontDropItemMa.containsMouse ? (theme.borderControl || (darkMode ? "#343947" : "#cfd5e1")) : "transparent")
+
+                                                Text {
+                                                    objectName: "fontPreviewText"
+                                                    anchors.left: parent.left
+                                                    anchors.leftMargin: 10
+                                                    anchors.right: uiFontActiveDot.left
+                                                    anchors.rightMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: modelData
+                                                    color: parent.isCurrent ? (theme.chipFg || (darkMode ? "#f3f6fc" : "#153672")) : root.fgTitle
+                                                    font.family: modelData
+                                                    font.pixelSize: 12 + root.fontDelta
+                                                    font.weight: parent.isCurrent ? Font.DemiBold : Font.Normal
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Rectangle {
+                                                    id: uiFontActiveDot
+
+                                                    visible: parent.isCurrent
+                                                    anchors.right: parent.right
+                                                    anchors.rightMargin: 10
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: 6
+                                                    height: 6
+                                                    radius: 3
+                                                    color: theme.accent || (darkMode ? "#7aa2f7" : "#2563eb")
+                                                }
+
+                                                MouseArea {
+                                                    id: uiFontDropItemMa
+
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (root.backend)
+                                                            root.backend.uiFontFamily = modelData;
+
+                                                        uiFontPopup.close();
+                                                    }
+                                                }
+
+                                            }
+
                                         }
 
                                     }

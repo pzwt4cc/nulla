@@ -176,5 +176,6 @@
   "confirmDeletePermPrefix": "永久删除“",
   "confirmDeletePermSuffix": "”？",
   "secFont": "字体",
-  "lblEditorFont": "编辑器字体"
+  "lblEditorFont": "编辑器字体",
+  "lblUiFont": "应用字体"
 }

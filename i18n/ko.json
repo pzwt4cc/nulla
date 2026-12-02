@@ -176,5 +176,6 @@
   "confirmDeletePermPrefix": "\"",
   "confirmDeletePermSuffix": "\"을(를) 영구 삭제할까요?",
   "secFont": "글꼴",
-  "lblEditorFont": "편집기 글꼴"
+  "lblEditorFont": "편집기 글꼴",
+  "lblUiFont": "앱 글꼴"
 }

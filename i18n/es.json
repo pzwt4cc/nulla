@@ -176,5 +176,6 @@
   "confirmDeletePermPrefix": "¿Eliminar «",
   "confirmDeletePermSuffix": "» permanentemente?",
   "secFont": "FUENTE",
-  "lblEditorFont": "Fuente del editor"
+  "lblEditorFont": "Fuente del editor",
+  "lblUiFont": "Fuente de la aplicación"
 }
