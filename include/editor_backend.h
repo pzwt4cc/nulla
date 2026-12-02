@@ -97,6 +97,8 @@ class EditorBackend : public QObject {
   Q_PROPERTY(QString uiFontFamily READ uiFontFamily WRITE setUiFontFamily
                  NOTIFY settingsChanged)
   Q_PROPERTY(QStringList uiFontsModel READ uiFontsModel CONSTANT)
+  Q_PROPERTY(bool singleFont READ singleFont WRITE setSingleFont NOTIFY
+                 settingsChanged)
   Q_PROPERTY(UpdateManager *updater READ updater CONSTANT)
 
 public:
@@ -160,6 +162,7 @@ public:
   QStringList monoFontsModel() const { return m_monoFontsModel; }
   QString uiFontFamily() const { return m_uiFontFamily; }
   QStringList uiFontsModel() const { return m_uiFontsModel; }
+  bool singleFont() const { return m_singleFont; }
   UpdateManager *updater() const { return m_updater; }
 
   void setActiveTabIndex(int index);
@@ -180,6 +183,7 @@ public:
   void setUiLanguage(const QString &lang);
   void setMonoFontFamily(const QString &family);
   void setUiFontFamily(const QString &family);
+  void setSingleFont(bool single);
 
   Q_INVOKABLE void zoomIn();
   Q_INVOKABLE void zoomOut();
@@ -277,6 +281,7 @@ private:
   QString m_defaultUiFontFamily;
   QString m_uiFontFamily;
   QStringList m_uiFontsModel;
+  bool m_singleFont = true;
   QFileSystemWatcher *m_themeWatcher = nullptr;
   QTimer *m_themeReloadTimer = nullptr;
   QStringList m_watchedThemeFiles;

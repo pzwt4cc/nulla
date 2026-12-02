@@ -177,5 +177,7 @@
   "confirmDeletePermSuffix": "”？",
   "secFont": "字体",
   "lblEditorFont": "编辑器字体",
-  "lblUiFont": "应用字体"
+  "lblUiFont": "应用字体",
+  "lblSingleFont": "全部使用同一字体",
+  "lblUnifiedFont": "字体"
 }

@@ -177,5 +177,7 @@
   "confirmDeletePermSuffix": "\"을(를) 영구 삭제할까요?",
   "secFont": "글꼴",
   "lblEditorFont": "편집기 글꼴",
-  "lblUiFont": "앱 글꼴"
+  "lblUiFont": "앱 글꼴",
+  "lblSingleFont": "전체에 같은 글꼴 사용",
+  "lblUnifiedFont": "글꼴"
 }

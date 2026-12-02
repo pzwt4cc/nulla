@@ -177,5 +177,7 @@
   "confirmDeletePermSuffix": "“ endgültig löschen?",
   "secFont": "SCHRIFTART",
   "lblEditorFont": "Editor-Schriftart",
-  "lblUiFont": "Programm-Schriftart"
+  "lblUiFont": "Programm-Schriftart",
+  "lblSingleFont": "Einheitliche Schriftart",
+  "lblUnifiedFont": "Schriftart"
 }

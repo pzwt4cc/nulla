@@ -1834,10 +1834,53 @@ Item {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 14
                                     anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: singleFontSwitch.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
+                                    text: root.ui.lblSingleFont || "Same font for everything"
+                                    color: root.fgLabel
+                                    font.pixelSize: 13 + root.fontDelta
+                                }
+
+                                M3Switch {
+                                    id: singleFontSwitch
+
+                                    radii: root.radii
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    darkMode: root.darkMode
+                                    theme: root.theme
+                                    checked: root.backend ? root.backend.singleFont : true
+                                    onToggled: function(v) {
+                                        if (v && uiFontPopup.opened)
+                                            uiFontPopup.close();
+                                        if (root.backend)
+                                            root.backend.singleFont = v;
+                                    }
+                                }
+
+                            }
+
+                            Rectangle {
+                                width: parent.width - 24
+                                height: 1
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                color: root.borderDivider
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: 48
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 14
+                                    anchors.verticalCenter: parent.verticalCenter
                                     anchors.right: fontDropdownBtn.left
                                     anchors.rightMargin: 10
                                     elide: Text.ElideRight
-                                    text: root.ui.lblEditorFont || "Editor font"
+                                    text: (root.backend && !root.backend.singleFont) ? (root.ui.lblEditorFont || "Editor font") : (root.ui.lblUnifiedFont || "Font")
                                     color: root.fgLabel
                                     font.pixelSize: 13 + root.fontDelta
                                 }
@@ -2052,6 +2095,7 @@ Item {
                             }
 
                             Rectangle {
+                                visible: !!(root.backend && !root.backend.singleFont)
                                 width: parent.width - 24
                                 height: 1
                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -2059,6 +2103,7 @@ Item {
                             }
 
                             Item {
+                                visible: !!(root.backend && !root.backend.singleFont)
                                 width: parent.width
                                 height: 48
 

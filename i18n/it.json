@@ -177,5 +177,7 @@
   "confirmDeletePermSuffix": "» definitivamente?",
   "secFont": "CARATTERE",
   "lblEditorFont": "Carattere editor",
-  "lblUiFont": "Carattere applicazione"
+  "lblUiFont": "Carattere applicazione",
+  "lblSingleFont": "Stesso carattere per tutto",
+  "lblUnifiedFont": "Carattere"
 }

@@ -177,5 +177,7 @@
   "confirmDeletePermSuffix": "” na stałe?",
   "secFont": "CZCIONKA",
   "lblEditorFont": "Czcionka edytora",
-  "lblUiFont": "Czcionka programu"
+  "lblUiFont": "Czcionka programu",
+  "lblSingleFont": "Jedna czcionka dla wszystkiego",
+  "lblUnifiedFont": "Czcionka"
 }

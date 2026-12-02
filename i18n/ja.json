@@ -177,5 +177,7 @@
   "confirmDeletePermSuffix": "」を完全に削除しますか？",
   "secFont": "フォント",
   "lblEditorFont": "エディターフォント",
-  "lblUiFont": "アプリフォント"
+  "lblUiFont": "アプリフォント",
+  "lblSingleFont": "すべて同じフォント",
+  "lblUnifiedFont": "フォント"
 }

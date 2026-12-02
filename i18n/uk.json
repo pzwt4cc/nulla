@@ -177,5 +177,7 @@
   "confirmDeletePermSuffix": "» назавжди?",
   "secFont": "ШРИФТ",
   "lblEditorFont": "Шрифт редактора",
-  "lblUiFont": "Шрифт програми"
+  "lblUiFont": "Шрифт програми",
+  "lblSingleFont": "Один шрифт для всього",
+  "lblUnifiedFont": "Шрифт"
 }

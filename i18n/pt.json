@@ -177,5 +177,7 @@
   "confirmDeletePermSuffix": "\" permanentemente?",
   "secFont": "FONTE",
   "lblEditorFont": "Fonte do editor",
-  "lblUiFont": "Fonte do aplicativo"
+  "lblUiFont": "Fonte do aplicativo",
+  "lblSingleFont": "Mesma fonte para tudo",
+  "lblUnifiedFont": "Fonte"
 }

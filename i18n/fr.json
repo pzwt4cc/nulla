@@ -177,5 +177,7 @@
   "confirmDeletePermSuffix": " » définitivement ?",
   "secFont": "POLICE",
   "lblEditorFont": "Police de l’éditeur",
-  "lblUiFont": "Police de l’application"
+  "lblUiFont": "Police de l’application",
+  "lblSingleFont": "Même police pour tout",
+  "lblUnifiedFont": "Police"
 }

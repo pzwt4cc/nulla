@@ -604,9 +604,11 @@ EditorBackend::EditorBackend(QObject *parent)
 
   initTranslations();
   loadSettings();
-  if (!m_uiFontFamily.isEmpty() && m_uiFontFamily != m_defaultUiFontFamily) {
+  const QString effectiveUiFont =
+      m_singleFont ? m_monoFontFamily : m_uiFontFamily;
+  if (!effectiveUiFont.isEmpty() && effectiveUiFont != m_defaultUiFontFamily) {
     QFont appFont = QGuiApplication::font();
-    appFont.setFamily(m_uiFontFamily);
+    appFont.setFamily(effectiveUiFont);
     QGuiApplication::setFont(appFont);
     QTimer::singleShot(0, this, &EditorBackend::applyUiFont);
   }
@@ -928,6 +930,9 @@ void EditorBackend::setMonoFontFamily(const QString &family) {
     return;
   }
   m_monoFontFamily = target;
+  if (m_singleFont) {
+    applyUiFont();
+  }
   saveSettings();
   emit settingsChanged();
 }
@@ -949,6 +954,18 @@ void EditorBackend::setUiFontFamily(const QString &family) {
     return;
   }
   m_uiFontFamily = target;
+  if (!m_singleFont) {
+    applyUiFont();
+  }
+  saveSettings();
+  emit settingsChanged();
+}
+
+void EditorBackend::setSingleFont(bool single) {
+  if (m_singleFont == single) {
+    return;
+  }
+  m_singleFont = single;
   applyUiFont();
   saveSettings();
   emit settingsChanged();
@@ -1692,6 +1709,7 @@ void EditorBackend::loadSettings() {
       }
     }
   }
+  m_singleFont = s.value(QStringLiteral("single_font"), true).toBool();
   const QString uiFont =
       s.value(QStringLiteral("ui_font_family")).toString().trimmed();
   if (!uiFont.isEmpty()) {
@@ -1706,16 +1724,18 @@ void EditorBackend::loadSettings() {
 }
 
 void EditorBackend::applyUiFont() const {
-  if (m_uiFontFamily.isEmpty()) {
+  const QString targetFamily =
+      m_singleFont ? m_monoFontFamily : m_uiFontFamily;
+  if (targetFamily.isEmpty()) {
     return;
   }
   QFont appFont = QGuiApplication::font();
-  if (appFont.family() != m_uiFontFamily) {
-    appFont.setFamily(m_uiFontFamily);
+  if (appFont.family() != targetFamily) {
+    appFont.setFamily(targetFamily);
     QGuiApplication::setFont(appFont);
   }
 
-  auto applyToObject = [this](QObject *obj) {
+  auto applyToObject = [&targetFamily](QObject *obj) {
     if (!obj || obj->inherits("NullaEditorView") ||
         obj->objectName() == QLatin1String("fontPreviewText")) {
       return;
@@ -1730,8 +1750,8 @@ void EditorBackend::applyUiFont() const {
       return;
     }
     QFont f = prop.read(obj).value<QFont>();
-    if (f.family() != m_uiFontFamily) {
-      f.setFamily(m_uiFontFamily);
+    if (f.family() != targetFamily) {
+      f.setFamily(targetFamily);
       prop.write(obj, f);
     }
   };
@@ -1768,6 +1788,7 @@ void EditorBackend::saveSettings() const {
   s.setValue(QStringLiteral("syntax"), m_syntaxEnabled);
   s.setValue(QStringLiteral("zoom"), m_zoomPercent);
   s.setValue(QStringLiteral("ui_language"), m_uiLanguage);
+  s.setValue(QStringLiteral("single_font"), m_singleFont);
   s.setValue(QStringLiteral("font_family"), m_monoFontFamily);
   s.setValue(QStringLiteral("ui_font_family"),
              m_uiFontFamily == m_defaultUiFontFamily ? QString()

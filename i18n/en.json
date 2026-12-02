@@ -177,5 +177,7 @@
   "confirmDeletePermSuffix": "\"?",
   "secFont": "FONT",
   "lblEditorFont": "Editor font",
-  "lblUiFont": "App font"
+  "lblUiFont": "App font",
+  "lblSingleFont": "Same font for everything",
+  "lblUnifiedFont": "Font"
 }
