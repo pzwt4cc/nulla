@@ -18,7 +18,7 @@
 #include <QtGlobal>
 
 #ifndef NULLA_APP_VERSION
-#define NULLA_APP_VERSION "0.4.5"
+#define NULLA_APP_VERSION "0.4.6"
 #endif
 
 #if defined(Q_OS_LINUX)
