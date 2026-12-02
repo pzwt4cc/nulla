@@ -174,5 +174,7 @@
   "confirmDeleteTrashPrefix": "Przenieść „",
   "confirmDeleteTrashSuffix": "” do kosza?",
   "confirmDeletePermPrefix": "Usunąć „",
-  "confirmDeletePermSuffix": "” na stałe?"
+  "confirmDeletePermSuffix": "” na stałe?",
+  "secFont": "CZCIONKA",
+  "lblEditorFont": "Czcionka edytora"
 }

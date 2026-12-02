@@ -174,5 +174,7 @@
   "confirmDeleteTrashPrefix": "Move \"",
   "confirmDeleteTrashSuffix": "\" to Trash?",
   "confirmDeletePermPrefix": "Permanently delete \"",
-  "confirmDeletePermSuffix": "\"?"
+  "confirmDeletePermSuffix": "\"?",
+  "secFont": "FONT",
+  "lblEditorFont": "Editor font"
 }

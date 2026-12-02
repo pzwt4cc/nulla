@@ -174,5 +174,7 @@
   "confirmDeleteTrashPrefix": "将“",
   "confirmDeleteTrashSuffix": "”移至回收站？",
   "confirmDeletePermPrefix": "永久删除“",
-  "confirmDeletePermSuffix": "”？"
+  "confirmDeletePermSuffix": "”？",
+  "secFont": "字体",
+  "lblEditorFont": "编辑器字体"
 }

@@ -174,5 +174,7 @@
   "confirmDeleteTrashPrefix": "Spostare «",
   "confirmDeleteTrashSuffix": "» nel cestino?",
   "confirmDeletePermPrefix": "Eliminare «",
-  "confirmDeletePermSuffix": "» definitivamente?"
+  "confirmDeletePermSuffix": "» definitivamente?",
+  "secFont": "CARATTERE",
+  "lblEditorFont": "Carattere editor"
 }

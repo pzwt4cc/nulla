@@ -174,5 +174,7 @@
   "confirmDeleteTrashPrefix": "¿Mover «",
   "confirmDeleteTrashSuffix": "» a la papelera?",
   "confirmDeletePermPrefix": "¿Eliminar «",
-  "confirmDeletePermSuffix": "» permanentemente?"
+  "confirmDeletePermSuffix": "» permanentemente?",
+  "secFont": "FUENTE",
+  "lblEditorFont": "Fuente del editor"
 }

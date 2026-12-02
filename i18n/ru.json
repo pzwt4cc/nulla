@@ -174,5 +174,7 @@
   "confirmDeleteTrashPrefix": "Переместить «",
   "confirmDeleteTrashSuffix": "» в корзину?",
   "confirmDeletePermPrefix": "Удалить «",
-  "confirmDeletePermSuffix": "» навсегда?"
+  "confirmDeletePermSuffix": "» навсегда?",
+  "secFont": "ШРИФТ",
+  "lblEditorFont": "Шрифт редактора"
 }

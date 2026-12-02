@@ -42,6 +42,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <utility>
 
 namespace {
 
@@ -167,6 +168,35 @@ QString pickMonoFontFamily() {
     }
   }
   return QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
+}
+
+QStringList collectMonoFontFamilies(const QString &activeFallback) {
+  QStringList result;
+  const QStringList latin = QFontDatabase::families(QFontDatabase::Latin);
+  for (const QString &fam : latin) {
+    if (QFontDatabase::isFixedPitch(fam) &&
+        !QFontDatabase::isPrivateFamily(fam)) {
+      result.append(fam);
+    }
+  }
+  if (result.isEmpty()) {
+    const QStringList all = QFontDatabase::families();
+    for (const QString &fam : all) {
+      if (QFontDatabase::isFixedPitch(fam) &&
+          !QFontDatabase::isPrivateFamily(fam)) {
+        result.append(fam);
+      }
+    }
+  }
+  if (!activeFallback.isEmpty() &&
+      !result.contains(activeFallback, Qt::CaseInsensitive)) {
+    result.append(activeFallback);
+  }
+  std::sort(result.begin(), result.end(),
+            [](const QString &a, const QString &b) {
+              return a.compare(b, Qt::CaseInsensitive) < 0;
+            });
+  return result;
 }
 
 bool isValidEntryName(const QString &name) {
@@ -528,6 +558,7 @@ EditorBackend::EditorBackend(QObject *parent)
     : QObject(parent), m_tabModel(this),
       m_showWindowControls(nulla::theme::detectWindowControls()),
       m_monoFontFamily(pickMonoFontFamily()),
+      m_monoFontsModel(collectMonoFontFamilies(m_monoFontFamily)),
       m_themeWatcher(new QFileSystemWatcher(this)),
       m_themeReloadTimer(new QTimer(this)), m_updater(new UpdateManager(this)) {
   m_themeReloadTimer->setSingleShot(true);
@@ -840,6 +871,27 @@ void EditorBackend::setUiLanguage(const QString &lang) {
   applyUiLanguageStrings();
   saveSettings();
   emit uiLanguageChanged();
+}
+
+void EditorBackend::setMonoFontFamily(const QString &family) {
+  QString target;
+  const QString trimmed = family.trimmed();
+  if (trimmed.isEmpty()) {
+    target = pickMonoFontFamily();
+  } else {
+    for (const QString &candidate : std::as_const(m_monoFontsModel)) {
+      if (candidate.compare(trimmed, Qt::CaseInsensitive) == 0) {
+        target = candidate;
+        break;
+      }
+    }
+  }
+  if (target.isEmpty() || m_monoFontFamily == target) {
+    return;
+  }
+  m_monoFontFamily = target;
+  saveSettings();
+  emit settingsChanged();
 }
 
 void EditorBackend::zoomIn() { setZoomPercent(m_zoomPercent + 10); }
@@ -1570,6 +1622,16 @@ void EditorBackend::loadSettings() {
   const QString lang =
       s.value(QStringLiteral("ui_language"), QStringLiteral("en")).toString();
   m_uiLanguage = m_translations.contains(lang) ? lang : QStringLiteral("en");
+  const QString font =
+      s.value(QStringLiteral("font_family")).toString().trimmed();
+  if (!font.isEmpty()) {
+    for (const QString &candidate : std::as_const(m_monoFontsModel)) {
+      if (candidate.compare(font, Qt::CaseInsensitive) == 0) {
+        m_monoFontFamily = candidate;
+        break;
+      }
+    }
+  }
   s.endGroup();
 }
 
@@ -1595,6 +1657,7 @@ void EditorBackend::saveSettings() const {
   s.setValue(QStringLiteral("syntax"), m_syntaxEnabled);
   s.setValue(QStringLiteral("zoom"), m_zoomPercent);
   s.setValue(QStringLiteral("ui_language"), m_uiLanguage);
+  s.setValue(QStringLiteral("font_family"), m_monoFontFamily);
   s.endGroup();
   s.sync();
 }

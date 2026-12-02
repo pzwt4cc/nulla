@@ -174,5 +174,7 @@
   "confirmDeleteTrashPrefix": "\"",
   "confirmDeleteTrashSuffix": "\" çöp kutusuna taşınsın mı?",
   "confirmDeletePermPrefix": "\"",
-  "confirmDeletePermSuffix": "\" kalıcı olarak silinsin mi?"
+  "confirmDeletePermSuffix": "\" kalıcı olarak silinsin mi?",
+  "secFont": "YAZI TİPİ",
+  "lblEditorFont": "Düzenleyici yazı tipi"
 }

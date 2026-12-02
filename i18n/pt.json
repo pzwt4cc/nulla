@@ -174,5 +174,7 @@
   "confirmDeleteTrashPrefix": "Mover \"",
   "confirmDeleteTrashSuffix": "\" para a lixeira?",
   "confirmDeletePermPrefix": "Excluir \"",
-  "confirmDeletePermSuffix": "\" permanentemente?"
+  "confirmDeletePermSuffix": "\" permanentemente?",
+  "secFont": "FONTE",
+  "lblEditorFont": "Fonte do editor"
 }

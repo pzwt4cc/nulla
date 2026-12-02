@@ -174,5 +174,7 @@
   "confirmDeleteTrashPrefix": "Déplacer « ",
   "confirmDeleteTrashSuffix": " » vers la corbeille ?",
   "confirmDeletePermPrefix": "Supprimer « ",
-  "confirmDeletePermSuffix": " » définitivement ?"
+  "confirmDeletePermSuffix": " » définitivement ?",
+  "secFont": "POLICE",
+  "lblEditorFont": "Police de l’éditeur"
 }

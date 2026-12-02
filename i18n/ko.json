@@ -174,5 +174,7 @@
   "confirmDeleteTrashPrefix": "\"",
   "confirmDeleteTrashSuffix": "\"을(를) 휴지통으로 이동할까요?",
   "confirmDeletePermPrefix": "\"",
-  "confirmDeletePermSuffix": "\"을(를) 영구 삭제할까요?"
+  "confirmDeletePermSuffix": "\"을(를) 영구 삭제할까요?",
+  "secFont": "글꼴",
+  "lblEditorFont": "편집기 글꼴"
 }

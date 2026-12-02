@@ -91,7 +91,9 @@ class EditorBackend : public QObject {
   Q_PROPERTY(QVariantList uiLanguagesModel READ uiLanguagesModel CONSTANT)
   Q_PROPERTY(QVariantMap ui READ ui NOTIFY uiLanguageChanged)
   Q_PROPERTY(bool showWindowControls READ showWindowControls CONSTANT)
-  Q_PROPERTY(QString monoFontFamily READ monoFontFamily CONSTANT)
+  Q_PROPERTY(QString monoFontFamily READ monoFontFamily WRITE
+                 setMonoFontFamily NOTIFY settingsChanged)
+  Q_PROPERTY(QStringList monoFontsModel READ monoFontsModel CONSTANT)
   Q_PROPERTY(UpdateManager *updater READ updater CONSTANT)
 
 public:
@@ -152,6 +154,7 @@ public:
   QVariantMap ui() const { return m_uiStrings; }
   bool showWindowControls() const { return m_showWindowControls; }
   QString monoFontFamily() const { return m_monoFontFamily; }
+  QStringList monoFontsModel() const { return m_monoFontsModel; }
   UpdateManager *updater() const { return m_updater; }
 
   void setActiveTabIndex(int index);
@@ -170,6 +173,7 @@ public:
   void setLanguageId(const QString &id);
   void setZoomPercent(int percent);
   void setUiLanguage(const QString &lang);
+  void setMonoFontFamily(const QString &family);
 
   Q_INVOKABLE void zoomIn();
   Q_INVOKABLE void zoomOut();
@@ -262,6 +266,7 @@ private:
   QVariantMap m_uiStrings;
   bool m_showWindowControls = false;
   QString m_monoFontFamily;
+  QStringList m_monoFontsModel;
   QFileSystemWatcher *m_themeWatcher = nullptr;
   QTimer *m_themeReloadTimer = nullptr;
   QStringList m_watchedThemeFiles;

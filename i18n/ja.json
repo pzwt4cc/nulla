@@ -174,5 +174,7 @@
   "confirmDeleteTrashPrefix": "「",
   "confirmDeleteTrashSuffix": "」をゴミ箱に移動しますか？",
   "confirmDeletePermPrefix": "「",
-  "confirmDeletePermSuffix": "」を完全に削除しますか？"
+  "confirmDeletePermSuffix": "」を完全に削除しますか？",
+  "secFont": "フォント",
+  "lblEditorFont": "エディターフォント"
 }
