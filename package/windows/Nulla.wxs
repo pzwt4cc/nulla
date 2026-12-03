@@ -5,12 +5,32 @@
            Version="$(var.Version)"
            UpgradeCode="7E9B4C2A-3D61-4F8B-9A1E-2C5D8F4E1B07"
            Scope="perMachine">
-    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MajorUpgrade Schedule="afterInstallExecute"
+                  DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="NullaIcon.ico" SourceFile="$(var.IconPath)" />
     <Property Id="ARPPRODUCTICON" Value="NullaIcon.ico" />
     <Property Id="ARPHELPLINK" Value="https://github.com/pzwt4cc/nulla" />
+
+    <Property Id="CLI_INSTALLFOLDER" Secure="yes" />
+    <Property Id="SAVED_INSTALLFOLDER" Secure="yes">
+      <RegistrySearch Id="FindInstallFolder"
+                      Root="HKLM"
+                      Key="Software\Nulla\Installer"
+                      Name="InstallDir"
+                      Type="directory" />
+    </Property>
+
+    <SetProperty Id="CLI_INSTALLFOLDER"
+                 Value="[INSTALLFOLDER]"
+                 Before="CostInitialize"
+                 Sequence="both"
+                 Condition="INSTALLFOLDER" />
+
+    <SetDirectory Id="INSTALLFOLDER"
+                  Value="[SAVED_INSTALLFOLDER]"
+                  Condition="SAVED_INSTALLFOLDER AND NOT CLI_INSTALLFOLDER" />
 
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
     <WixVariable Id="WixUIDialogBmp" Value="$(var.DialogBmp)" />
@@ -31,6 +51,11 @@
 
     <Component Id="NullaExeComp" Directory="INSTALLFOLDER" Guid="6F0C3E19-2A4B-4D7E-8C91-0123456789AB">
       <File Id="NullaExeFile" Source="$(var.StageDir)\nulla.exe" KeyPath="yes" />
+      <RegistryValue Root="HKLM"
+                     Key="Software\Nulla\Installer"
+                     Name="InstallDir"
+                     Type="string"
+                     Value="[INSTALLFOLDER]" />
     </Component>
 
     <Component Id="UninstallShortcutComp" Directory="INSTALLFOLDER" Guid="7C9D4E21-3B5A-4F8C-9E02-223344556688">
@@ -54,8 +79,9 @@
                 Name="Nulla"
                 Description="Minimalist script and config editor"
                 Target="[INSTALLFOLDER]nulla.exe"
-                WorkingDirectory="INSTALLFOLDER"
-                Icon="NullaIcon.ico" />
+                WorkingDirectory="INSTALLFOLDER">
+        <ShortcutProperty Key="System.AppUserModel.ID" Value="Nulla.Editor" />
+      </Shortcut>
       <RemoveFolder Id="RemoveAppProgramsFolder" On="uninstall" />
       <RegistryValue Root="HKLM"
                      Key="Software\Nulla\Installer"
@@ -70,8 +96,9 @@
                 Name="Nulla"
                 Description="Minimalist script and config editor"
                 Target="[INSTALLFOLDER]nulla.exe"
-                WorkingDirectory="INSTALLFOLDER"
-                Icon="NullaIcon.ico" />
+                WorkingDirectory="INSTALLFOLDER">
+        <ShortcutProperty Key="System.AppUserModel.ID" Value="Nulla.Editor" />
+      </Shortcut>
       <RegistryValue Root="HKLM"
                      Key="Software\Nulla\Installer"
                      Name="DesktopShortcut"

@@ -4,7 +4,13 @@
 #include "update_manager.h"
 
 #if defined(Q_OS_WIN)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+
 #include <QGuiApplication>
+#include <shobjidl.h>
 #else
 #include <QApplication>
 #endif
@@ -56,6 +62,7 @@ int main(int argc, char *argv[]) {
   configureWaylandRenderer();
 #endif
 #if defined(Q_OS_WIN)
+  SetCurrentProcessExplicitAppUserModelID(L"Nulla.Editor");
   QGuiApplication app(argc, argv);
 #else
   QApplication app(argc, argv);

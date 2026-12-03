@@ -510,8 +510,8 @@ void UpdateManager::startDownload() {
     openReleasePage();
     return;
   }
-  if (m_status == Downloading || m_status == Installing ||
-      m_downloadReply || m_shaReply) {
+  if (m_status == Downloading || m_status == Installing || m_downloadReply ||
+      m_shaReply) {
     return;
   }
   if (m_checkReply) {
@@ -646,10 +646,10 @@ void UpdateManager::onDownloadFinished() {
       httpCode >= 300 || !QFileInfo::exists(m_partFilePath) ||
       QFileInfo(m_partFilePath).size() <= 0) {
     QFile::remove(m_partFilePath);
-    failDownload(!writeOk
-                     ? QStringLiteral("Failed to write update file")
-                     : (errStr.isEmpty() ? QStringLiteral("Download failed")
-                                         : errStr));
+    failDownload(
+        !writeOk
+            ? QStringLiteral("Failed to write update file")
+            : (errStr.isEmpty() ? QStringLiteral("Download failed") : errStr));
     return;
   }
 
@@ -785,15 +785,21 @@ bool UpdateManager::installAndRestart() {
     return false;
   }
   const QByteArray ps =
-      "param([int]$ParentPid, [string]$MsiPath, [string]$ExePath)\n"
+      "param([int]$ParentPid, [string]$MsiPath, [string]$ExePath, "
+      "[string]$InstallDir)\n"
       "try { Wait-Process -Id $ParentPid -Timeout 15 -ErrorAction "
       "SilentlyContinue } catch {}\n"
       "Start-Sleep -Milliseconds 300\n"
       "$arg = '/i \"' + $MsiPath + '\" /passive'\n"
+      "if ($InstallDir -and $InstallDir.Length -gt 3) {\n"
+      "  $dir = $InstallDir.TrimEnd('\\')\n"
+      "  $arg += ' INSTALLFOLDER=\"' + $dir + '\"'\n"
+      "}\n"
       "$p = Start-Process -FilePath 'msiexec.exe' -ArgumentList $arg -Wait "
       "-PassThru\n"
       "if ($p.ExitCode -eq 0 -or $p.ExitCode -eq 3010) {\n"
-      "  Remove-Item -LiteralPath $MsiPath -Force -ErrorAction SilentlyContinue\n"
+      "  Remove-Item -LiteralPath $MsiPath -Force -ErrorAction "
+      "SilentlyContinue\n"
       "  if (Test-Path -LiteralPath $ExePath) { Start-Process -FilePath "
       "$ExePath }\n"
       "  elseif (Test-Path -LiteralPath "
@@ -810,17 +816,20 @@ bool UpdateManager::installAndRestart() {
   }
   script.close();
 
-  const QStringList args = {
-      QStringLiteral("-NoProfile"),
-      QStringLiteral("-ExecutionPolicy"),
-      QStringLiteral("Bypass"),
-      QStringLiteral("-WindowStyle"),
-      QStringLiteral("Hidden"),
-      QStringLiteral("-File"),
-      QDir::toNativeSeparators(scriptPath),
-      QString::number(QCoreApplication::applicationPid()),
-      QDir::toNativeSeparators(m_downloadedFilePath),
-      QDir::toNativeSeparators(QCoreApplication::applicationFilePath())};
+  const QString exePath = QCoreApplication::applicationFilePath();
+  const QString installDir =
+      QDir::toNativeSeparators(QFileInfo(exePath).absolutePath());
+  const QStringList args = {QStringLiteral("-NoProfile"),
+                            QStringLiteral("-ExecutionPolicy"),
+                            QStringLiteral("Bypass"),
+                            QStringLiteral("-WindowStyle"),
+                            QStringLiteral("Hidden"),
+                            QStringLiteral("-File"),
+                            QDir::toNativeSeparators(scriptPath),
+                            QString::number(QCoreApplication::applicationPid()),
+                            QDir::toNativeSeparators(m_downloadedFilePath),
+                            QDir::toNativeSeparators(exePath),
+                            installDir};
   if (!QProcess::startDetached(QStringLiteral("powershell.exe"), args)) {
     m_bannerOnError = true;
     failDownload(QStringLiteral("Failed to launch installer"));
