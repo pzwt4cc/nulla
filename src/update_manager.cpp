@@ -32,7 +32,6 @@
 
 namespace {
 
-constexpr qint64 kAutoCheckIntervalSecs = 86400;
 constexpr int kCheckTimeoutMs = 15000;
 constexpr int kDownloadTimeoutMs = 120000;
 
@@ -145,6 +144,14 @@ bool UpdateManager::isSystemManagedPath(const QString &exePath,
          clean.startsWith(QLatin1String("/bin/")) ||
          clean.startsWith(QLatin1String("/sbin/")) ||
          clean.startsWith(QLatin1String("/opt/"));
+}
+
+bool UpdateManager::shouldAutoCheckToday(qint64 lastCheckEpoch,
+                                         const QDate &today) {
+  if (lastCheckEpoch <= 0) {
+    return true;
+  }
+  return QDateTime::fromSecsSinceEpoch(lastCheckEpoch).date() != today;
 }
 
 bool UpdateManager::isNewerVersion(const QString &candidate,
@@ -288,9 +295,7 @@ void UpdateManager::onStartupCheckTimer() {
   if (!m_autoCheck) {
     return;
   }
-  const qint64 now = QDateTime::currentSecsSinceEpoch();
-  if (m_lastCheckEpoch > 0 &&
-      (now - m_lastCheckEpoch) < kAutoCheckIntervalSecs) {
+  if (!shouldAutoCheckToday(m_lastCheckEpoch, QDate::currentDate())) {
     return;
   }
   checkForUpdates(false);

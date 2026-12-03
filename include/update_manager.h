@@ -1,6 +1,7 @@
 #ifndef NULLA_UPDATE_MANAGER_H
 #define NULLA_UPDATE_MANAGER_H
 
+#include <QDate>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -77,6 +78,7 @@ public:
   static bool isNewerVersion(const QString &candidate, const QString &current);
   static QString parseExpectedSha256(const QByteArray &shaFileData);
   static bool isSystemManagedPath(const QString &exePath, bool dirWritable);
+  static bool shouldAutoCheckToday(qint64 lastCheckEpoch, const QDate &today);
 
 signals:
   void stateChanged();
