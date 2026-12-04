@@ -149,7 +149,25 @@ const FileFormatEntry *entryForLanguageId(const QString &langId) {
   return &kFileFormats[0];
 }
 
+void ensureBundledFontsLoaded() {
+  static bool loaded = false;
+  if (loaded) {
+    return;
+  }
+  loaded = true;
+  const char *const paths[] = {
+      ":/assets/fonts/JetBrainsMono-Regular.ttf",
+      ":/assets/fonts/JetBrainsMono-Medium.ttf",
+      ":/assets/fonts/JetBrainsMono-Bold.ttf",
+      ":/assets/fonts/JetBrainsMono-Italic.ttf",
+  };
+  for (const char *path : paths) {
+    QFontDatabase::addApplicationFont(QLatin1String(path));
+  }
+}
+
 QString pickMonoFontFamily() {
+  ensureBundledFontsLoaded();
   const QStringList available = QFontDatabase::families();
   const char *const preferred[] = {"JetBrains Mono",
                                    "IBM Plex Mono",
