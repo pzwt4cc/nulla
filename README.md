@@ -2,10 +2,10 @@
   <img src="assets/nulla.svg" alt="Nulla" width="128" />
   <h1 align="center">Nulla</h1>
   <p>
-    <strong>Minimalist text and code editor for scripts and configs</strong>
+    <strong>Nulla Text Editor — minimalist code editor for scripts and configs on Linux and Windows</strong>
   </p>
   <p>
-    Hybrid C++17 / Qt 6 Quick (QML) shell paired with a memory-safe Rust core engine (<code>nulla_core</code>) and a monochrome Material 3 outlined interface.
+    Hybrid C++ / Qt 6 Quick (QML) shell paired with a memory-safe Rust core engine (<code>nulla_core</code>) and a monochrome Material 3 outlined interface.
   </p>
   <p>
     <a href="https://github.com/pzwt4cc/nulla/releases/latest">Releases (Linux &amp; Windows .msi)</a>
