@@ -18,7 +18,7 @@
     &nbsp;·&nbsp;
     <a href="#windows-build--msi-auto-builder">Windows Build</a>
     &nbsp;·&nbsp;
-    <a href="LICENSE">WTFPL License</a>
+    <a href="LICENSE">MIT License</a>
   </p>
 </div>
 
@@ -109,4 +109,4 @@ The installer appears in `dist\Nulla-0.4.9-win64.msi` with selectable install lo
 
 ## License
 
-WTFPL — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

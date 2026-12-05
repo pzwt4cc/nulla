@@ -3,7 +3,7 @@ name = "nulla_core"
 version = "0.4.9"
 edition = "2021"
 description = "Memory-safe paged text engine, lexer, and viewport builder for Nulla"
-license = "WTFPL"
+license = "MIT"
 
 [lib]
 name = "nulla_core"
