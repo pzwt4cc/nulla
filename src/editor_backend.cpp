@@ -601,6 +601,17 @@ TabSession *TabModel::takeAt(int index) {
   return removed;
 }
 
+void TabModel::move(int from, int to) {
+  if (from < 0 || from >= m_tabs.size() || to < 0 || to >= m_tabs.size() ||
+      from == to) {
+    return;
+  }
+  beginMoveRows(QModelIndex(), from, from, QModelIndex(),
+                to > from ? to + 1 : to);
+  m_tabs.move(from, to);
+  endMoveRows();
+}
+
 EditorBackend::EditorBackend(QObject *parent)
     : QObject(parent), m_tabModel(this),
       m_showWindowControls(nulla::theme::detectWindowControls()),
@@ -799,6 +810,15 @@ void EditorBackend::setShowIndentGuides(bool show) {
     return;
   }
   m_showIndentGuides = show;
+  saveSettings();
+  emit settingsChanged();
+}
+
+void EditorBackend::setWordWrap(bool wrap) {
+  if (m_wordWrap == wrap) {
+    return;
+  }
+  m_wordWrap = wrap;
   saveSettings();
   emit settingsChanged();
 }
@@ -1044,6 +1064,29 @@ void EditorBackend::prevTab() {
   }
   setActiveTabIndex((m_activeTabIndex - 1 + m_tabModel.count()) %
                     m_tabModel.count());
+}
+
+void EditorBackend::moveTab(int from, int to) {
+  const int count = m_tabModel.count();
+  if (from < 0 || from >= count || to < 0 || to >= count || from == to) {
+    return;
+  }
+  m_tabModel.move(from, to);
+  const int prevActive = m_activeTabIndex;
+  if (m_activeTabIndex == from) {
+    m_activeTabIndex = to;
+  } else if (from < m_activeTabIndex && m_activeTabIndex <= to) {
+    m_activeTabIndex--;
+  } else if (to <= m_activeTabIndex && m_activeTabIndex < from) {
+    m_activeTabIndex++;
+  }
+  if (m_activeTabIndex != prevActive) {
+    emit activeTabChanged();
+  }
+}
+
+int EditorBackend::indexOfTab(QObject *session) const {
+  return m_tabModel.indexOf(qobject_cast<TabSession *>(session));
 }
 
 void EditorBackend::closeTabImmediate(int index) {
@@ -1697,6 +1740,7 @@ void EditorBackend::loadSettings() {
   s.beginGroup(QStringLiteral("editor"));
   m_showLineNumbers = s.value(QStringLiteral("line_numbers"), true).toBool();
   m_showIndentGuides = s.value(QStringLiteral("indent_guides"), true).toBool();
+  m_wordWrap = s.value(QStringLiteral("word_wrap"), false).toBool();
   const int mode = s.value(QStringLiteral("theme"), ThemeDark).toInt();
   m_themeMode =
       (mode >= ThemeSystem && mode <= ThemeCarbonNo8) ? mode : ThemeDark;
@@ -1805,6 +1849,7 @@ void EditorBackend::saveSettings() const {
   s.beginGroup(QStringLiteral("editor"));
   s.setValue(QStringLiteral("line_numbers"), m_showLineNumbers);
   s.setValue(QStringLiteral("indent_guides"), m_showIndentGuides);
+  s.setValue(QStringLiteral("word_wrap"), m_wordWrap);
   s.setValue(QStringLiteral("theme"), m_themeMode);
   s.setValue(QStringLiteral("corner_radius"), m_cornerRadiusMode);
   s.setValue(QStringLiteral("layout_mode"), m_layoutMode);

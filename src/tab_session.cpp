@@ -180,20 +180,29 @@ size_t TabSession::cursorByte() const { return nulla_doc_cursor_byte(m_doc); }
 
 size_t TabSession::anchorByte() const { return nulla_doc_anchor_byte(m_doc); }
 
-size_t TabSession::hitTest(size_t line, size_t visCol) const {
+size_t TabSession::hitTest(size_t line, size_t visCol, size_t wrapCols) const {
+  if (wrapCols > 0) {
+    return nulla_doc_hit_test_wrapped(m_doc, wrapCols, line, visCol);
+  }
   return nulla_doc_hit_test_byte(m_doc, line, visCol);
 }
 
-void TabSession::cursorLineVisCol(size_t &line, size_t &visCol) const {
+void TabSession::cursorLineVisCol(size_t &line, size_t &visCol,
+                                  size_t wrapCols) const {
   line = 0;
   visCol = 0;
-  nulla_doc_byte_to_line_vis_col(m_doc, nulla_doc_cursor_byte(m_doc), &line,
-                                 &visCol);
+  if (wrapCols > 0) {
+    nulla_doc_cursor_vis_pos_wrapped(m_doc, wrapCols, &line, &visCol);
+  } else {
+    nulla_doc_byte_to_line_vis_col(m_doc, nulla_doc_cursor_byte(m_doc), &line,
+                                   &visCol);
+  }
 }
 
-void TabSession::moveCursor(int dir, bool extend, int pageLines) {
+void TabSession::moveCursor(int dir, bool extend, int pageLines,
+                            size_t wrapCols) {
   nulla_doc_move_cursor(m_doc, dir, extend,
-                        static_cast<size_t>(qMax(1, pageLines)));
+                        static_cast<size_t>(qMax(1, pageLines)), wrapCols);
   finishMove();
 }
 
@@ -202,8 +211,12 @@ void TabSession::setSelectionBytes(size_t anchor, size_t cursor) {
   finishMove();
 }
 
-void TabSession::selectWordAt(size_t line, size_t visCol) {
-  nulla_doc_select_word_at(m_doc, line, visCol);
+void TabSession::selectWordAt(size_t line, size_t visCol, size_t wrapCols) {
+  if (wrapCols > 0) {
+    nulla_doc_select_word_wrapped(m_doc, wrapCols, line, visCol);
+  } else {
+    nulla_doc_select_word_at(m_doc, line, visCol);
+  }
   finishMove();
 }
 
@@ -511,22 +524,25 @@ QString TabSession::selectedText() const {
   return fromOut(p, n);
 }
 
-bool TabSession::findNext(const QString &query, bool backward) {
+bool TabSession::findNext(const QString &query, bool backward,
+                          bool caseSensitive) {
   if (query.isEmpty()) {
     return false;
   }
   const QByteArray q = query.toUtf8();
-  const bool found = nulla_doc_find(m_doc, u8(q), u8len(q), !backward, true);
+  const bool found =
+      nulla_doc_find(m_doc, u8(q), u8len(q), !backward, true, caseSensitive);
   finishMove();
   return found;
 }
 
-QVariantMap TabSession::matchStats(const QString &query) const {
+QVariantMap TabSession::matchStats(const QString &query,
+                                   bool caseSensitive) const {
   size_t cur = 0;
   size_t total = 0;
   if (!query.isEmpty()) {
     const QByteArray q = query.toUtf8();
-    nulla_doc_match_stats(m_doc, u8(q), u8len(q), &cur, &total);
+    nulla_doc_match_stats(m_doc, u8(q), u8len(q), caseSensitive, &cur, &total);
   }
   QVariantMap res;
   res.insert(QStringLiteral("current"),
@@ -537,15 +553,15 @@ QVariantMap TabSession::matchStats(const QString &query) const {
   return res;
 }
 
-bool TabSession::replaceMatch(const QString &query,
-                              const QString &replacement) {
+bool TabSession::replaceMatch(const QString &query, const QString &replacement,
+                              bool caseSensitive) {
   if (query.isEmpty()) {
     return false;
   }
   const QByteArray q = query.toUtf8();
   const QByteArray r = replacement.toUtf8();
-  const bool ok = nulla_doc_replace_current_and_find(m_doc, u8(q), u8len(q),
-                                                     u8(r), u8len(r), nowMs());
+  const bool ok = nulla_doc_replace_current_and_find(
+      m_doc, u8(q), u8len(q), u8(r), u8len(r), caseSensitive, nowMs());
   finishEdit();
   if (m_maxLineColumns > 0) {
     restartWidthScan(true);
@@ -554,14 +570,15 @@ bool TabSession::replaceMatch(const QString &query,
 }
 
 int TabSession::replaceAllMatches(const QString &query,
-                                  const QString &replacement) {
+                                  const QString &replacement,
+                                  bool caseSensitive) {
   if (query.isEmpty()) {
     return 0;
   }
   const QByteArray q = query.toUtf8();
   const QByteArray r = replacement.toUtf8();
-  const size_t count =
-      nulla_doc_replace_all(m_doc, u8(q), u8len(q), u8(r), u8len(r), nowMs());
+  const size_t count = nulla_doc_replace_all(m_doc, u8(q), u8len(q), u8(r),
+                                             u8len(r), caseSensitive, nowMs());
   if (count > 0) {
     finishEdit();
     restartWidthScan(true);

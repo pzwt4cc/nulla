@@ -74,12 +74,13 @@ public:
 
   size_t cursorByte() const;
   size_t anchorByte() const;
-  size_t hitTest(size_t line, size_t visCol) const;
-  void cursorLineVisCol(size_t &line, size_t &visCol) const;
+  size_t hitTest(size_t line, size_t visCol, size_t wrapCols = 0) const;
+  void cursorLineVisCol(size_t &line, size_t &visCol,
+                        size_t wrapCols = 0) const;
 
-  void moveCursor(int dir, bool extend, int pageLines);
+  void moveCursor(int dir, bool extend, int pageLines, size_t wrapCols = 0);
   void setSelectionBytes(size_t anchor, size_t cursor);
-  void selectWordAt(size_t line, size_t visCol);
+  void selectWordAt(size_t line, size_t visCol, size_t wrapCols = 0);
   void selectLineAt(size_t line);
   void insertText(const QString &text);
   void typeText(const QString &text);
@@ -105,12 +106,16 @@ public:
   Q_INVOKABLE void selectAll();
   Q_INVOKABLE void selectCurrentLine();
   Q_INVOKABLE QString selectedText() const;
-  Q_INVOKABLE bool findNext(const QString &query, bool backward);
-  Q_INVOKABLE QVariantMap matchStats(const QString &query) const;
+  Q_INVOKABLE bool findNext(const QString &query, bool backward,
+                            bool caseSensitive = false);
+  Q_INVOKABLE QVariantMap matchStats(const QString &query,
+                                     bool caseSensitive = false) const;
   Q_INVOKABLE bool replaceMatch(const QString &query,
-                                const QString &replacement);
+                                const QString &replacement,
+                                bool caseSensitive = false);
   Q_INVOKABLE int replaceAllMatches(const QString &query,
-                                    const QString &replacement);
+                                    const QString &replacement,
+                                    bool caseSensitive = false);
   Q_INVOKABLE void gotoLine(int lineNumber);
 
 signals:

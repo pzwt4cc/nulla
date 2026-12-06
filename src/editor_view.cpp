@@ -11,6 +11,7 @@
 #include <QMetaObject>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPen>
 #include <QtMath>
 
 #include <algorithm>
@@ -224,6 +225,9 @@ void NullaEditorView::setShowLineNumbers(bool v) {
     return;
   }
   m_showLineNumbers = v;
+  if (m_wordWrap) {
+    updateContentSize();
+  }
   emit metricsChanged();
   syncCursor();
   update();
@@ -234,6 +238,62 @@ void NullaEditorView::setShowIndentGuides(bool v) {
     return;
   }
   m_showIndentGuides = v;
+  emit appearanceChanged();
+  update();
+}
+
+void NullaEditorView::setWordWrap(bool v) {
+  if (m_wordWrap == v) {
+    return;
+  }
+  m_wordWrap = v;
+  updateContentSize();
+  syncCursor();
+  emit metricsChanged();
+  update();
+}
+
+void NullaEditorView::setSearchQuery(const QString &q) {
+  if (m_searchQuery == q) {
+    return;
+  }
+  m_searchQuery = q;
+  emit appearanceChanged();
+  update();
+}
+
+void NullaEditorView::setSearchCaseSensitive(bool cs) {
+  if (m_searchCaseSensitive == cs) {
+    return;
+  }
+  m_searchCaseSensitive = cs;
+  emit appearanceChanged();
+  update();
+}
+
+void NullaEditorView::setSearchMatchColor(const QColor &c) {
+  if (m_searchMatchColor == c) {
+    return;
+  }
+  m_searchMatchColor = c;
+  emit appearanceChanged();
+  update();
+}
+
+void NullaEditorView::setSearchMatchActiveColor(const QColor &c) {
+  if (m_searchMatchActiveColor == c) {
+    return;
+  }
+  m_searchMatchActiveColor = c;
+  emit appearanceChanged();
+  update();
+}
+
+void NullaEditorView::setBracketMatchColor(const QColor &c) {
+  if (m_bracketMatchColor == c) {
+    return;
+  }
+  m_bracketMatchColor = c;
   emit appearanceChanged();
   update();
 }
@@ -479,13 +539,34 @@ void NullaEditorView::updateGutterWidth() {
   }
 }
 
+size_t NullaEditorView::effectiveWrapCols() const {
+  if (!m_wordWrap || m_charWidth <= 0.0 || width() <= 0.0) {
+    return 0;
+  }
+  const qreal avail = width() - gutterWidth() - kPadLeft - kPadLeft - 8.0;
+  return std::max<size_t>(
+      8, static_cast<size_t>(std::floor(qMax(0.0, avail) / m_charWidth)));
+}
+
 void NullaEditorView::updateContentSize() {
-  const int lines = m_session ? qMax(1, m_session->lineCount()) : 1;
-  const int cols = m_session ? qMax(0, m_session->maxLineColumns()) : 0;
-  const qreal nextH =
-      static_cast<qreal>(lines) * m_lineHeight + kPadTop + kScrollPadBottom;
-  const qreal nextW =
-      static_cast<qreal>(cols) * m_charWidth + kPadLeft + kScrollPadRight;
+  const size_t wrapCols = effectiveWrapCols();
+  qreal nextH = 0.0;
+  qreal nextW = 0.0;
+  if (wrapCols > 0) {
+    const size_t rows =
+        (m_session && m_session->doc())
+            ? qMax<size_t>(1, nulla_doc_total_vis_rows(m_session->doc(), wrapCols))
+            : 1;
+    nextH = static_cast<qreal>(rows) * m_lineHeight + kPadTop + kScrollPadBottom;
+    nextW = 0.0;
+  } else {
+    const int lines = m_session ? qMax(1, m_session->lineCount()) : 1;
+    const int cols = m_session ? qMax(0, m_session->maxLineColumns()) : 0;
+    nextH =
+        static_cast<qreal>(lines) * m_lineHeight + kPadTop + kScrollPadBottom;
+    nextW =
+        static_cast<qreal>(cols) * m_charWidth + kPadLeft + kScrollPadRight;
+  }
   if (!qFuzzyCompare(m_docContentWidth + 1.0, nextW + 1.0) ||
       !qFuzzyCompare(m_docContentHeight + 1.0, nextH + 1.0)) {
     m_docContentWidth = nextW;
@@ -495,20 +576,24 @@ void NullaEditorView::updateContentSize() {
 }
 
 void NullaEditorView::syncCursor() {
-  size_t line = 0;
+  const size_t wrapCols = effectiveWrapCols();
+  size_t row = 0;
   size_t visCol = 0;
+  size_t logicalLine = 0;
   bool hasSel = false;
   if (m_session) {
-    m_session->cursorLineVisCol(line, visCol);
+    m_session->cursorLineVisCol(row, visCol, wrapCols);
+    logicalLine = static_cast<size_t>(qMax(0, m_session->cursorLine() - 1));
     hasSel = m_session->hasSelection();
   }
-  m_cursorLine0 = line;
+  m_cursorLine0 = logicalLine;
   m_cursorVisCol = visCol;
 
+  const qreal effContentX = wrapCols > 0 ? 0.0 : m_contentX;
   const qreal x =
-      kPadLeft + static_cast<qreal>(visCol) * m_charWidth - m_contentX;
+      kPadLeft + static_cast<qreal>(visCol) * m_charWidth - effContentX;
   const qreal y =
-      kPadTop + static_cast<qreal>(line) * m_lineHeight - m_contentY;
+      kPadTop + static_cast<qreal>(row) * m_lineHeight - m_contentY;
   const QRectF nextRect(x, y, hasSel ? 2.5 : 2.0, m_lineHeight);
   if (m_cursorRect != nextRect || m_hasSelection != hasSel) {
     m_cursorRect = nextRect;
@@ -525,27 +610,37 @@ NullaEditorView::HitPos NullaEditorView::hitAt(const QPointF &pos) const {
   if (!m_session || !m_session->doc()) {
     return out;
   }
-  const int totalLines = qMax(1, m_session->lineCount());
+  const size_t wrapCols = effectiveWrapCols();
+  const size_t totalRows =
+      wrapCols > 0 ? qMax<size_t>(1, nulla_doc_total_vis_rows(m_session->doc(), wrapCols))
+                   : static_cast<size_t>(qMax(1, m_session->lineCount()));
   const qreal docY = pos.y() + m_contentY - kPadTop;
-  const qint64 rawLine = static_cast<qint64>(std::floor(docY / m_lineHeight));
+  const qint64 rawRow = static_cast<qint64>(std::floor(docY / m_lineHeight));
   out.line = static_cast<size_t>(
-      qBound<qint64>(0, rawLine, static_cast<qint64>(totalLines - 1)));
+      qBound<qint64>(0, rawRow, static_cast<qint64>(totalRows - 1)));
+  out.logicalLine =
+      wrapCols > 0
+          ? nulla_doc_vis_row_to_logical_line(m_session->doc(), out.line, wrapCols)
+          : out.line;
 
   const qreal gw = gutterWidth();
-  const qreal docX = (pos.x() - gw) + m_contentX - kPadLeft;
+  const qreal docX =
+      (pos.x() - gw) + (wrapCols > 0 ? 0.0 : m_contentX) - kPadLeft;
   if (docX <= 0.0) {
     out.visCol = 0;
   } else {
     out.visCol =
         static_cast<size_t>(qMax<qint64>(0, qRound64(docX / m_charWidth)));
   }
-  const size_t snappedByte = m_session->hitTest(out.line, out.visCol);
+  const size_t snappedByte = m_session->hitTest(out.line, out.visCol, wrapCols);
   out.byte = snappedByte;
-  size_t exactLine = out.line;
-  size_t exactCol = out.visCol;
-  nulla_doc_byte_to_line_vis_col(m_session->doc(), snappedByte, &exactLine,
-                                 &exactCol);
-  out.visCol = exactCol;
+  if (wrapCols == 0) {
+    size_t exactLine = out.line;
+    size_t exactCol = out.visCol;
+    nulla_doc_byte_to_line_vis_col(m_session->doc(), snappedByte, &exactLine,
+                                   &exactCol);
+    out.visCol = exactCol;
+  }
   return out;
 }
 
@@ -881,47 +976,48 @@ bool NullaEditorView::handleKey(QKeyEvent *e) {
   }
 
   if (!alt && !meta) {
+    const size_t wrapCols = effectiveWrapCols();
     if (k == Qt::Key_Left) {
       m_session->moveCursor(ctrl ? NULLA_MOVE_WORD_LEFT : NULLA_MOVE_LEFT,
-                            shift, pageLines());
+                            shift, pageLines(), wrapCols);
       emit cursorMoved();
       return true;
     }
     if (k == Qt::Key_Right) {
       m_session->moveCursor(ctrl ? NULLA_MOVE_WORD_RIGHT : NULLA_MOVE_RIGHT,
-                            shift, pageLines());
+                            shift, pageLines(), wrapCols);
       emit cursorMoved();
       return true;
     }
     if (k == Qt::Key_Up && !ctrl) {
-      m_session->moveCursor(NULLA_MOVE_UP, shift, pageLines());
+      m_session->moveCursor(NULLA_MOVE_UP, shift, pageLines(), wrapCols);
       emit cursorMoved();
       return true;
     }
     if (k == Qt::Key_Down && !ctrl) {
-      m_session->moveCursor(NULLA_MOVE_DOWN, shift, pageLines());
+      m_session->moveCursor(NULLA_MOVE_DOWN, shift, pageLines(), wrapCols);
       emit cursorMoved();
       return true;
     }
     if (k == Qt::Key_Home) {
       m_session->moveCursor(ctrl ? NULLA_MOVE_DOC_START : NULLA_MOVE_HOME,
-                            shift, pageLines());
+                            shift, pageLines(), wrapCols);
       emit cursorMoved();
       return true;
     }
     if (k == Qt::Key_End) {
       m_session->moveCursor(ctrl ? NULLA_MOVE_DOC_END : NULLA_MOVE_END, shift,
-                            pageLines());
+                            pageLines(), wrapCols);
       emit cursorMoved();
       return true;
     }
     if (k == Qt::Key_PageUp && !ctrl) {
-      m_session->moveCursor(NULLA_MOVE_PAGE_UP, shift, pageLines());
+      m_session->moveCursor(NULLA_MOVE_PAGE_UP, shift, pageLines(), wrapCols);
       emit cursorMoved();
       return true;
     }
     if (k == Qt::Key_PageDown && !ctrl) {
-      m_session->moveCursor(NULLA_MOVE_PAGE_DOWN, shift, pageLines());
+      m_session->moveCursor(NULLA_MOVE_PAGE_DOWN, shift, pageLines(), wrapCols);
       emit cursorMoved();
       return true;
     }
@@ -1054,7 +1150,7 @@ void NullaEditorView::mousePressEvent(QMouseEvent *e) {
     const HitPos h = hitAt(p);
     if (m_lastDoubleClick.isValid() && m_lastDoubleClick.elapsed() <= 450 &&
         (p - m_lastDoubleClickPos).manhattanLength() < 8.0) {
-      m_session->selectLineAt(h.line);
+      m_session->selectLineAt(h.logicalLine);
       m_dragging = false;
       m_lastDoubleClick.invalidate();
       pushPrimarySelection();
@@ -1064,7 +1160,7 @@ void NullaEditorView::mousePressEvent(QMouseEvent *e) {
     }
 
     if (p.x() < gutterWidth()) {
-      m_session->selectLineAt(h.line);
+      m_session->selectLineAt(h.logicalLine);
       m_dragAnchor = m_session->anchorByte();
       m_dragging = true;
     } else if (e->modifiers().testFlag(Qt::ShiftModifier)) {
@@ -1124,7 +1220,7 @@ void NullaEditorView::mouseDoubleClickEvent(QMouseEvent *e) {
   if (e->button() == Qt::LeftButton && m_session &&
       e->position().x() >= gutterWidth()) {
     const HitPos h = hitAt(e->position());
-    m_session->selectWordAt(h.line, h.visCol);
+    m_session->selectWordAt(h.line, h.visCol, effectiveWrapCols());
     m_dragging = false;
     m_lastDoubleClick.start();
     m_lastDoubleClickPos = e->position();
@@ -1157,6 +1253,11 @@ void NullaEditorView::geometryChange(const QRectF &newGeometry,
                                      const QRectF &oldGeometry) {
   QQuickPaintedItem::geometryChange(newGeometry, oldGeometry);
   if (newGeometry.size() != oldGeometry.size()) {
+    if (m_wordWrap && !qFuzzyCompare(newGeometry.width() + 1.0,
+                                     oldGeometry.width() + 1.0)) {
+      updateContentSize();
+      syncCursor();
+    }
     update();
   }
 }
@@ -1334,42 +1435,51 @@ void NullaEditorView::paint(QPainter *painter) {
   const qreal gw = qMin(gutterWidth(), width());
   const qreal textViewW = qMax(0.0, width() - gw);
   const qreal docTop = qMax(0.0, m_contentY - kPadTop);
-  const size_t totalLines =
-      static_cast<size_t>(qMax(1, m_session->lineCount()));
-  const size_t firstLine = std::min<size_t>(
-      static_cast<size_t>(std::floor(docTop / m_lineHeight)), totalLines - 1);
+  const size_t wrapCols = effectiveWrapCols();
+  const size_t totalRows =
+      wrapCols > 0
+          ? qMax<size_t>(1, nulla_doc_total_vis_rows(m_session->doc(), wrapCols))
+          : static_cast<size_t>(qMax(1, m_session->lineCount()));
+  const size_t firstRow = std::min<size_t>(
+      static_cast<size_t>(std::floor(docTop / m_lineHeight)), totalRows - 1);
   const size_t visLines =
       static_cast<size_t>(std::ceil((height() + kPadTop) / m_lineHeight)) + 2;
 
-  const qreal docLeft = qMax(0.0, m_contentX - kPadLeft);
+  const qreal docLeft =
+      wrapCols > 0 ? 0.0 : qMax(0.0, m_contentX - kPadLeft);
   const size_t firstVisCol =
-      static_cast<size_t>(std::floor(docLeft / m_charWidth));
+      wrapCols > 0 ? 0 : static_cast<size_t>(std::floor(docLeft / m_charWidth));
   const size_t maxVisCols =
-      static_cast<size_t>(std::ceil((textViewW + kPadLeft) / m_charWidth)) + 4;
+      wrapCols > 0
+          ? wrapCols
+          : (static_cast<size_t>(std::ceil((textViewW + kPadLeft) / m_charWidth)) +
+             4);
 
   NullaViewportSnapshot snap{};
-  if (!nulla_doc_build_viewport(m_session->doc(), firstLine, visLines,
-                                firstVisCol, maxVisCols, m_showIndentGuides,
-                                &snap)) {
+  if (!nulla_doc_build_viewport(m_session->doc(), firstRow, visLines,
+                                firstVisCol, maxVisCols, wrapCols,
+                                m_showIndentGuides, &snap)) {
     return;
   }
 
-  size_t maxSeenCols = 0;
-  for (size_t i = 0; i < snap.line_count; ++i) {
-    maxSeenCols = std::max(maxSeenCols, snap.lines[i].line_total_vis_cols);
-  }
-  const int seenCols =
-      static_cast<int>(std::min<size_t>(maxSeenCols, 50000000));
-  if (seenCols > m_session->maxLineColumns()) {
-    QPointer<TabSession> sessionPtr = m_session;
-    QMetaObject::invokeMethod(
-        m_session,
-        [sessionPtr, seenCols]() {
-          if (sessionPtr) {
-            sessionPtr->noteLineColumns(seenCols);
-          }
-        },
-        Qt::QueuedConnection);
+  if (wrapCols == 0) {
+    size_t maxSeenCols = 0;
+    for (size_t i = 0; i < snap.line_count; ++i) {
+      maxSeenCols = std::max(maxSeenCols, snap.lines[i].line_total_vis_cols);
+    }
+    const int seenCols =
+        static_cast<int>(std::min<size_t>(maxSeenCols, 50000000));
+    if (seenCols > m_session->maxLineColumns()) {
+      QPointer<TabSession> sessionPtr = m_session;
+      QMetaObject::invokeMethod(
+          m_session,
+          [sessionPtr, seenCols]() {
+            if (sessionPtr) {
+              sessionPtr->noteLineColumns(seenCols);
+            }
+          },
+          Qt::QueuedConnection);
+    }
   }
 
   const bool focused = hasActiveFocus();
@@ -1387,7 +1497,7 @@ void NullaEditorView::paint(QPainter *painter) {
     for (size_t i = 0; i < snap.line_count; ++i) {
       const NullaVisLine &ln = snap.lines[i];
       const qreal y =
-          kPadTop + static_cast<qreal>(ln.line_idx) * m_lineHeight - m_contentY;
+          kPadTop + static_cast<qreal>(firstRow + i) * m_lineHeight - m_contentY;
       if (y + m_lineHeight < 0.0 || y > height()) {
         continue;
       }
@@ -1395,6 +1505,9 @@ void NullaEditorView::paint(QPainter *painter) {
       if (isCur && focused && m_gutterActiveLineColor.alpha() > 0) {
         painter->fillRect(QRectF(0.0, y, gw - 1.0, m_lineHeight),
                           m_gutterActiveLineColor);
+      }
+      if (ln.is_wrap_cont != 0) {
+        continue;
       }
       painter->setPen(isCur ? m_gutterActiveTextColor : m_gutterTextColor);
       size_t num = ln.line_idx + 1;
@@ -1424,7 +1537,52 @@ void NullaEditorView::paint(QPainter *painter) {
   painter->save();
   painter->setClipRect(QRectF(gw, 0.0, textViewW, height()));
 
-  const qreal xOrigin = gw + kPadLeft - m_contentX;
+  const qreal xOrigin = gw + kPadLeft - (wrapCols > 0 ? 0.0 : m_contentX);
+  auto rowXBase = [&](const NullaVisLine &ln) -> qreal {
+    if (wrapCols > 0) {
+      return gw + kPadLeft - static_cast<qreal>(ln.start_vis_col) * m_charWidth;
+    }
+    return xOrigin;
+  };
+
+  if (!m_searchQuery.isEmpty() && !m_searchQuery.contains(QLatin1Char('\n'))) {
+    const QByteArray qUtf8 = m_searchQuery.toUtf8();
+    const NullaVisMatch *matchesPtr = nullptr;
+    size_t matchCount = 0;
+    nulla_doc_collect_viewport_matches(
+        m_session->doc(), reinterpret_cast<const uint8_t *>(qUtf8.constData()),
+        static_cast<size_t>(qUtf8.size()), m_searchCaseSensitive, &matchesPtr,
+        &matchCount);
+    if (matchesPtr && matchCount > 0) {
+      painter->setRenderHint(QPainter::Antialiasing, false);
+      QColor activeBorder = m_searchMatchActiveColor;
+      activeBorder.setAlpha(220);
+      for (size_t mi = 0; mi < matchCount; ++mi) {
+        const NullaVisMatch &m = matchesPtr[mi];
+        if (m.vis_row_idx >= snap.line_count) {
+          continue;
+        }
+        const NullaVisLine &ln = snap.lines[m.vis_row_idx];
+        const qreal y = kPadTop +
+                        static_cast<qreal>(firstRow + m.vis_row_idx) * m_lineHeight -
+                        m_contentY;
+        if (y + m_lineHeight < 0.0 || y > height()) {
+          continue;
+        }
+        const qreal mx =
+            rowXBase(ln) + static_cast<qreal>(m.start_vis_col) * m_charWidth;
+        const qreal mw =
+            static_cast<qreal>(m.end_vis_col - m.start_vis_col) * m_charWidth;
+        const QRectF r(mx, y, mw, m_lineHeight);
+        painter->fillRect(r, m.is_active ? m_searchMatchActiveColor : m_searchMatchColor);
+        if (m.is_active) {
+          painter->setPen(QPen(activeBorder, 1.0));
+          painter->setBrush(Qt::NoBrush);
+          painter->drawRect(r.adjusted(0.5, 0.5, -0.5, -0.5));
+        }
+      }
+    }
+  }
 
   for (size_t i = 0; i < snap.line_count; ++i) {
     const NullaVisLine &ln = snap.lines[i];
@@ -1432,7 +1590,7 @@ void NullaEditorView::paint(QPainter *painter) {
       continue;
     }
     const qreal y =
-        kPadTop + static_cast<qreal>(ln.line_idx) * m_lineHeight - m_contentY;
+        kPadTop + static_cast<qreal>(firstRow + i) * m_lineHeight - m_contentY;
     if (y + m_lineHeight < 0.0 || y > height()) {
       continue;
     }
@@ -1441,23 +1599,57 @@ void NullaEditorView::paint(QPainter *painter) {
     size_t selColStart = ln.start_vis_col;
     size_t selColEnd = ln.start_vis_col;
     if (ln.sel_before_slice) {
-      selColStart = firstVisCol;
+      selColStart = wrapCols > 0 ? ln.start_vis_col : firstVisCol;
     } else if (lineData) {
       selColStart = utf8PrefixVisCol(lineData, ln.text_len, ln.sel_rel_start,
                                      ln.start_vis_col);
     }
     if (ln.eol_selected) {
       selColEnd =
-          std::max(ln.line_total_vis_cols + 1, firstVisCol + maxVisCols + 2);
+          wrapCols > 0
+              ? (ln.start_vis_col + maxVisCols + 2)
+              : std::max(ln.line_total_vis_cols + 1, firstVisCol + maxVisCols + 2);
     } else if (lineData && ln.sel_rel_end > ln.sel_rel_start) {
       selColEnd = utf8PrefixVisCol(lineData, ln.text_len, ln.sel_rel_end,
                                    ln.start_vis_col);
     }
     if (selColEnd > selColStart) {
-      const qreal sx = xOrigin + static_cast<qreal>(selColStart) * m_charWidth;
+      const qreal sx =
+          rowXBase(ln) + static_cast<qreal>(selColStart) * m_charWidth;
       const qreal sw =
           static_cast<qreal>(selColEnd - selColStart) * m_charWidth;
       painter->fillRect(QRectF(sx, y, sw, m_lineHeight), m_selectionColor);
+    }
+  }
+
+  if (focused) {
+    NullaVisBracket brackets[2]{};
+    const size_t bCount =
+        nulla_doc_viewport_matching_brackets(m_session->doc(), brackets, 2);
+    if (bCount > 0) {
+      painter->setRenderHint(QPainter::Antialiasing, false);
+      QColor bBorder = m_caretSelectionColor;
+      bBorder.setAlpha(190);
+      painter->setPen(QPen(bBorder, 1.0));
+      painter->setBrush(Qt::NoBrush);
+      for (size_t bi = 0; bi < bCount; ++bi) {
+        const NullaVisBracket &b = brackets[bi];
+        if (b.vis_row_idx >= snap.line_count) {
+          continue;
+        }
+        const NullaVisLine &ln = snap.lines[b.vis_row_idx];
+        const qreal y = kPadTop +
+                        static_cast<qreal>(firstRow + b.vis_row_idx) * m_lineHeight -
+                        m_contentY;
+        if (y + m_lineHeight < 0.0 || y > height()) {
+          continue;
+        }
+        const qreal bx =
+            rowXBase(ln) + static_cast<qreal>(b.vis_col) * m_charWidth;
+        const QRectF br(bx, y, m_charWidth, m_lineHeight);
+        painter->fillRect(br, m_bracketMatchColor);
+        painter->drawRect(br.adjusted(0.5, 0.5, -0.5, -0.5));
+      }
     }
   }
 
@@ -1469,19 +1661,20 @@ void NullaEditorView::paint(QPainter *painter) {
         continue;
       }
       const qreal y0 =
-          std::round(kPadTop + static_cast<qreal>(ln.line_idx) * m_lineHeight -
+          std::round(kPadTop + static_cast<qreal>(firstRow + i) * m_lineHeight -
                      m_contentY);
       const qreal y1 = std::round(
-          kPadTop + static_cast<qreal>(ln.line_idx + 1) * m_lineHeight -
+          kPadTop + static_cast<qreal>(firstRow + i + 1) * m_lineHeight -
           m_contentY);
       if (y1 <= 0.0 || y0 >= height()) {
         continue;
       }
       const qreal gh = qMax(1.0, y1 - y0);
+      const qreal xRow = rowXBase(ln);
       for (uint32_t gi = 0; gi < ln.guide_count; ++gi) {
         const NullaVisGuide &g = snap.guides[ln.guide_offset + gi];
         const qreal gx =
-            std::round(xOrigin + static_cast<qreal>(g.vis_col) * m_charWidth);
+            std::round(xRow + static_cast<qreal>(g.vis_col) * m_charWidth);
         if (gx < gw - 1.0 || gx > width() + 1.0) {
           continue;
         }
@@ -1500,17 +1693,17 @@ void NullaEditorView::paint(QPainter *painter) {
   for (size_t i = 0; i < snap.line_count; ++i) {
     const NullaVisLine &ln = snap.lines[i];
     const qreal y =
-        kPadTop + static_cast<qreal>(ln.line_idx) * m_lineHeight - m_contentY;
+        kPadTop + static_cast<qreal>(firstRow + i) * m_lineHeight - m_contentY;
     if (y + m_lineHeight < 0.0 || y > height()) {
       continue;
     }
-    drawLineText(painter, snap, ln, xOrigin, y + baselineDelta, nullptr);
+    drawLineText(painter, snap, ln, rowXBase(ln), y + baselineDelta, nullptr);
   }
 
   if (!m_preedit.isEmpty()) {
-    const qreal px = xOrigin + static_cast<qreal>(m_cursorVisCol) * m_charWidth;
-    const qreal py =
-        kPadTop + static_cast<qreal>(m_cursorLine0) * m_lineHeight - m_contentY;
+    const qreal px =
+        gw + m_cursorRect.x();
+    const qreal py = m_cursorRect.y();
     const qreal pw = qMax(4.0, m_metrics.horizontalAdvance(m_preedit));
     painter->fillRect(QRectF(px, py, pw, m_lineHeight), m_selectionColor);
     painter->setFont(m_font);

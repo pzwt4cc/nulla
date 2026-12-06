@@ -38,6 +38,7 @@ public:
   int indexOf(TabSession *tab) const;
   void append(TabSession *tab);
   TabSession *takeAt(int index);
+  void move(int from, int to);
   const QVector<TabSession *> &tabs() const { return m_tabs; }
 
 private:
@@ -56,6 +57,8 @@ class EditorBackend : public QObject {
                  NOTIFY settingsChanged)
   Q_PROPERTY(bool showIndentGuides READ showIndentGuides WRITE
                  setShowIndentGuides NOTIFY settingsChanged)
+  Q_PROPERTY(
+      bool wordWrap READ wordWrap WRITE setWordWrap NOTIFY settingsChanged)
   Q_PROPERTY(
       int themeMode READ themeMode WRITE setThemeMode NOTIFY themeChanged)
   Q_PROPERTY(int cornerRadiusMode READ cornerRadiusMode WRITE
@@ -138,6 +141,7 @@ public:
 
   bool showLineNumbers() const { return m_showLineNumbers; }
   bool showIndentGuides() const { return m_showIndentGuides; }
+  bool wordWrap() const { return m_wordWrap; }
   int themeMode() const { return m_themeMode; }
   int cornerRadiusMode() const { return m_cornerRadiusMode; }
   int layoutMode() const { return m_layoutMode; }
@@ -171,6 +175,7 @@ public:
   void setActiveTabIndex(int index);
   void setShowLineNumbers(bool show);
   void setShowIndentGuides(bool show);
+  void setWordWrap(bool wrap);
   void setThemeMode(int mode);
   void setCornerRadiusMode(int mode);
   void setLayoutMode(int mode);
@@ -200,6 +205,8 @@ public:
   Q_INVOKABLE void activateTab(int index);
   Q_INVOKABLE void nextTab();
   Q_INVOKABLE void prevTab();
+  Q_INVOKABLE void moveTab(int from, int to);
+  Q_INVOKABLE int indexOfTab(QObject *session) const;
   Q_INVOKABLE void closeTabImmediate(int index);
   Q_INVOKABLE bool isTabModified(int index) const;
   Q_INVOKABLE bool isActivePristineUntitled() const;
@@ -259,6 +266,7 @@ private:
 
   bool m_showLineNumbers = true;
   bool m_showIndentGuides = true;
+  bool m_wordWrap = false;
   int m_themeMode = ThemeDark;
   int m_cornerRadiusMode = RadiusOriginal;
   int m_layoutMode = LayoutMinimal;

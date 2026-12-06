@@ -129,6 +129,88 @@ fn find_last_in_str_ci(
     }
 }
 
+#[inline]
+fn find_first_in_str(
+    hay: &str,
+    query: &str,
+    query_lower: &str,
+    is_ascii: bool,
+    case_sensitive: bool,
+) -> Option<(usize, usize)> {
+    if case_sensitive {
+        if query.is_empty() || hay.len() < query.len() {
+            return None;
+        }
+        hay.find(query).map(|idx| (idx, query.len()))
+    } else {
+        find_first_in_str_ci(hay, query, query_lower, is_ascii)
+    }
+}
+
+#[inline]
+fn find_last_in_str(
+    hay: &str,
+    query: &str,
+    query_lower: &str,
+    is_ascii: bool,
+    case_sensitive: bool,
+) -> Option<(usize, usize)> {
+    if case_sensitive {
+        if query.is_empty() || hay.len() < query.len() {
+            return None;
+        }
+        hay.rfind(query).map(|idx| (idx, query.len()))
+    } else {
+        find_last_in_str_ci(hay, query, query_lower, is_ascii)
+    }
+}
+
+pub fn find_all_in_slice(
+    hay: &str,
+    query: &str,
+    case_sensitive: bool,
+    out: &mut Vec<(usize, usize)>,
+) {
+    out.clear();
+    if query.is_empty() || hay.is_empty() {
+        return;
+    }
+    if case_sensitive {
+        let mut pos = 0usize;
+        while pos + query.len() <= hay.len() {
+            let Some(rel) = hay[pos..].find(query) else {
+                break;
+            };
+            let s = pos + rel;
+            let e = s + query.len();
+            out.push((s, e));
+            pos = e;
+        }
+    } else {
+        let is_ascii = query.is_ascii();
+        let query_lower = fold_str_lower(query);
+        if query_lower.is_empty() {
+            return;
+        }
+        let mut pos = 0usize;
+        while pos < hay.len() {
+            let Some((rel, m_len)) =
+                find_first_in_str_ci(&hay[pos..], query, &query_lower, is_ascii)
+            else {
+                break;
+            };
+            let s = pos + rel;
+            let step = if m_len > 0 {
+                m_len
+            } else {
+                hay[s..].chars().next().map_or(1, char::len_utf8)
+            };
+            out.push((s, s + m_len));
+            pos = s + step;
+        }
+    }
+}
+
 fn find_forward_range(
     buf: &PagedBuffer,
     start_byte: usize,
@@ -136,6 +218,7 @@ fn find_forward_range(
     query: &str,
     query_lower: &str,
     is_ascii: bool,
+    case_sensitive: bool,
 ) -> Option<(usize, usize)> {
     let s = buf.clamp_char_boundary(start_byte);
     let e = buf.clamp_char_boundary(end_byte);
@@ -143,10 +226,17 @@ fn find_forward_range(
         return None;
     }
 
-    let max_match_bytes = if is_ascii {
+    let q_chars = if case_sensitive {
+        query.chars().count()
+    } else {
+        query_lower.chars().count()
+    };
+    let max_match_bytes = if case_sensitive {
+        query.len()
+    } else if is_ascii {
         query_lower.len()
     } else {
-        query_lower.chars().count().saturating_mul(4).max(4)
+        q_chars.saturating_mul(4).max(4)
     };
     let overlap_cap = max_match_bytes.saturating_sub(1);
 
@@ -168,12 +258,12 @@ fn find_forward_range(
             window.push_str(&tail);
             let head_take = seg
                 .char_indices()
-                .nth(query_lower.chars().count())
+                .nth(q_chars)
                 .map(|(i, _)| i)
                 .unwrap_or(seg.len());
             window.push_str(&seg[..head_take]);
             if let Some((m_off, m_len)) =
-                find_first_in_str_ci(&window, query, query_lower, is_ascii)
+                find_first_in_str(&window, query, query_lower, is_ascii, case_sensitive)
             {
                 if m_off < tail.len() {
                     let abs_m = tail_abs_start + m_off;
@@ -184,7 +274,9 @@ fn find_forward_range(
             }
         }
 
-        if let Some((m_off, m_len)) = find_first_in_str_ci(seg, query, query_lower, is_ascii) {
+        if let Some((m_off, m_len)) =
+            find_first_in_str(seg, query, query_lower, is_ascii, case_sensitive)
+        {
             let abs_m = abs_pos + m_off;
             if abs_m + m_len <= e {
                 return Some((abs_m, abs_m + m_len));
@@ -233,6 +325,7 @@ fn find_backward_range(
     query: &str,
     query_lower: &str,
     is_ascii: bool,
+    case_sensitive: bool,
 ) -> Option<(usize, usize)> {
     let s = buf.clamp_char_boundary(start_byte);
     let e = buf.clamp_char_boundary(end_byte);
@@ -240,10 +333,17 @@ fn find_backward_range(
         return None;
     }
 
-    let max_match_bytes = if is_ascii {
+    let q_chars = if case_sensitive {
+        query.chars().count()
+    } else {
+        query_lower.chars().count()
+    };
+    let max_match_bytes = if case_sensitive {
+        query.len()
+    } else if is_ascii {
         query_lower.len()
     } else {
-        query_lower.chars().count().saturating_mul(4).max(4)
+        q_chars.saturating_mul(4).max(4)
     };
     let overlap_cap = max_match_bytes.saturating_sub(1);
 
@@ -252,7 +352,7 @@ fn find_backward_range(
 
     if sp == ep {
         let seg = &buf.pages()[sp].buf[sl..el];
-        return find_last_in_str_ci(seg, query, query_lower, is_ascii)
+        return find_last_in_str(seg, query, query_lower, is_ascii, case_sensitive)
             .map(|(off, len)| (s + off, s + off + len));
     }
 
@@ -281,7 +381,8 @@ fn find_backward_range(
             window.clear();
             window.push_str(&seg[tail_cut..]);
             window.push_str(&head_next);
-            if let Some((m_off, m_len)) = find_last_in_str_ci(&window, query, query_lower, is_ascii)
+            if let Some((m_off, m_len)) =
+                find_last_in_str(&window, query, query_lower, is_ascii, case_sensitive)
             {
                 let abs_m = seg_start_abs + tail_cut + m_off;
                 if abs_m >= s && abs_m + m_len <= e {
@@ -291,7 +392,9 @@ fn find_backward_range(
         }
 
         if best.is_none() {
-            if let Some((m_off, m_len)) = find_last_in_str_ci(seg, query, query_lower, is_ascii) {
+            if let Some((m_off, m_len)) =
+                find_last_in_str(seg, query, query_lower, is_ascii, case_sensitive)
+            {
                 let abs_m = seg_start_abs + m_off;
                 if abs_m >= s && abs_m + m_len <= e {
                     best = Some((abs_m, abs_m + m_len));
@@ -307,7 +410,7 @@ fn find_backward_range(
             let mut combined = String::with_capacity(seg.len().min(overlap_cap) + head_next.len());
             let take = seg
                 .char_indices()
-                .nth(query_lower.chars().count())
+                .nth(q_chars)
                 .map(|(i, _)| i)
                 .unwrap_or(seg.len());
             combined.push_str(&seg[..take]);
@@ -338,31 +441,59 @@ pub fn find_text(
     from_byte: usize,
     forward: bool,
     wrap: bool,
+    case_sensitive: bool,
 ) -> Option<(usize, usize)> {
     if query.is_empty() || buf.byte_len() == 0 {
         return None;
     }
     let is_ascii = query.is_ascii();
-    let query_lower = fold_str_lower(query);
-    if query_lower.is_empty() {
-        return None;
-    }
+    let query_lower = if case_sensitive {
+        String::new()
+    } else {
+        let q = fold_str_lower(query);
+        if q.is_empty() {
+            return None;
+        }
+        q
+    };
 
     let origin = buf.clamp_char_boundary(from_byte);
     if forward {
-        if let Some(hit) =
-            find_forward_range(buf, origin, buf.byte_len(), query, &query_lower, is_ascii)
-        {
+        if let Some(hit) = find_forward_range(
+            buf,
+            origin,
+            buf.byte_len(),
+            query,
+            &query_lower,
+            is_ascii,
+            case_sensitive,
+        ) {
             return Some(hit);
         }
         if wrap && origin > 0 {
             let wrap_end = (origin + query.len().saturating_mul(4)).min(buf.byte_len());
-            return find_forward_range(buf, 0, wrap_end, query, &query_lower, is_ascii);
+            return find_forward_range(
+                buf,
+                0,
+                wrap_end,
+                query,
+                &query_lower,
+                is_ascii,
+                case_sensitive,
+            );
         }
         None
     } else {
         if origin > 0 {
-            if let Some(hit) = find_backward_range(buf, 0, origin, query, &query_lower, is_ascii) {
+            if let Some(hit) = find_backward_range(
+                buf,
+                0,
+                origin,
+                query,
+                &query_lower,
+                is_ascii,
+                case_sensitive,
+            ) {
                 return Some(hit);
             }
         }
@@ -375,20 +506,28 @@ pub fn find_text(
                 query,
                 &query_lower,
                 is_ascii,
+                case_sensitive,
             );
         }
         None
     }
 }
 
-pub fn matches_exact_ci(
+pub fn matches_exact(
     buf: &PagedBuffer,
     start_byte: usize,
     end_byte: usize,
     query: &str,
+    case_sensitive: bool,
 ) -> bool {
     if query.is_empty() || end_byte <= start_byte {
         return false;
+    }
+    if case_sensitive {
+        if end_byte - start_byte != query.len() {
+            return false;
+        }
+        return buf.slice_to_string(start_byte, end_byte) == query;
     }
     if end_byte - start_byte > query.len().saturating_mul(4) + 4 {
         return false;
@@ -403,6 +542,7 @@ fn for_each_match_forward<F>(
     query: &str,
     query_lower: &str,
     is_ascii: bool,
+    case_sensitive: bool,
     mut on_match: F,
 ) where
     F: FnMut(usize, usize) -> bool,
@@ -411,13 +551,19 @@ fn for_each_match_forward<F>(
         return;
     }
 
-    let max_match_bytes = if is_ascii {
+    let q_chars = if case_sensitive {
+        query.chars().count()
+    } else {
+        query_lower.chars().count()
+    };
+    let max_match_bytes = if case_sensitive {
+        query.len()
+    } else if is_ascii {
         query_lower.len()
     } else {
-        query_lower.chars().count().saturating_mul(4).max(4)
+        q_chars.saturating_mul(4).max(4)
     };
     let overlap_cap = max_match_bytes.saturating_sub(1);
-    let q_chars = query_lower.chars().count();
 
     let mut abs_pos = 0usize;
     let mut min_allowed_abs = 0usize;
@@ -447,9 +593,13 @@ fn for_each_match_forward<F>(
 
             let mut w_off = min_allowed_abs.saturating_sub(tail_abs_start);
             while w_off < tail.len() {
-                let Some((rel_off, m_len)) =
-                    find_first_in_str_ci(&window[w_off..], query, query_lower, is_ascii)
-                else {
+                let Some((rel_off, m_len)) = find_first_in_str(
+                    &window[w_off..],
+                    query,
+                    query_lower,
+                    is_ascii,
+                    case_sensitive,
+                ) else {
                     break;
                 };
                 let abs_m_off = w_off + rel_off;
@@ -460,10 +610,7 @@ fn for_each_match_forward<F>(
                 let step = if m_len > 0 {
                     m_len
                 } else {
-                    window[abs_m_off..]
-                        .chars()
-                        .next()
-                        .map_or(1, char::len_utf8)
+                    window[abs_m_off..].chars().next().map_or(1, char::len_utf8)
                 };
                 let me = ms + m_len;
                 min_allowed_abs = ms + step;
@@ -476,9 +623,13 @@ fn for_each_match_forward<F>(
 
         let mut seg_pos = min_allowed_abs.saturating_sub(abs_pos);
         while seg_pos < seg.len() {
-            let Some((rel_off, m_len)) =
-                find_first_in_str_ci(&seg[seg_pos..], query, query_lower, is_ascii)
-            else {
+            let Some((rel_off, m_len)) = find_first_in_str(
+                &seg[seg_pos..],
+                query,
+                query_lower,
+                is_ascii,
+                case_sensitive,
+            ) else {
                 break;
             };
             let local_m = seg_pos + rel_off;
@@ -486,10 +637,7 @@ fn for_each_match_forward<F>(
             let step = if m_len > 0 {
                 m_len
             } else {
-                seg[local_m..]
-                    .chars()
-                    .next()
-                    .map_or(1, char::len_utf8)
+                seg[local_m..].chars().next().map_or(1, char::len_utf8)
             };
             let me = ms + m_len;
             min_allowed_abs = ms + step;
@@ -542,28 +690,41 @@ pub fn match_stats(
     sel_start: usize,
     sel_end: usize,
     max_cap: usize,
+    case_sensitive: bool,
 ) -> (usize, usize) {
     if query.is_empty() || buf.byte_len() == 0 {
         return (0, 0);
     }
     let is_ascii = query.is_ascii();
-    let query_lower = fold_str_lower(query);
-    if query_lower.is_empty() {
-        return (0, 0);
-    }
+    let query_lower = if case_sensitive {
+        String::new()
+    } else {
+        let q = fold_str_lower(query);
+        if q.is_empty() {
+            return (0, 0);
+        }
+        q
+    };
 
     let s_min = sel_start.min(sel_end);
     let s_max = sel_start.max(sel_end);
     let mut total = 0usize;
     let mut current = 0usize;
 
-    for_each_match_forward(buf, query, &query_lower, is_ascii, |ms, me| {
-        total += 1;
-        if ms == s_min && me == s_max {
-            current = total;
-        }
-        !(total >= max_cap && me > s_max)
-    });
+    for_each_match_forward(
+        buf,
+        query,
+        &query_lower,
+        is_ascii,
+        case_sensitive,
+        |ms, me| {
+            total += 1;
+            if ms == s_min && me == s_max {
+                current = total;
+            }
+            !(total >= max_cap && me > s_max)
+        },
+    );
 
     (current, total)
 }
@@ -572,38 +733,51 @@ pub fn build_replace_all(
     buf: &PagedBuffer,
     query: &str,
     replacement: &str,
+    case_sensitive: bool,
 ) -> Option<(String, usize)> {
     if query.is_empty() || buf.byte_len() == 0 {
         return None;
     }
     let is_ascii = query.is_ascii();
-    let query_lower = fold_str_lower(query);
-    if query_lower.is_empty() {
-        return None;
-    }
+    let query_lower = if case_sensitive {
+        String::new()
+    } else {
+        let q = fold_str_lower(query);
+        if q.is_empty() {
+            return None;
+        }
+        q
+    };
 
     let mut out = String::new();
     let mut scratch = String::new();
     let mut count = 0usize;
     let mut last = 0usize;
 
-    for_each_match_forward(buf, query, &query_lower, is_ascii, |ms, me| {
-        if count == 0 {
-            out.reserve(buf.byte_len());
-        }
-        if ms > last {
-            buf.copy_range_into(last, ms, &mut scratch);
-            out.push_str(&scratch);
-        }
-        out.push_str(replacement);
-        count += 1;
-        last = if me > ms {
-            me
-        } else {
-            buf.next_char_boundary(ms)
-        };
-        true
-    });
+    for_each_match_forward(
+        buf,
+        query,
+        &query_lower,
+        is_ascii,
+        case_sensitive,
+        |ms, me| {
+            if count == 0 {
+                out.reserve(buf.byte_len());
+            }
+            if ms > last {
+                buf.copy_range_into(last, ms, &mut scratch);
+                out.push_str(&scratch);
+            }
+            out.push_str(replacement);
+            count += 1;
+            last = if me > ms {
+                me
+            } else {
+                buf.next_char_boundary(ms)
+            };
+            true
+        },
+    );
 
     if count == 0 {
         return None;

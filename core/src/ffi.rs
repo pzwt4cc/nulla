@@ -1,6 +1,6 @@
 use crate::edit::NullaDoc;
 use crate::syntax::SUPPORTED_LANGUAGES;
-use crate::types::{MoveDir, ViewportSnapshot};
+use crate::types::{MoveDir, ViewportSnapshot, VisBracket, VisMatch};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::ptr;
 use std::slice;
@@ -134,6 +134,17 @@ pub unsafe extern "C" fn nulla_doc_line_count(doc: *const NullaDoc) -> usize {
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn nulla_doc_total_vis_rows(doc: *mut NullaDoc, wrap_cols: usize) -> usize {
+    if doc.is_null() {
+        return 1;
+    }
+    catch_unwind(AssertUnwindSafe(|| unsafe {
+        (*doc).total_vis_rows(wrap_cols)
+    }))
+    .unwrap_or(1)
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn nulla_doc_max_line_cols_hint(doc: *const NullaDoc) -> usize {
     if doc.is_null() {
         return 0;
@@ -224,7 +235,9 @@ pub unsafe extern "C" fn nulla_doc_refresh_auto_language(
         return false;
     }
     catch_unwind(AssertUnwindSafe(|| unsafe {
-        with_lossy_str(path_ptr, path_len, |path| (*doc).refresh_auto_language(path))
+        with_lossy_str(path_ptr, path_len, |path| {
+            (*doc).refresh_auto_language(path)
+        })
     }))
     .unwrap_or(false)
 }
@@ -382,12 +395,56 @@ pub unsafe extern "C" fn nulla_doc_byte_to_line_vis_col(
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn nulla_doc_cursor_vis_pos_wrapped(
+    doc: *mut NullaDoc,
+    wrap_cols: usize,
+    out_vis_row_0: *mut usize,
+    out_vis_col_0: *mut usize,
+) {
+    unsafe {
+        if !out_vis_row_0.is_null() {
+            *out_vis_row_0 = 0;
+        }
+        if !out_vis_col_0.is_null() {
+            *out_vis_col_0 = 0;
+        }
+    }
+    if doc.is_null() {
+        return;
+    }
+    let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
+        let (r, c) = (*doc).cursor_vis_pos_wrapped(wrap_cols);
+        if !out_vis_row_0.is_null() {
+            *out_vis_row_0 = r;
+        }
+        if !out_vis_col_0.is_null() {
+            *out_vis_col_0 = c;
+        }
+    }));
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn nulla_doc_line_start_byte(doc: *const NullaDoc, line_0: usize) -> usize {
     if doc.is_null() {
         return 0;
     }
     catch_unwind(AssertUnwindSafe(|| unsafe {
         (*doc).buf.line_start_byte(line_0)
+    }))
+    .unwrap_or(0)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn nulla_doc_vis_row_to_logical_line(
+    doc: *mut NullaDoc,
+    vis_row_0: usize,
+    wrap_cols: usize,
+) -> usize {
+    if doc.is_null() {
+        return 0;
+    }
+    catch_unwind(AssertUnwindSafe(|| unsafe {
+        (*doc).vis_row_to_logical_line(vis_row_0, wrap_cols)
     }))
     .unwrap_or(0)
 }
@@ -477,6 +534,22 @@ pub unsafe extern "C" fn nulla_doc_hit_test_byte(
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn nulla_doc_hit_test_wrapped(
+    doc: *mut NullaDoc,
+    wrap_cols: usize,
+    vis_row_0: usize,
+    vis_col_0: usize,
+) -> usize {
+    if doc.is_null() {
+        return 0;
+    }
+    catch_unwind(AssertUnwindSafe(|| unsafe {
+        (*doc).hit_test_wrapped(wrap_cols, vis_row_0, vis_col_0)
+    }))
+    .unwrap_or(0)
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn nulla_doc_select_word_at(
     doc: *mut NullaDoc,
     line_0: usize,
@@ -487,6 +560,21 @@ pub unsafe extern "C" fn nulla_doc_select_word_at(
     }
     let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
         (*doc).select_word_at(line_0, vis_col_0);
+    }));
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn nulla_doc_select_word_wrapped(
+    doc: *mut NullaDoc,
+    wrap_cols: usize,
+    vis_row_0: usize,
+    vis_col_0: usize,
+) {
+    if doc.is_null() {
+        return;
+    }
+    let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
+        (*doc).select_word_wrapped(wrap_cols, vis_row_0, vis_col_0);
     }));
 }
 
@@ -516,6 +604,7 @@ pub unsafe extern "C" fn nulla_doc_move_cursor(
     dir: i32,
     extend: bool,
     page_lines: usize,
+    wrap_cols: usize,
 ) {
     if doc.is_null() {
         return;
@@ -524,7 +613,7 @@ pub unsafe extern "C" fn nulla_doc_move_cursor(
         return;
     };
     let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
-        (*doc).move_cursor(d, extend, page_lines);
+        (*doc).move_cursor_wrapped(d, extend, page_lines, wrap_cols);
     }));
 }
 
@@ -725,12 +814,15 @@ pub unsafe extern "C" fn nulla_doc_find(
     q_len: usize,
     forward: bool,
     wrap: bool,
+    case_sensitive: bool,
 ) -> bool {
     if doc.is_null() {
         return false;
     }
     catch_unwind(AssertUnwindSafe(|| unsafe {
-        with_lossy_str(q_ptr, q_len, |q| (*doc).find(q, forward, wrap))
+        with_lossy_str(q_ptr, q_len, |q| {
+            (*doc).find(q, forward, wrap, case_sensitive)
+        })
     }))
     .unwrap_or(false)
 }
@@ -740,6 +832,7 @@ pub unsafe extern "C" fn nulla_doc_match_stats(
     doc: *const NullaDoc,
     q_ptr: *const u8,
     q_len: usize,
+    case_sensitive: bool,
     out_cur: *mut usize,
     out_total: *mut usize,
 ) {
@@ -755,7 +848,7 @@ pub unsafe extern "C" fn nulla_doc_match_stats(
         return;
     }
     let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
-        let (cur, tot) = with_lossy_str(q_ptr, q_len, |q| (*doc).match_stats(q));
+        let (cur, tot) = with_lossy_str(q_ptr, q_len, |q| (*doc).match_stats(q, case_sensitive));
         if !out_cur.is_null() {
             *out_cur = cur;
         }
@@ -772,6 +865,7 @@ pub unsafe extern "C" fn nulla_doc_replace_current_and_find(
     q_len: usize,
     r_ptr: *const u8,
     r_len: usize,
+    case_sensitive: bool,
     ts_ms: u64,
 ) -> bool {
     if doc.is_null() {
@@ -779,7 +873,9 @@ pub unsafe extern "C" fn nulla_doc_replace_current_and_find(
     }
     catch_unwind(AssertUnwindSafe(|| unsafe {
         with_lossy_str(q_ptr, q_len, |q| {
-            with_lossy_str(r_ptr, r_len, |r| (*doc).replace_current_and_find(q, r, ts_ms))
+            with_lossy_str(r_ptr, r_len, |r| {
+                (*doc).replace_current_and_find(q, r, case_sensitive, ts_ms)
+            })
         })
     }))
     .unwrap_or(false)
@@ -792,6 +888,7 @@ pub unsafe extern "C" fn nulla_doc_replace_all(
     q_len: usize,
     r_ptr: *const u8,
     r_len: usize,
+    case_sensitive: bool,
     ts_ms: u64,
 ) -> usize {
     if doc.is_null() {
@@ -799,7 +896,9 @@ pub unsafe extern "C" fn nulla_doc_replace_all(
     }
     catch_unwind(AssertUnwindSafe(|| unsafe {
         with_lossy_str(q_ptr, q_len, |q| {
-            with_lossy_str(r_ptr, r_len, |r| (*doc).replace_all(q, r, ts_ms))
+            with_lossy_str(r_ptr, r_len, |r| {
+                (*doc).replace_all(q, r, case_sensitive, ts_ms)
+            })
         })
     }))
     .unwrap_or(0)
@@ -812,6 +911,7 @@ pub unsafe extern "C" fn nulla_doc_build_viewport(
     line_count: usize,
     first_vis_col: usize,
     max_vis_cols: usize,
+    wrap_cols: usize,
     include_guides: bool,
     out_snap: *mut ViewportSnapshot,
 ) -> bool {
@@ -819,16 +919,73 @@ pub unsafe extern "C" fn nulla_doc_build_viewport(
         return false;
     }
     catch_unwind(AssertUnwindSafe(|| unsafe {
-        *out_snap = (*doc).build_viewport(
-            first_line,
-            line_count,
-            first_vis_col,
-            max_vis_cols,
-            include_guides,
-        );
+        *out_snap = if wrap_cols == 0 {
+            (*doc).build_viewport(
+                first_line,
+                line_count,
+                first_vis_col,
+                max_vis_cols,
+                include_guides,
+            )
+        } else {
+            (*doc).build_viewport_wrapped(first_line, line_count, wrap_cols, include_guides)
+        };
         true
     }))
     .unwrap_or(false)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn nulla_doc_collect_viewport_matches(
+    doc: *mut NullaDoc,
+    q_ptr: *const u8,
+    q_len: usize,
+    case_sensitive: bool,
+    out_ptr: *mut *const VisMatch,
+    out_count: *mut usize,
+) {
+    unsafe {
+        if !out_ptr.is_null() {
+            *out_ptr = ptr::null();
+        }
+        if !out_count.is_null() {
+            *out_count = 0;
+        }
+    }
+    if doc.is_null() || q_ptr.is_null() || q_len == 0 {
+        return;
+    }
+    let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
+        with_lossy_str(q_ptr, q_len, |q| {
+            let matches = (*doc).collect_viewport_matches(q, case_sensitive);
+            if !out_ptr.is_null() {
+                *out_ptr = matches.as_ptr();
+            }
+            if !out_count.is_null() {
+                *out_count = matches.len();
+            }
+        });
+    }));
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn nulla_doc_viewport_matching_brackets(
+    doc: *const NullaDoc,
+    out_items: *mut VisBracket,
+    max_items: usize,
+) -> usize {
+    if doc.is_null() || out_items.is_null() || max_items == 0 {
+        return 0;
+    }
+    catch_unwind(AssertUnwindSafe(|| unsafe {
+        let (items, count) = (*doc).viewport_matching_brackets();
+        let copy_n = count.min(max_items).min(2);
+        for (i, item) in items.iter().take(copy_n).enumerate() {
+            *out_items.add(i) = *item;
+        }
+        copy_n
+    }))
+    .unwrap_or(0)
 }
 
 #[no_mangle]

@@ -31,6 +31,23 @@ pub struct VisGuide {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
+pub struct VisMatch {
+    pub vis_row_idx: u32,
+    pub start_vis_col: u32,
+    pub end_vis_col: u32,
+    pub is_active: u8,
+    pub _pad: [u8; 3],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct VisBracket {
+    pub vis_row_idx: u32,
+    pub vis_col: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct VisLine {
     pub line_idx: usize,
     pub text_offset: u32,
@@ -46,7 +63,7 @@ pub struct VisLine {
     pub has_selection: u8,
     pub sel_before_slice: u8,
     pub eol_selected: u8,
-    pub _pad: u8,
+    pub is_wrap_cont: u8,
 }
 
 #[repr(C)]
@@ -121,7 +138,11 @@ pub fn char_vis_width(ch: char, cur_vis_col: usize) -> usize {
     if ch == '\t' {
         TAB_STOP - (cur_vis_col % TAB_STOP)
     } else if ch.is_ascii() {
-        if ch.is_ascii_control() { 0 } else { 1 }
+        if ch.is_ascii_control() {
+            0
+        } else {
+            1
+        }
     } else if is_zero_width_char(ch) {
         0
     } else if is_wide_char(ch) {

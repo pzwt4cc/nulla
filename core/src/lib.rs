@@ -5,6 +5,7 @@ pub mod indent;
 pub mod search;
 pub mod syntax;
 pub mod types;
+pub mod wrap;
 
 #[cfg(test)]
 mod tests {
@@ -57,18 +58,101 @@ mod tests {
         let repeated = "Hello Привет world\n".repeat(1500);
         doc.set_text(repeated.as_bytes(), "notes.txt");
 
-        assert!(doc.find("привет", true, true));
-        let (cur, total) = doc.match_stats("ПРИВЕТ");
+        assert!(doc.find("привет", true, true, false));
+        let (cur, total) = doc.match_stats("ПРИВЕТ", false);
         assert_eq!(cur, 1);
         assert_eq!(total, 1500);
 
-        let replaced = doc.replace_all("привет", "Мир", 200);
+        let replaced = doc.replace_all("привет", "Мир", false, 200);
         assert_eq!(replaced, 1500);
-        let (_, after_total) = doc.match_stats("привет");
+        let (_, after_total) = doc.match_stats("привет", false);
         assert_eq!(after_total, 0);
         assert!(doc.undo());
-        let (_, restored_total) = doc.match_stats("привет");
+        let (_, restored_total) = doc.match_stats("привет", false);
         assert_eq!(restored_total, 1500);
+    }
+
+    #[test]
+    fn case_sensitive_search_and_visible_matches() {
+        let mut doc = NullaDoc::new();
+        doc.set_text(b"Foo foo FOO foo", "main.txt");
+
+        assert_eq!(doc.match_stats("Foo", true), (0, 1));
+        assert_eq!(doc.match_stats("foo", true), (0, 2));
+        assert_eq!(doc.match_stats("Foo", false), (0, 4));
+
+        assert!(doc.find("foo", true, true, true));
+        assert_eq!(doc.selection_range(), (4, 7));
+        assert_eq!(doc.match_stats("foo", true), (1, 2));
+
+        let _ = doc.build_viewport(0, 5, 0, 80, false);
+        let vis_cs = doc.collect_viewport_matches("foo", true);
+        assert_eq!(vis_cs.len(), 2);
+        assert_eq!(vis_cs[0].is_active, 1);
+        assert_eq!(vis_cs[1].is_active, 0);
+
+        let vis_ci = doc.collect_viewport_matches("foo", false);
+        assert_eq!(vis_ci.len(), 4);
+    }
+
+    #[test]
+    fn matching_brackets_detection() {
+        let mut doc = NullaDoc::new();
+        doc.set_text(b"fn a() { [1, (2)] }", "main.rs");
+
+        doc.set_selection(7, 7);
+        assert_eq!(doc.matching_brackets(), Some((7, 18)));
+
+        doc.set_selection(19, 19);
+        assert_eq!(doc.matching_brackets(), Some((18, 7)));
+
+        doc.set_selection(13, 13);
+        assert_eq!(doc.matching_brackets(), Some((13, 15)));
+
+        let _ = doc.build_viewport(0, 5, 0, 80, false);
+        let (items, count) = doc.viewport_matching_brackets();
+        assert_eq!(count, 2);
+        assert_eq!((items[0].vis_row_idx, items[0].vis_col), (0, 13));
+        assert_eq!((items[1].vis_row_idx, items[1].vis_col), (0, 15));
+
+        doc.set_text(b"(", "main.rs");
+        doc.set_selection(0, 0);
+        assert_eq!(doc.matching_brackets(), None);
+    }
+
+    #[test]
+    fn word_wrap_viewport_cursor_and_matches() {
+        let mut doc = NullaDoc::new();
+        doc.set_text(b"alpha beta gamma\nsecond", "notes.txt");
+        assert_eq!(doc.total_vis_rows(10), 3);
+
+        let snap = doc.build_viewport_wrapped(0, 10, 10, false);
+        assert_eq!(snap.line_count, 3);
+        let lines = unsafe { std::slice::from_raw_parts(snap.lines, snap.line_count) };
+        assert_eq!(lines[0].is_wrap_cont, 0);
+        assert_eq!(lines[1].is_wrap_cont, 1);
+        assert_eq!(lines[1].line_idx, 0);
+        assert_eq!(lines[2].is_wrap_cont, 0);
+        assert_eq!(lines[2].line_idx, 1);
+
+        doc.set_selection(12, 12);
+        assert_eq!(doc.cursor_vis_pos_wrapped(10), (1, 6));
+        doc.move_cursor_wrapped(MoveDir::Up, false, 10, 10);
+        assert_eq!(doc.cursor_vis_pos_wrapped(10), (0, 5));
+        doc.move_cursor_wrapped(MoveDir::Down, false, 10, 10);
+        assert_eq!(doc.cursor_vis_pos_wrapped(10), (1, 6));
+        doc.move_cursor_wrapped(MoveDir::Down, false, 10, 10);
+        assert_eq!(doc.cursor_vis_pos_wrapped(10), (2, 6));
+
+        let _ = doc.build_viewport_wrapped(0, 10, 10, false);
+        let matches = doc.collect_viewport_matches("a", true);
+        assert!(!matches.is_empty());
+
+        let huge = "x".repeat(50_000);
+        doc.set_text(huge.as_bytes(), "huge.txt");
+        assert_eq!(doc.total_vis_rows(100), 500);
+        let huge_snap = doc.build_viewport_wrapped(10, 5, 100, false);
+        assert_eq!(huge_snap.line_count, 5);
     }
 
     #[test]
@@ -203,16 +287,16 @@ mod tests {
         let mut raw = "xxxx".repeat(4500);
         raw.push_str("aaaa");
         doc.set_text(raw.as_bytes(), "big.txt");
-        let (cur, total) = doc.match_stats("AA");
+        let (cur, total) = doc.match_stats("AA", false);
         assert_eq!(cur, 0);
         assert_eq!(total, 2);
 
         let line_hit = "needle_gap_".repeat(900);
         doc.set_text(line_hit.as_bytes(), "big2.txt");
-        let (_, hits) = doc.match_stats("NEEDLE");
+        let (_, hits) = doc.match_stats("NEEDLE", false);
         assert_eq!(hits, 900);
-        assert_eq!(doc.replace_all("needle", "ok", 500), 900);
-        let (_, after) = doc.match_stats("needle");
+        assert_eq!(doc.replace_all("needle", "ok", false, 500), 900);
+        let (_, after) = doc.match_stats("needle", false);
         assert_eq!(after, 0);
     }
 
@@ -319,7 +403,10 @@ mod tests {
         doc.cursor = 3;
         doc.anchor = 3;
         doc.insert_newline_auto_indent(70);
-        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "  {\n      \n  }");
+        assert_eq!(
+            doc.buf.slice_to_string(0, doc.buf.byte_len()),
+            "  {\n      \n  }"
+        );
         assert_eq!(doc.cursor, 10);
         assert!(doc.undo());
         assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "  {}");

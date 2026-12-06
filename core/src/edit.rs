@@ -4,7 +4,7 @@ use crate::buffer::PagedBuffer;
 use crate::indent::IndentState;
 use crate::search;
 use crate::syntax::{detect_language, tokenize_window, LangId, SyntaxState};
-use crate::types::{MoveDir, ViewportSnapshot, VisGuide, VisLine, VisToken, TAB_STOP};
+use crate::types::{MoveDir, ViewportSnapshot, VisGuide, VisLine, VisMatch, VisToken, TAB_STOP};
 use std::io;
 use std::path::Path;
 
@@ -17,14 +17,22 @@ pub struct NullaDoc {
     pub syntax_enabled: bool,
     pub syntax_state: SyntaxState,
     pub indent_state: IndentState,
-    scratch_utf8: String,
-    scratch_slice: String,
-    scratch_line_prefix: String,
-    scratch_lines: Vec<VisLine>,
-    scratch_tokens: Vec<VisToken>,
-    scratch_prefix_tokens: Vec<VisToken>,
-    scratch_guides: Vec<VisGuide>,
-    scratch_guide_offs: Vec<(u32, u32)>,
+    pub(crate) wrap_rev: u64,
+    pub(crate) wrap_cols: usize,
+    pub(crate) wrap_row_offsets: Vec<usize>,
+    pub(crate) wrap_total_rows: usize,
+    pub(crate) scratch_utf8: String,
+    pub(crate) scratch_slice: String,
+    pub(crate) scratch_line_prefix: String,
+    pub(crate) scratch_line_full: String,
+    pub(crate) scratch_lines: Vec<VisLine>,
+    pub(crate) scratch_tokens: Vec<VisToken>,
+    pub(crate) scratch_prefix_tokens: Vec<VisToken>,
+    pub(crate) scratch_guides: Vec<VisGuide>,
+    pub(crate) scratch_guide_offs: Vec<(u32, u32)>,
+    pub(crate) scratch_row_spans: Vec<(usize, usize)>,
+    pub(crate) scratch_matches: Vec<VisMatch>,
+    pub(crate) scratch_match_offs: Vec<(usize, usize)>,
     pub last_string_result: String,
 }
 
@@ -45,14 +53,22 @@ impl NullaDoc {
             syntax_enabled: true,
             syntax_state: SyntaxState::new(),
             indent_state: IndentState::new(),
+            wrap_rev: u64::MAX,
+            wrap_cols: 0,
+            wrap_row_offsets: Vec::new(),
+            wrap_total_rows: 1,
             scratch_utf8: String::new(),
             scratch_slice: String::new(),
             scratch_line_prefix: String::new(),
+            scratch_line_full: String::new(),
             scratch_lines: Vec::new(),
             scratch_tokens: Vec::new(),
             scratch_prefix_tokens: Vec::new(),
             scratch_guides: Vec::new(),
             scratch_guide_offs: Vec::new(),
+            scratch_row_spans: Vec::new(),
+            scratch_matches: Vec::new(),
+            scratch_match_offs: Vec::new(),
             last_string_result: String::new(),
         }
     }
@@ -72,6 +88,9 @@ impl NullaDoc {
         if self.scratch_line_prefix.capacity() > MAX_STR_CAP {
             self.scratch_line_prefix = String::new();
         }
+        if self.scratch_line_full.capacity() > MAX_STR_CAP {
+            self.scratch_line_full = String::new();
+        }
         if self.scratch_lines.capacity() > MAX_VEC_CAP {
             self.scratch_lines = Vec::new();
         }
@@ -87,6 +106,15 @@ impl NullaDoc {
         if self.scratch_guide_offs.capacity() > MAX_VEC_CAP {
             self.scratch_guide_offs = Vec::new();
         }
+        if self.scratch_row_spans.capacity() > MAX_VEC_CAP {
+            self.scratch_row_spans = Vec::new();
+        }
+        if self.scratch_matches.capacity() > MAX_VEC_CAP {
+            self.scratch_matches = Vec::new();
+        }
+        if self.scratch_match_offs.capacity() > MAX_VEC_CAP {
+            self.scratch_match_offs = Vec::new();
+        }
     }
 
     pub fn clear(&mut self) {
@@ -97,6 +125,8 @@ impl NullaDoc {
         self.lang = LangId::Plain;
         self.syntax_state.invalidate();
         self.indent_state.invalidate();
+        self.wrap_cols = 0;
+        self.wrap_row_offsets.clear();
         self.shrink_oversized_scratch();
     }
 
@@ -107,6 +137,8 @@ impl NullaDoc {
         self.desired_vis_col = None;
         self.syntax_state.invalidate();
         self.indent_state.invalidate();
+        self.wrap_cols = 0;
+        self.wrap_row_offsets.clear();
         self.shrink_oversized_scratch();
         let sample_end = self.buf.clamp_char_boundary(4096.min(self.buf.byte_len()));
         let sample = self.buf.slice_to_string(0, sample_end);
@@ -133,6 +165,8 @@ impl NullaDoc {
         self.desired_vis_col = None;
         self.syntax_state.invalidate();
         self.indent_state.invalidate();
+        self.wrap_cols = 0;
+        self.wrap_row_offsets.clear();
         self.shrink_oversized_scratch();
         let sample_end = self.buf.clamp_char_boundary(4096.min(self.buf.byte_len()));
         let sample = self.buf.slice_to_string(0, sample_end);
@@ -411,7 +445,7 @@ impl NullaDoc {
         self.finish_move(new_pos, extend);
     }
 
-    fn finish_move(&mut self, new_pos: usize, extend: bool) {
+    pub(crate) fn finish_move(&mut self, new_pos: usize, extend: bool) {
         self.cursor = self.buf.clamp_char_boundary(new_pos);
         if !extend {
             self.anchor = self.cursor;
@@ -1392,7 +1426,7 @@ impl NullaDoc {
         }
     }
 
-    pub fn find(&mut self, query: &str, forward: bool, wrap: bool) -> bool {
+    pub fn find(&mut self, query: &str, forward: bool, wrap: bool, case_sensitive: bool) -> bool {
         if query.is_empty() {
             return false;
         }
@@ -1408,7 +1442,9 @@ impl NullaDoc {
         } else {
             self.cursor
         };
-        if let Some((ms, me)) = search::find_text(&self.buf, query, origin, forward, wrap) {
+        if let Some((ms, me)) =
+            search::find_text(&self.buf, query, origin, forward, wrap, case_sensitive)
+        {
             self.anchor = ms;
             self.cursor = me;
             self.desired_vis_col = None;
@@ -1418,23 +1454,26 @@ impl NullaDoc {
         }
     }
 
-    pub fn match_stats(&self, query: &str) -> (usize, usize) {
+    pub fn match_stats(&self, query: &str, case_sensitive: bool) -> (usize, usize) {
         let (s, e) = self.selection_range();
-        search::match_stats(&self.buf, query, s, e, 10_000)
+        search::match_stats(&self.buf, query, s, e, 10_000, case_sensitive)
     }
 
     pub fn replace_current_and_find(
         &mut self,
         query: &str,
         replacement: &str,
+        case_sensitive: bool,
         timestamp_ms: u64,
     ) -> bool {
         if query.is_empty() {
             return false;
         }
         let (s, e) = self.selection_range();
-        if !self.has_selection() || !search::matches_exact_ci(&self.buf, s, e, query) {
-            return self.find(query, true, true);
+        if !self.has_selection()
+            || !search::matches_exact(&self.buf, s, e, query, case_sensitive)
+        {
+            return self.find(query, true, true, case_sensitive);
         }
 
         let safe_rep = sanitize_insert(replacement);
@@ -1455,16 +1494,24 @@ impl NullaDoc {
         self.desired_vis_col = None;
         self.syntax_state.invalidate();
 
-        let _ = self.find(query, true, true);
+        let _ = self.find(query, true, true, case_sensitive);
         true
     }
 
-    pub fn replace_all(&mut self, query: &str, replacement: &str, timestamp_ms: u64) -> usize {
+    pub fn replace_all(
+        &mut self,
+        query: &str,
+        replacement: &str,
+        case_sensitive: bool,
+        timestamp_ms: u64,
+    ) -> usize {
         if query.is_empty() {
             return 0;
         }
         let safe_rep = sanitize_insert(replacement);
-        let Some((new_doc, count)) = search::build_replace_all(&self.buf, query, &safe_rep) else {
+        let Some((new_doc, count)) =
+            search::build_replace_all(&self.buf, query, &safe_rep, case_sensitive)
+        else {
             return 0;
         };
         let old_len = self.buf.byte_len();
@@ -1504,6 +1551,7 @@ impl NullaDoc {
         self.scratch_lines.clear();
         self.scratch_tokens.clear();
         self.scratch_guides.clear();
+        self.scratch_row_spans.clear();
 
         let total_lines = self.buf.line_count();
         if total_lines == 0 || req_line_count == 0 || first_line >= total_lines {
@@ -1667,6 +1715,7 @@ impl NullaDoc {
 
             let (guide_offset, guide_count) = self.scratch_guide_offs[i];
 
+            self.scratch_row_spans.push((slice_abs_s, slice_abs_e));
             self.scratch_lines.push(VisLine {
                 line_idx,
                 text_offset,
@@ -1682,7 +1731,7 @@ impl NullaDoc {
                 has_selection: line_has_sel,
                 sel_before_slice,
                 eol_selected,
-                _pad: 0,
+                is_wrap_cont: 0,
             });
         }
 

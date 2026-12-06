@@ -28,6 +28,18 @@ class NullaEditorView : public QQuickPaintedItem {
   Q_PROPERTY(bool showIndentGuides READ showIndentGuides WRITE
                  setShowIndentGuides NOTIFY appearanceChanged)
   Q_PROPERTY(
+      bool wordWrap READ wordWrap WRITE setWordWrap NOTIFY metricsChanged)
+  Q_PROPERTY(QString searchQuery READ searchQuery WRITE setSearchQuery NOTIFY
+                 appearanceChanged)
+  Q_PROPERTY(bool searchCaseSensitive READ searchCaseSensitive WRITE
+                 setSearchCaseSensitive NOTIFY appearanceChanged)
+  Q_PROPERTY(QColor searchMatchColor READ searchMatchColor WRITE
+                 setSearchMatchColor NOTIFY appearanceChanged)
+  Q_PROPERTY(QColor searchMatchActiveColor READ searchMatchActiveColor WRITE
+                 setSearchMatchActiveColor NOTIFY appearanceChanged)
+  Q_PROPERTY(QColor bracketMatchColor READ bracketMatchColor WRITE
+                 setBracketMatchColor NOTIFY appearanceChanged)
+  Q_PROPERTY(
       qreal contentX READ contentX WRITE setContentX NOTIFY scrollChanged)
   Q_PROPERTY(
       qreal contentY READ contentY WRITE setContentY NOTIFY scrollChanged)
@@ -78,6 +90,12 @@ public:
   bool darkMode() const { return m_darkMode; }
   bool showLineNumbers() const { return m_showLineNumbers; }
   bool showIndentGuides() const { return m_showIndentGuides; }
+  bool wordWrap() const { return m_wordWrap; }
+  QString searchQuery() const { return m_searchQuery; }
+  bool searchCaseSensitive() const { return m_searchCaseSensitive; }
+  QColor searchMatchColor() const { return m_searchMatchColor; }
+  QColor searchMatchActiveColor() const { return m_searchMatchActiveColor; }
+  QColor bracketMatchColor() const { return m_bracketMatchColor; }
   qreal contentX() const { return m_contentX; }
   qreal contentY() const { return m_contentY; }
   qreal rightInset() const { return m_rightInset; }
@@ -108,6 +126,12 @@ public:
   void setDarkMode(bool v);
   void setShowLineNumbers(bool v);
   void setShowIndentGuides(bool v);
+  void setWordWrap(bool v);
+  void setSearchQuery(const QString &q);
+  void setSearchCaseSensitive(bool cs);
+  void setSearchMatchColor(const QColor &c);
+  void setSearchMatchActiveColor(const QColor &c);
+  void setBracketMatchColor(const QColor &c);
   void setContentX(qreal v);
   void setContentY(qreal v);
   void setRightInset(qreal v);
@@ -169,10 +193,12 @@ private slots:
 private:
   struct HitPos {
     size_t line = 0;
+    size_t logicalLine = 0;
     size_t visCol = 0;
     size_t byte = 0;
   };
 
+  size_t effectiveWrapCols() const;
   bool wantsShortcut(const QKeyEvent *e) const;
   bool handleKey(QKeyEvent *e);
   HitPos hitAt(const QPointF &pos) const;
@@ -203,6 +229,12 @@ private:
   bool m_darkMode = true;
   bool m_showLineNumbers = true;
   bool m_showIndentGuides = true;
+  bool m_wordWrap = false;
+  QString m_searchQuery;
+  bool m_searchCaseSensitive = false;
+  QColor m_searchMatchColor = QColor(0xe0, 0xaf, 0x68, 56);
+  QColor m_searchMatchActiveColor = QColor(0xe0, 0xaf, 0x68, 128);
+  QColor m_bracketMatchColor = QColor(0x7a, 0xa2, 0xf7, 56);
   qreal m_contentX = 0.0;
   qreal m_contentY = 0.0;
   qreal m_rightInset = 0.0;

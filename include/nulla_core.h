@@ -48,6 +48,19 @@ typedef struct NullaVisGuide {
   uint8_t _pad[3];
 } NullaVisGuide;
 
+typedef struct NullaVisMatch {
+  uint32_t vis_row_idx;
+  uint32_t start_vis_col;
+  uint32_t end_vis_col;
+  uint8_t is_active;
+  uint8_t _pad[3];
+} NullaVisMatch;
+
+typedef struct NullaVisBracket {
+  uint32_t vis_row_idx;
+  uint32_t vis_col;
+} NullaVisBracket;
+
 typedef struct NullaVisLine {
   size_t line_idx;
   uint32_t text_offset;
@@ -63,7 +76,7 @@ typedef struct NullaVisLine {
   uint8_t has_selection;
   uint8_t sel_before_slice;
   uint8_t eol_selected;
-  uint8_t _pad;
+  uint8_t is_wrap_cont;
 } NullaVisLine;
 
 typedef struct NullaViewportSnapshot {
@@ -92,6 +105,7 @@ void nulla_doc_get_text(NullaDoc *doc, const uint8_t **out_ptr,
 
 size_t nulla_doc_byte_len(const NullaDoc *doc);
 size_t nulla_doc_line_count(const NullaDoc *doc);
+size_t nulla_doc_total_vis_rows(NullaDoc *doc, size_t wrap_cols);
 size_t nulla_doc_max_line_cols_hint(const NullaDoc *doc);
 uint64_t nulla_doc_revision(const NullaDoc *doc);
 bool nulla_doc_is_modified(const NullaDoc *doc);
@@ -123,7 +137,12 @@ void nulla_doc_cursor_pos(const NullaDoc *doc, size_t *out_line_1,
                           size_t *out_col_1, size_t *out_vis_col_0);
 void nulla_doc_byte_to_line_vis_col(const NullaDoc *doc, size_t byte_pos,
                                     size_t *out_line_0, size_t *out_vis_col_0);
+void nulla_doc_cursor_vis_pos_wrapped(NullaDoc *doc, size_t wrap_cols,
+                                      size_t *out_vis_row_0,
+                                      size_t *out_vis_col_0);
 size_t nulla_doc_line_start_byte(const NullaDoc *doc, size_t line_0);
+size_t nulla_doc_vis_row_to_logical_line(NullaDoc *doc, size_t vis_row_0,
+                                         size_t wrap_cols);
 
 bool nulla_doc_has_selection(const NullaDoc *doc);
 bool nulla_doc_has_single_line_selection(const NullaDoc *doc);
@@ -135,11 +154,15 @@ void nulla_doc_set_selection(NullaDoc *doc, size_t anchor_byte,
 void nulla_doc_select_all(NullaDoc *doc);
 size_t nulla_doc_hit_test_byte(const NullaDoc *doc, size_t line_0,
                                size_t vis_col_0);
+size_t nulla_doc_hit_test_wrapped(NullaDoc *doc, size_t wrap_cols,
+                                  size_t vis_row_0, size_t vis_col_0);
 void nulla_doc_select_word_at(NullaDoc *doc, size_t line_0, size_t vis_col_0);
+void nulla_doc_select_word_wrapped(NullaDoc *doc, size_t wrap_cols,
+                                   size_t vis_row_0, size_t vis_col_0);
 void nulla_doc_select_line_at(NullaDoc *doc, size_t line_0);
 void nulla_doc_select_current_line(NullaDoc *doc);
 void nulla_doc_move_cursor(NullaDoc *doc, int32_t dir, bool extend,
-                           size_t page_lines);
+                           size_t page_lines, size_t wrap_cols);
 
 void nulla_doc_insert_text(NullaDoc *doc, const uint8_t *text_ptr,
                            size_t text_len, uint64_t ts_ms);
@@ -165,20 +188,30 @@ bool nulla_doc_undo(NullaDoc *doc);
 bool nulla_doc_redo(NullaDoc *doc);
 
 bool nulla_doc_find(NullaDoc *doc, const uint8_t *q_ptr, size_t q_len,
-                    bool forward, bool wrap);
+                    bool forward, bool wrap, bool case_sensitive);
 void nulla_doc_match_stats(const NullaDoc *doc, const uint8_t *q_ptr,
-                           size_t q_len, size_t *out_cur, size_t *out_total);
+                           size_t q_len, bool case_sensitive, size_t *out_cur,
+                           size_t *out_total);
 bool nulla_doc_replace_current_and_find(NullaDoc *doc, const uint8_t *q_ptr,
                                         size_t q_len, const uint8_t *r_ptr,
-                                        size_t r_len, uint64_t ts_ms);
+                                        size_t r_len, bool case_sensitive,
+                                        uint64_t ts_ms);
 size_t nulla_doc_replace_all(NullaDoc *doc, const uint8_t *q_ptr, size_t q_len,
                              const uint8_t *r_ptr, size_t r_len,
-                             uint64_t ts_ms);
+                             bool case_sensitive, uint64_t ts_ms);
 
 bool nulla_doc_build_viewport(NullaDoc *doc, size_t first_line,
                               size_t line_count, size_t first_vis_col,
-                              size_t max_vis_cols, bool include_guides,
+                              size_t max_vis_cols, size_t wrap_cols,
+                              bool include_guides,
                               NullaViewportSnapshot *out_snap);
+void nulla_doc_collect_viewport_matches(NullaDoc *doc, const uint8_t *q_ptr,
+                                        size_t q_len, bool case_sensitive,
+                                        const NullaVisMatch **out_ptr,
+                                        size_t *out_count);
+size_t nulla_doc_viewport_matching_brackets(const NullaDoc *doc,
+                                            NullaVisBracket *out_items,
+                                            size_t max_items);
 size_t nulla_doc_scan_max_vis_cols(const NullaDoc *doc, size_t first_line,
                                    size_t line_count);
 
