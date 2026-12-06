@@ -19,6 +19,7 @@ ApplicationWindow {
     property int pendingTabIndex: -1
     property string pendingPath: ""
     property var pendingDiscardTabs: []
+    property var pendingCloseQueue: []
     property real menuAnchorX: 0
     property bool savedRecently: false
 
@@ -62,7 +63,7 @@ ApplicationWindow {
     readonly property color selBg: theme.selBg || (dark ? "#2e3d59" : "#cde0ff")
 
     readonly property var activePane: mainEditorPane
-    readonly property bool modalOpen: confirmModal.open || settingsModal.open || languageModal.open || menuPopup.opened || (activePane ? activePane.contextMenuOpen : false) || openFilesDrawer.contextMenuOpen
+    readonly property bool modalOpen: confirmModal.open || settingsModal.open || languageModal.open || menuPopup.opened || tabContextMenu.opened || (activePane ? activePane.contextMenuOpen : false) || openFilesDrawer.contextMenuOpen
 
     Timer {
         id: savedTimer
@@ -237,6 +238,51 @@ ApplicationWindow {
         editorBackend.closeTabImmediate(index);
     }
 
+    function requestCloseOtherTabs(keepIndex) {
+        const queue = [];
+        for (let i = editorBackend.tabCount - 1; i >= 0; --i) {
+            if (i !== keepIndex) {
+                queue.push(i);
+            }
+        }
+        win.pendingCloseQueue = queue;
+        processBatchClose();
+    }
+
+    function requestCloseTabsRight(fromIndex) {
+        const queue = [];
+        for (let i = editorBackend.tabCount - 1; i > fromIndex; --i) {
+            queue.push(i);
+        }
+        win.pendingCloseQueue = queue;
+        processBatchClose();
+    }
+
+    function processBatchClose() {
+        const queue = win.pendingCloseQueue ? win.pendingCloseQueue.slice() : [];
+        while (queue.length > 0) {
+            const idx = queue[0];
+            if (editorBackend.isTabModified(idx)) {
+                editorBackend.activateTab(idx);
+                win.pendingCloseQueue = queue;
+                win.pendingAction = "closeBatch";
+                win.pendingTabIndex = idx;
+                confirmModal.errorOnly = false;
+                confirmModal.confirmOnly = false;
+                confirmModal.inputMode = false;
+                confirmModal.dangerConfirm = false;
+                confirmModal.title = win.ui.confirmUnsavedTitle || "Unsaved changes";
+                confirmModal.message = (win.ui.confirmClosePrefix || 'Save changes to "') + localizedTabName(idx) + (win.ui.confirmCloseSuffix || '" before closing?');
+                confirmModal.open = true;
+                return;
+            }
+            queue.shift();
+            editorBackend.closeTabImmediate(idx);
+        }
+        win.pendingCloseQueue = [];
+        focusActiveEditor();
+    }
+
     function nextPendingDirtyTab() {
         const count = editorBackend.tabCount;
         for (let i = 0; i < count; ++i) {
@@ -336,6 +382,14 @@ ApplicationWindow {
         if (act === "closeTab") {
             editorBackend.closeTabImmediate(idx);
             focusActiveEditor();
+        } else if (act === "closeBatch") {
+            const queue = win.pendingCloseQueue ? win.pendingCloseQueue.slice() : [];
+            if (queue.length > 0 && queue[0] === idx) {
+                queue.shift();
+            }
+            win.pendingCloseQueue = queue;
+            editorBackend.closeTabImmediate(idx);
+            processBatchClose();
         } else if (act === "quitApp") {
             requestQuit();
         } else if (act === "applyUpdate") {
@@ -506,6 +560,9 @@ ApplicationWindow {
             if (menuPopup.opened) {
                 menuPopup.close();
             }
+            if (tabContextMenu.opened) {
+                tabContextMenu.close();
+            }
             if (activePane && activePane.contextMenuOpen) {
                 activePane.closeContextMenu();
             }
@@ -568,6 +625,8 @@ ApplicationWindow {
                 settingsModal.open = false;
             } else if (menuPopup.opened) {
                 menuPopup.close();
+            } else if (tabContextMenu.opened) {
+                tabContextMenu.close();
             } else if (openFilesDrawer.contextMenuOpen) {
                 openFilesDrawer.closeContextMenu();
             } else if (activePane && activePane.contextMenuOpen) {
@@ -680,6 +739,12 @@ ApplicationWindow {
                     onTabClosed: function (index) {
                         requestCloseTab(index);
                     }
+                    onTabMoved: function (from, to) {
+                        editorBackend.moveTab(from, to);
+                    }
+                    onTabContextRequested: function (index, filePath, wx, wy) {
+                        tabContextMenu.openAt(index, filePath, editorBackend.tabCount, wx, wy, win.width, win.height);
+                    }
                     onNewTabRequested: editorBackend.newTab()
                 }
 
@@ -725,6 +790,12 @@ ApplicationWindow {
                     }
                     onTabClosed: function (index) {
                         requestCloseTab(index);
+                    }
+                    onTabMoved: function (from, to) {
+                        editorBackend.moveTab(from, to);
+                    }
+                    onTabContextRequested: function (index, filePath, wx, wy) {
+                        tabContextMenu.openAt(index, filePath, editorBackend.tabCount, wx, wy, win.width, win.height);
                     }
                     onNewTabRequested: editorBackend.newTab()
                     onFindRequested: openFindBar(false, false)
@@ -1361,6 +1432,37 @@ ApplicationWindow {
             }
         }
 
+        TabContextMenu {
+            id: tabContextMenu
+            darkMode: win.dark
+            theme: win.theme
+            radii: win.radii
+            ui: win.ui
+            bgSurfaceElev: win.bgSurfaceElev
+            bgHover: win.bgHover
+            borderSubtle: win.borderSubtle
+            borderControl: win.borderControl
+            fgMain: win.fgMain
+            fgGutter: win.fgGutter
+            onClosed: {
+                if (!win.modalOpen) {
+                    win.restoreWorkspaceFocus();
+                }
+            }
+            onCloseTabRequested: function (idx) {
+                win.requestCloseTab(idx);
+            }
+            onCloseOtherTabsRequested: function (idx) {
+                win.requestCloseOtherTabs(idx);
+            }
+            onCloseTabsRightRequested: function (idx) {
+                win.requestCloseTabsRight(idx);
+            }
+            onCopyPathRequested: function (path) {
+                editorBackend.copyToClipboard(path);
+            }
+        }
+
         ConfirmModal {
             id: confirmModal
             radii: win.radii
@@ -1376,6 +1478,7 @@ ApplicationWindow {
                 win.pendingTabIndex = -1;
                 win.pendingPath = "";
                 win.pendingDiscardTabs = [];
+                win.pendingCloseQueue = [];
                 restoreWorkspaceFocus();
             }
             onConfirmed: function (val) {
@@ -1400,7 +1503,7 @@ ApplicationWindow {
             }
             onDiscarded: {
                 open = false;
-                if (win.pendingAction === "closeTab") {
+                if (win.pendingAction === "closeTab" || win.pendingAction === "closeBatch") {
                     editorBackend.discardTabChanges(win.pendingTabIndex);
                 } else if (win.pendingTabIndex >= 0) {
                     const next = win.pendingDiscardTabs.slice();
@@ -1417,6 +1520,7 @@ ApplicationWindow {
                     win.pendingAction = "";
                     win.pendingTabIndex = -1;
                     win.pendingDiscardTabs = [];
+                    win.pendingCloseQueue = [];
                     restoreWorkspaceFocus();
                 }
             }

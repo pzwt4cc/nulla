@@ -22,6 +22,8 @@ Rectangle {
 
     signal tabActivated(int index)
     signal tabClosed(int index)
+    signal tabMoved(int from, int to)
+    signal tabContextRequested(int index, string filePath, real wx, real wy)
     signal newTabRequested
 
     readonly property int tabRadius: (radii && radii.tab !== undefined) ? radii.tab : 7
@@ -86,6 +88,7 @@ Rectangle {
             rightPadding: root.compactMode ? 0 : root.filletRadius
 
             Repeater {
+                id: tabRepeater
                 model: root.tabModel
 
                 delegate: Item {
@@ -94,6 +97,14 @@ Rectangle {
                     readonly property bool hasFillets: !root.compactMode && isActive && root.filletRadius > 0
                     readonly property bool hovered: tabMa.containsMouse || closeBtn.hovered
                     readonly property bool isDirty: session ? session.modified : false
+                    readonly property string tabPath: session ? session.filePath : ""
+
+                    property bool dragging: false
+                    property bool wasDragged: false
+                    property real pressRowX: 0
+                    property real grabOffsetX: 0
+                    property real dragRowX: 0
+                    readonly property real dragVisualX: dragging ? Math.max(-x, Math.min(Math.max(0, tabRow.width - width) - x, dragRowX - grabOffsetX - x)) : 0
 
                     TextMetrics {
                         id: tabMetrics
@@ -102,7 +113,7 @@ Rectangle {
                         text: (session && session.filePath !== "") ? session.fileName : (root.ui.untitled || "Untitled")
                     }
 
-                    z: tabItem.isActive ? 2 : 0
+                    z: tabItem.dragging ? 10 : (tabItem.isActive ? 2 : 0)
                     height: parent.height
                     width: root.compactMode ? Math.min(200, Math.max(96, Math.ceil(Math.max(tabMetrics.advanceWidth, tabMetrics.width)) + 48)) : Math.min(220, Math.max(116, Math.ceil(Math.max(tabMetrics.advanceWidth, tabMetrics.width)) + 56))
 
@@ -123,8 +134,9 @@ Rectangle {
                     }
 
                     Item {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
+                        id: tabVisual
+                        x: tabItem.dragVisualX
+                        width: tabItem.width
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: root.compactMode ? 1 : 0
                         height: root.compactMode ? Math.max(20, root.height - 1) : Math.max(24, root.height - 6)
@@ -138,7 +150,7 @@ Rectangle {
                                 anchors.fill: parent
                                 anchors.bottomMargin: (!root.compactMode && tabItem.isActive) ? -root.tabRadius : 0
                                 radius: root.compactMode ? 0 : root.tabRadius
-                                color: tabItem.isActive ? root.bgEditor : (tabMa.pressed ? root.borderSubtle : (tabItem.hovered ? root.bgHover : "transparent"))
+                                color: tabItem.isActive ? root.bgEditor : (tabItem.dragging || tabMa.pressed ? root.borderSubtle : (tabItem.hovered ? root.bgHover : "transparent"))
                                 border.width: (!root.compactMode && tabItem.isActive) ? 1 : 0
                                 border.color: root.borderSubtle
                             }
@@ -256,7 +268,7 @@ Rectangle {
                         }
 
                         Rectangle {
-                            visible: root.compactMode || (!tabItem.isActive && index !== root.activeIndex - 1)
+                            visible: !tabItem.dragging && (root.compactMode || (!tabItem.isActive && index !== root.activeIndex - 1))
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             width: 1
@@ -289,14 +301,62 @@ Rectangle {
                             id: tabMa
                             anchors.fill: parent
                             hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                            cursorShape: Qt.PointingHandCursor
+                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                            cursorShape: tabItem.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                            onPressed: function (mouse) {
+                                tabItem.wasDragged = false;
+                                tabItem.dragging = false;
+                                if (mouse.button === Qt.LeftButton) {
+                                    const rowX = tabMa.mapToItem(tabRow, mouse.x, 0).x;
+                                    tabItem.pressRowX = rowX;
+                                    tabItem.grabOffsetX = rowX - tabItem.x;
+                                    tabItem.dragRowX = rowX;
+                                }
+                            }
+                            onPositionChanged: function (mouse) {
+                                if ((mouse.buttons & Qt.LeftButton) === 0 || root.tabCount <= 1) {
+                                    return;
+                                }
+                                const rowX = tabMa.mapToItem(tabRow, mouse.x, 0).x;
+                                if (!tabItem.dragging) {
+                                    if (Math.abs(rowX - tabItem.pressRowX) > 6) {
+                                        tabItem.dragging = true;
+                                        tabItem.wasDragged = true;
+                                        if (!tabItem.isActive) {
+                                            root.tabActivated(index);
+                                        }
+                                    } else {
+                                        return;
+                                    }
+                                }
+                                tabItem.dragRowX = rowX;
+                                const dragCenter = (rowX - tabItem.grabOffsetX) + tabItem.width * 0.5;
+                                if (index > 0) {
+                                    const prev = tabRepeater.itemAt(index - 1);
+                                    if (prev && dragCenter < prev.x + prev.width * 0.5) {
+                                        root.tabMoved(index, index - 1);
+                                        return;
+                                    }
+                                }
+                                if (index < root.tabCount - 1) {
+                                    const next = tabRepeater.itemAt(index + 1);
+                                    if (next && dragCenter > next.x + next.width * 0.5) {
+                                        root.tabMoved(index, index + 1);
+                                    }
+                                }
+                            }
+                            onReleased: tabItem.dragging = false
+                            onCanceled: tabItem.dragging = false
                             onClicked: function (mouse) {
                                 if (mouse.button === Qt.MiddleButton) {
                                     root.tabClosed(index);
-                                } else {
+                                } else if (mouse.button === Qt.RightButton) {
+                                    const pos = tabMa.mapToItem(null, mouse.x, mouse.y);
+                                    root.tabContextRequested(index, tabItem.tabPath, pos.x, pos.y);
+                                } else if (!tabItem.wasDragged) {
                                     root.tabActivated(index);
                                 }
+                                tabItem.wasDragged = false;
                             }
                         }
 
@@ -364,7 +424,7 @@ Rectangle {
         ghost: true
         buttonHeight: root.compactMode ? 22 : 28
         buttonWidth: root.compactMode ? 22 : 28
-        iconSize: root.compactMode ? 13 : 15
+        iconSize: Math.max(13, root.compactMode ? 13 : 15)
         radii: root.radii
         cornerRadius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
         darkMode: root.darkMode
