@@ -62,6 +62,8 @@ class EditorBackend : public QObject {
                  setCornerRadiusMode NOTIFY settingsChanged)
   Q_PROPERTY(
       int layoutMode READ layoutMode WRITE setLayoutMode NOTIFY settingsChanged)
+  Q_PROPERTY(bool minimalCompact READ minimalCompact WRITE setMinimalCompact
+                 NOTIFY settingsChanged)
   Q_PROPERTY(bool sidebarOpen READ sidebarOpen WRITE setSidebarOpen NOTIFY
                  settingsChanged)
   Q_PROPERTY(int sidebarWidth READ sidebarWidth WRITE setSidebarWidth NOTIFY
@@ -91,11 +93,11 @@ class EditorBackend : public QObject {
   Q_PROPERTY(QVariantList uiLanguagesModel READ uiLanguagesModel CONSTANT)
   Q_PROPERTY(QVariantMap ui READ ui NOTIFY uiLanguageChanged)
   Q_PROPERTY(bool showWindowControls READ showWindowControls CONSTANT)
-  Q_PROPERTY(QString monoFontFamily READ monoFontFamily WRITE
-                 setMonoFontFamily NOTIFY settingsChanged)
-  Q_PROPERTY(QStringList monoFontsModel READ monoFontsModel CONSTANT)
-  Q_PROPERTY(QString uiFontFamily READ uiFontFamily WRITE setUiFontFamily
+  Q_PROPERTY(QString monoFontFamily READ monoFontFamily WRITE setMonoFontFamily
                  NOTIFY settingsChanged)
+  Q_PROPERTY(QStringList monoFontsModel READ monoFontsModel CONSTANT)
+  Q_PROPERTY(QString uiFontFamily READ uiFontFamily WRITE setUiFontFamily NOTIFY
+                 settingsChanged)
   Q_PROPERTY(QStringList uiFontsModel READ uiFontsModel CONSTANT)
   Q_PROPERTY(bool singleFont READ singleFont WRITE setSingleFont NOTIFY
                  settingsChanged)
@@ -139,6 +141,7 @@ public:
   int themeMode() const { return m_themeMode; }
   int cornerRadiusMode() const { return m_cornerRadiusMode; }
   int layoutMode() const { return m_layoutMode; }
+  bool minimalCompact() const { return m_minimalCompact; }
   bool sidebarOpen() const { return m_sidebarOpen; }
   int sidebarWidth() const { return m_sidebarWidth; }
   int sidebarScalePercent() const { return m_sidebarScalePercent; }
@@ -171,6 +174,7 @@ public:
   void setThemeMode(int mode);
   void setCornerRadiusMode(int mode);
   void setLayoutMode(int mode);
+  void setMinimalCompact(bool compact);
   void setSidebarOpen(bool open);
   void setSidebarWidth(int width);
   void setSidebarScalePercent(int percent);
@@ -258,6 +262,7 @@ private:
   int m_themeMode = ThemeDark;
   int m_cornerRadiusMode = RadiusOriginal;
   int m_layoutMode = LayoutMinimal;
+  bool m_minimalCompact = false;
   bool m_sidebarOpen = true;
   int m_sidebarWidth = 180;
   int m_sidebarScalePercent = 100;

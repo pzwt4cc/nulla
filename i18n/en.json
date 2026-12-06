@@ -179,5 +179,8 @@
   "lblEditorFont": "Editor font",
   "lblUiFont": "App font",
   "lblSingleFont": "Same font for everything",
-  "lblUnifiedFont": "Font"
+  "lblUnifiedFont": "Font",
+  "secMinimalStyle": "MINIMAL INTERFACE",
+  "minimalNormal": "Normal",
+  "minimalCompact": "Compact"
 }

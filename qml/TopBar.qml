@@ -10,6 +10,7 @@ Rectangle {
     property bool showWindowControls: false
     property bool isMaximized: false
     property bool menuOpened: false
+    property bool compactMode: false
     property var ui: ({})
 
     property color bgHeader: "#0d0e11"
@@ -30,7 +31,9 @@ Rectangle {
     signal settingsRequested
     signal menuToggleRequested(real anchorX)
 
-    implicitHeight: 48
+    readonly property int btnRadius: root.compactMode ? ((root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6) : ((root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4)
+
+    implicitHeight: root.compactMode ? 36 : 48
     height: implicitHeight
     clip: true
     color: "transparent"
@@ -58,18 +61,19 @@ Rectangle {
     Rectangle {
         id: actionGroup
         anchors.left: parent.left
-        anchors.leftMargin: 10
+        anchors.leftMargin: root.compactMode ? 6 : 10
         anchors.verticalCenter: parent.verticalCenter
-        height: 32
-        width: Math.min(groupRow.implicitWidth + 4, Math.max(0, root.width - rightControls.width - 30))
+        height: root.compactMode ? 26 : 32
+        width: Math.min(groupRow.implicitWidth + (root.compactMode ? 0 : 4), Math.max(0, root.width - rightControls.width - (root.compactMode ? 20 : 30)))
         visible: width > 8
         clip: true
         radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
-        color: root.bgSurfaceElev
-        border.width: 1
+        color: root.compactMode ? "transparent" : root.bgSurfaceElev
+        border.width: root.compactMode ? 0 : 1
         border.color: root.borderControl
 
         Rectangle {
+            visible: !root.compactMode
             anchors.top: parent.top
             anchors.topMargin: 1
             anchors.left: parent.left
@@ -83,19 +87,19 @@ Rectangle {
         Row {
             id: groupRow
             anchors.left: parent.left
-            anchors.leftMargin: 2
+            anchors.leftMargin: root.compactMode ? 0 : 2
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 0
+            spacing: root.compactMode ? 2 : 0
 
             M3Button {
                 iconKind: "plus"
                 iconOnly: true
                 ghost: true
-                buttonHeight: 28
-                buttonWidth: 30
+                buttonHeight: root.compactMode ? 26 : 28
+                buttonWidth: root.compactMode ? 28 : 30
                 iconSize: 15
                 radii: root.radii
-                cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
+                cornerRadius: root.btnRadius
                 darkMode: root.darkMode
                 theme: root.theme
                 tooltipText: root.ui.newTabTip || "New Tab (Ctrl+T)"
@@ -103,6 +107,7 @@ Rectangle {
             }
 
             Rectangle {
+                visible: !root.compactMode
                 width: 1
                 height: 16
                 anchors.verticalCenter: parent.verticalCenter
@@ -113,12 +118,12 @@ Rectangle {
                 iconKind: "folder"
                 text: root.ui.open || "Open"
                 ghost: true
-                buttonHeight: 28
-                horizontalPadding: 11
+                buttonHeight: root.compactMode ? 26 : 28
+                horizontalPadding: root.compactMode ? 9 : 11
                 iconSize: 14
                 fontPixelSize: 12
                 radii: root.radii
-                cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
+                cornerRadius: root.btnRadius
                 darkMode: root.darkMode
                 theme: root.theme
                 tooltipText: root.ui.openFileTip || "Open File (Ctrl+O)"
@@ -126,6 +131,7 @@ Rectangle {
             }
 
             Rectangle {
+                visible: !root.compactMode
                 width: 1
                 height: 16
                 anchors.verticalCenter: parent.verticalCenter
@@ -138,12 +144,12 @@ Rectangle {
                 text: root.ui.save || "Save"
                 ghost: !isDirty
                 primaryFill: isDirty
-                buttonHeight: 28
-                horizontalPadding: 11
+                buttonHeight: root.compactMode ? 26 : 28
+                horizontalPadding: root.compactMode ? 9 : 11
                 iconSize: 14
                 fontPixelSize: 12
                 radii: root.radii
-                cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
+                cornerRadius: root.btnRadius
                 darkMode: root.darkMode
                 theme: root.theme
                 tooltipText: root.ui.saveFileTip || "Save File (Ctrl+S)"
@@ -157,13 +163,13 @@ Rectangle {
         readonly property bool dirty: root.activeTab ? root.activeTab.modified : false
         readonly property real fixedContentWidth: 16 + 8 + (dirty ? 14 : 0)
         readonly property string displayTitle: (root.activeTab && root.activeTab.filePath !== "") ? root.activeTab.fileName : (root.ui.untitled || "Untitled")
-        readonly property real leftBound: actionGroup.visible ? (actionGroup.x + actionGroup.width + 10) : 10
-        readonly property real rightBound: root.width - rightControls.width - 20
+        readonly property real leftBound: actionGroup.visible ? (actionGroup.x + actionGroup.width + (root.compactMode ? 8 : 10)) : (root.compactMode ? 8 : 10)
+        readonly property real rightBound: root.width - rightControls.width - (root.compactMode ? 16 : 20)
 
         x: leftBound
         width: Math.max(0, rightBound - leftBound)
         anchors.verticalCenter: parent.verticalCenter
-        height: 28
+        height: root.compactMode ? 26 : 28
         visible: width >= 24
         clip: true
 
@@ -222,20 +228,21 @@ Rectangle {
     Row {
         id: rightControls
         anchors.right: parent.right
-        anchors.rightMargin: 10
+        anchors.rightMargin: root.compactMode ? 6 : 10
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 8
+        spacing: root.compactMode ? 4 : 8
 
         Rectangle {
             id: utilityGroup
-            height: 32
-            width: utilRow.implicitWidth + 4
+            height: root.compactMode ? 26 : 32
+            width: utilRow.implicitWidth + (root.compactMode ? 0 : 4)
             radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
-            color: root.bgSurfaceElev
-            border.width: 1
+            color: root.compactMode ? "transparent" : root.bgSurfaceElev
+            border.width: root.compactMode ? 0 : 1
             border.color: root.borderControl
 
             Rectangle {
+                visible: !root.compactMode
                 anchors.top: parent.top
                 anchors.topMargin: 1
                 anchors.left: parent.left
@@ -249,17 +256,17 @@ Rectangle {
             Row {
                 id: utilRow
                 anchors.centerIn: parent
-                spacing: 0
+                spacing: root.compactMode ? 2 : 0
 
                 M3Button {
                     iconKind: "search"
                     iconOnly: true
                     ghost: true
-                    buttonHeight: 28
-                    buttonWidth: 30
+                    buttonHeight: root.compactMode ? 26 : 28
+                    buttonWidth: root.compactMode ? 28 : 30
                     iconSize: 15
                     radii: root.radii
-                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
+                    cornerRadius: root.btnRadius
                     darkMode: root.darkMode
                     theme: root.theme
                     tooltipText: root.ui.findTip || "Find (Ctrl+F)"
@@ -267,6 +274,7 @@ Rectangle {
                 }
 
                 Rectangle {
+                    visible: !root.compactMode
                     width: 1
                     height: 16
                     anchors.verticalCenter: parent.verticalCenter
@@ -277,11 +285,11 @@ Rectangle {
                     iconKind: "gear"
                     iconOnly: true
                     ghost: true
-                    buttonHeight: 28
-                    buttonWidth: 30
+                    buttonHeight: root.compactMode ? 26 : 28
+                    buttonWidth: root.compactMode ? 28 : 30
                     iconSize: 15
                     radii: root.radii
-                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
+                    cornerRadius: root.btnRadius
                     darkMode: root.darkMode
                     theme: root.theme
                     tooltipText: root.ui.settingsTip || "Settings (Ctrl+,)"
@@ -289,6 +297,7 @@ Rectangle {
                 }
 
                 Rectangle {
+                    visible: !root.compactMode
                     width: 1
                     height: 16
                     anchors.verticalCenter: parent.verticalCenter
@@ -301,11 +310,11 @@ Rectangle {
                     iconOnly: true
                     ghost: !root.menuOpened
                     activeChip: root.menuOpened
-                    buttonHeight: 28
-                    buttonWidth: 30
+                    buttonHeight: root.compactMode ? 26 : 28
+                    buttonWidth: root.compactMode ? 28 : 30
                     iconSize: 15
                     radii: root.radii
-                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
+                    cornerRadius: root.btnRadius
                     darkMode: root.darkMode
                     theme: root.theme
                     tooltipText: root.ui.menuTip || "Menu"
@@ -315,15 +324,24 @@ Rectangle {
         }
 
         Rectangle {
+            visible: root.compactMode && root.showWindowControls
+            width: 1
+            height: 14
+            anchors.verticalCenter: parent.verticalCenter
+            color: root.borderSubtle
+        }
+
+        Rectangle {
             visible: root.showWindowControls
-            height: 32
-            width: winRow.implicitWidth + 4
+            height: root.compactMode ? 26 : 32
+            width: winRow.implicitWidth + (root.compactMode ? 0 : 4)
             radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
-            color: root.bgSurfaceElev
-            border.width: 1
+            color: root.compactMode ? "transparent" : root.bgSurfaceElev
+            border.width: root.compactMode ? 0 : 1
             border.color: root.borderControl
 
             Rectangle {
+                visible: !root.compactMode
                 anchors.top: parent.top
                 anchors.topMargin: 1
                 anchors.left: parent.left
@@ -337,17 +355,17 @@ Rectangle {
             Row {
                 id: winRow
                 anchors.centerIn: parent
-                spacing: 0
+                spacing: root.compactMode ? 2 : 0
 
                 M3Button {
                     iconKind: "minus"
                     iconOnly: true
                     ghost: true
-                    buttonHeight: 28
-                    buttonWidth: 30
+                    buttonHeight: root.compactMode ? 26 : 28
+                    buttonWidth: root.compactMode ? 28 : 30
                     iconSize: 14
                     radii: root.radii
-                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
+                    cornerRadius: root.btnRadius
                     darkMode: root.darkMode
                     theme: root.theme
                     tooltipText: root.ui.minimizeTip || "Minimize"
@@ -355,6 +373,7 @@ Rectangle {
                 }
 
                 Rectangle {
+                    visible: !root.compactMode
                     width: 1
                     height: 16
                     anchors.verticalCenter: parent.verticalCenter
@@ -365,11 +384,11 @@ Rectangle {
                     iconKind: root.isMaximized ? "restore" : "max"
                     iconOnly: true
                     ghost: true
-                    buttonHeight: 28
-                    buttonWidth: 30
+                    buttonHeight: root.compactMode ? 26 : 28
+                    buttonWidth: root.compactMode ? 28 : 30
                     iconSize: 14
                     radii: root.radii
-                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
+                    cornerRadius: root.btnRadius
                     darkMode: root.darkMode
                     theme: root.theme
                     tooltipText: root.isMaximized ? (root.ui.restoreTip || "Restore") : (root.ui.maximizeTip || "Maximize")
@@ -377,6 +396,7 @@ Rectangle {
                 }
 
                 Rectangle {
+                    visible: !root.compactMode
                     width: 1
                     height: 16
                     anchors.verticalCenter: parent.verticalCenter
@@ -387,14 +407,14 @@ Rectangle {
                     iconKind: "close"
                     iconOnly: true
                     ghost: true
-                    buttonHeight: 28
-                    buttonWidth: 30
+                    dangerHover: true
+                    buttonHeight: root.compactMode ? 26 : 28
+                    buttonWidth: root.compactMode ? 28 : 30
                     iconSize: 14
                     radii: root.radii
-                    cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
+                    cornerRadius: root.btnRadius
                     darkMode: root.darkMode
                     theme: root.theme
-                    dangerHover: true
                     tooltipText: root.ui.closeTip || "Close"
                     onClicked: root.closeWindowRequested()
                 }

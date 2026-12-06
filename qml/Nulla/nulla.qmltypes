@@ -12,7 +12,7 @@ Module {
         exportMetaObjectRevisions: [256]
         Enum {
             name: "ThemeMode"
-            lineNumber: 98
+            lineNumber: 107
             values: [
                 "ThemeSystem",
                 "ThemeLight",
@@ -23,12 +23,12 @@ Module {
         }
         Enum {
             name: "LayoutMode"
-            lineNumber: 107
+            lineNumber: 116
             values: ["LayoutMinimal", "LayoutExpanded"]
         }
         Enum {
             name: "CornerRadiusMode"
-            lineNumber: 110
+            lineNumber: 119
             values: [
                 "RadiusOriginal",
                 "RadiusSoft",
@@ -38,7 +38,7 @@ Module {
         }
         Enum {
             name: "DeleteMode"
-            lineNumber: 118
+            lineNumber: 127
             values: ["DeleteTrash", "DeletePermanent"]
         }
         Property {
@@ -125,13 +125,22 @@ Module {
             lineNumber: 63
         }
         Property {
+            name: "minimalCompact"
+            type: "bool"
+            read: "minimalCompact"
+            write: "setMinimalCompact"
+            notify: "settingsChanged"
+            index: 9
+            lineNumber: 65
+        }
+        Property {
             name: "sidebarOpen"
             type: "bool"
             read: "sidebarOpen"
             write: "setSidebarOpen"
             notify: "settingsChanged"
-            index: 9
-            lineNumber: 65
+            index: 10
+            lineNumber: 67
         }
         Property {
             name: "sidebarWidth"
@@ -139,8 +148,8 @@ Module {
             read: "sidebarWidth"
             write: "setSidebarWidth"
             notify: "settingsChanged"
-            index: 10
-            lineNumber: 67
+            index: 11
+            lineNumber: 69
         }
         Property {
             name: "sidebarScalePercent"
@@ -148,8 +157,8 @@ Module {
             read: "sidebarScalePercent"
             write: "setSidebarScalePercent"
             notify: "settingsChanged"
-            index: 11
-            lineNumber: 69
+            index: 12
+            lineNumber: 71
         }
         Property {
             name: "expandedIconSize"
@@ -157,8 +166,8 @@ Module {
             read: "expandedIconSize"
             write: "setExpandedIconSize"
             notify: "settingsChanged"
-            index: 12
-            lineNumber: 71
+            index: 13
+            lineNumber: 73
         }
         Property {
             name: "deleteMode"
@@ -166,8 +175,8 @@ Module {
             read: "deleteMode"
             write: "setDeleteMode"
             notify: "settingsChanged"
-            index: 13
-            lineNumber: 73
+            index: 14
+            lineNumber: 75
         }
         Property {
             name: "confirmDelete"
@@ -175,16 +184,16 @@ Module {
             read: "confirmDelete"
             write: "setConfirmDelete"
             notify: "settingsChanged"
-            index: 14
-            lineNumber: 75
+            index: 15
+            lineNumber: 77
         }
         Property {
             name: "workspaceRoot"
             type: "QString"
             read: "workspaceRoot"
             notify: "folderChanged"
-            index: 15
-            lineNumber: 77
+            index: 16
+            lineNumber: 79
             isReadonly: true
         }
         Property {
@@ -192,8 +201,8 @@ Module {
             type: "QString"
             read: "workspaceName"
             notify: "folderChanged"
-            index: 16
-            lineNumber: 78
+            index: 17
+            lineNumber: 80
             isReadonly: true
         }
         Property {
@@ -201,8 +210,8 @@ Module {
             type: "QVariantList"
             read: "folderEntries"
             notify: "folderChanged"
-            index: 17
-            lineNumber: 79
+            index: 18
+            lineNumber: 81
             isReadonly: true
         }
         Property {
@@ -210,8 +219,8 @@ Module {
             type: "bool"
             read: "effectiveDark"
             notify: "themeChanged"
-            index: 18
-            lineNumber: 80
+            index: 19
+            lineNumber: 82
             isReadonly: true
         }
         Property {
@@ -219,8 +228,8 @@ Module {
             type: "QVariantMap"
             read: "theme"
             notify: "themeChanged"
-            index: 19
-            lineNumber: 81
+            index: 20
+            lineNumber: 83
             isReadonly: true
         }
         Property {
@@ -229,8 +238,8 @@ Module {
             read: "syntaxEnabled"
             write: "setSyntaxEnabled"
             notify: "settingsChanged"
-            index: 20
-            lineNumber: 82
+            index: 21
+            lineNumber: 84
         }
         Property {
             name: "languageId"
@@ -238,8 +247,8 @@ Module {
             read: "languageId"
             write: "setLanguageId"
             notify: "languageChanged"
-            index: 21
-            lineNumber: 84
+            index: 22
+            lineNumber: 86
         }
         Property {
             name: "zoomPercent"
@@ -247,15 +256,15 @@ Module {
             read: "zoomPercent"
             write: "setZoomPercent"
             notify: "settingsChanged"
-            index: 22
-            lineNumber: 86
+            index: 23
+            lineNumber: 88
         }
         Property {
             name: "languagesModel"
             type: "QVariantList"
             read: "languagesModel"
-            index: 23
-            lineNumber: 88
+            index: 24
+            lineNumber: 90
             isReadonly: true
             isPropertyConstant: true
         }
@@ -265,15 +274,15 @@ Module {
             read: "uiLanguage"
             write: "setUiLanguage"
             notify: "uiLanguageChanged"
-            index: 24
-            lineNumber: 89
+            index: 25
+            lineNumber: 91
         }
         Property {
             name: "uiLanguagesModel"
             type: "QVariantList"
             read: "uiLanguagesModel"
-            index: 25
-            lineNumber: 91
+            index: 26
+            lineNumber: 93
             isReadonly: true
             isPropertyConstant: true
         }
@@ -282,16 +291,16 @@ Module {
             type: "QVariantMap"
             read: "ui"
             notify: "uiLanguageChanged"
-            index: 26
-            lineNumber: 92
+            index: 27
+            lineNumber: 94
             isReadonly: true
         }
         Property {
             name: "showWindowControls"
             type: "bool"
             read: "showWindowControls"
-            index: 27
-            lineNumber: 93
+            index: 28
+            lineNumber: 95
             isReadonly: true
             isPropertyConstant: true
         }
@@ -299,86 +308,127 @@ Module {
             name: "monoFontFamily"
             type: "QString"
             read: "monoFontFamily"
-            index: 28
-            lineNumber: 94
+            write: "setMonoFontFamily"
+            notify: "settingsChanged"
+            index: 29
+            lineNumber: 96
+        }
+        Property {
+            name: "monoFontsModel"
+            type: "QStringList"
+            read: "monoFontsModel"
+            index: 30
+            lineNumber: 98
             isReadonly: true
             isPropertyConstant: true
+        }
+        Property {
+            name: "uiFontFamily"
+            type: "QString"
+            read: "uiFontFamily"
+            write: "setUiFontFamily"
+            notify: "settingsChanged"
+            index: 31
+            lineNumber: 99
+        }
+        Property {
+            name: "uiFontsModel"
+            type: "QStringList"
+            read: "uiFontsModel"
+            index: 32
+            lineNumber: 101
+            isReadonly: true
+            isPropertyConstant: true
+        }
+        Property {
+            name: "singleFont"
+            type: "bool"
+            read: "singleFont"
+            write: "setSingleFont"
+            notify: "settingsChanged"
+            index: 33
+            lineNumber: 102
         }
         Property {
             name: "updater"
             type: "UpdateManager"
             isPointer: true
             read: "updater"
-            index: 29
-            lineNumber: 95
+            index: 34
+            lineNumber: 104
             isReadonly: true
             isPropertyConstant: true
         }
-        Signal { name: "activeTabChanged"; lineNumber: 210 }
-        Signal { name: "tabCountChanged"; lineNumber: 211 }
-        Signal { name: "settingsChanged"; lineNumber: 212 }
-        Signal { name: "folderChanged"; lineNumber: 213 }
-        Signal { name: "themeChanged"; lineNumber: 214 }
-        Signal { name: "languageChanged"; lineNumber: 215 }
-        Signal { name: "uiLanguageChanged"; lineNumber: 216 }
+        Signal { name: "activeTabChanged"; lineNumber: 228 }
+        Signal { name: "tabCountChanged"; lineNumber: 229 }
+        Signal { name: "settingsChanged"; lineNumber: 230 }
+        Signal { name: "folderChanged"; lineNumber: 231 }
+        Signal { name: "themeChanged"; lineNumber: 232 }
+        Signal { name: "languageChanged"; lineNumber: 233 }
+        Signal { name: "uiLanguageChanged"; lineNumber: 234 }
+        Signal {
+            name: "fileSaved"
+            lineNumber: 235
+            Parameter { name: "index"; type: "int" }
+        }
         Signal {
             name: "errorOccurred"
-            lineNumber: 217
+            lineNumber: 236
             Parameter { name: "title"; type: "QString" }
             Parameter { name: "message"; type: "QString" }
         }
-        Method { name: "onSystemColorSchemeChanged"; lineNumber: 220 }
-        Method { name: "onThemeFilesChanged"; lineNumber: 221 }
-        Method { name: "zoomIn"; lineNumber: 174 }
-        Method { name: "zoomOut"; lineNumber: 175 }
-        Method { name: "zoomReset"; lineNumber: 176 }
-        Method { name: "sidebarScaleIn"; lineNumber: 177 }
-        Method { name: "sidebarScaleOut"; lineNumber: 178 }
-        Method { name: "sidebarScaleReset"; lineNumber: 179 }
+        Method { name: "onSystemColorSchemeChanged"; lineNumber: 239 }
+        Method { name: "onThemeFilesChanged"; lineNumber: 240 }
+        Method { name: "zoomIn"; lineNumber: 192 }
+        Method { name: "zoomOut"; lineNumber: 193 }
+        Method { name: "zoomReset"; lineNumber: 194 }
+        Method { name: "sidebarScaleIn"; lineNumber: 195 }
+        Method { name: "sidebarScaleOut"; lineNumber: 196 }
+        Method { name: "sidebarScaleReset"; lineNumber: 197 }
         Method {
             name: "newTab"
             type: "int"
-            lineNumber: 181
+            lineNumber: 199
             Parameter { name: "initialFilePath"; type: "QString" }
         }
-        Method { name: "newTab"; type: "int"; isCloned: true; lineNumber: 181 }
+        Method { name: "newTab"; type: "int"; isCloned: true; lineNumber: 199 }
         Method {
             name: "activateTab"
-            lineNumber: 182
+            lineNumber: 200
             Parameter { name: "index"; type: "int" }
         }
-        Method { name: "nextTab"; lineNumber: 183 }
-        Method { name: "prevTab"; lineNumber: 184 }
+        Method { name: "nextTab"; lineNumber: 201 }
+        Method { name: "prevTab"; lineNumber: 202 }
         Method {
             name: "closeTabImmediate"
-            lineNumber: 185
+            lineNumber: 203
             Parameter { name: "index"; type: "int" }
         }
         Method {
             name: "isTabModified"
             type: "bool"
             isMethodConstant: true
-            lineNumber: 186
+            lineNumber: 204
             Parameter { name: "index"; type: "int" }
         }
         Method {
             name: "isActivePristineUntitled"
             type: "bool"
             isMethodConstant: true
-            lineNumber: 187
+            lineNumber: 205
         }
         Method {
             name: "tabFileName"
             type: "QString"
             isMethodConstant: true
-            lineNumber: 188
+            lineNumber: 206
             Parameter { name: "index"; type: "int" }
         }
-        Method { name: "firstModifiedTabIndex"; type: "int"; isMethodConstant: true; lineNumber: 189 }
+        Method { name: "firstModifiedTabIndex"; type: "int"; isMethodConstant: true; lineNumber: 207 }
         Method {
             name: "loadFile"
             type: "bool"
-            lineNumber: 191
+            lineNumber: 209
             Parameter { name: "path"; type: "QString" }
             Parameter { name: "allowMissing"; type: "bool" }
         }
@@ -386,86 +436,86 @@ Module {
             name: "loadFile"
             type: "bool"
             isCloned: true
-            lineNumber: 191
+            lineNumber: 209
             Parameter { name: "path"; type: "QString" }
         }
-        Method { name: "openFileDialog"; type: "bool"; lineNumber: 192 }
-        Method { name: "openFolderDialog"; type: "bool"; lineNumber: 193 }
+        Method { name: "openFileDialog"; type: "bool"; lineNumber: 210 }
+        Method { name: "openFolderDialog"; type: "bool"; lineNumber: 211 }
         Method {
             name: "openFolder"
             type: "bool"
-            lineNumber: 194
+            lineNumber: 212
             Parameter { name: "path"; type: "QString" }
         }
-        Method { name: "closeFolder"; lineNumber: 195 }
+        Method { name: "closeFolder"; lineNumber: 213 }
         Method {
             name: "toggleFolderExpanded"
-            lineNumber: 196
+            lineNumber: 214
             Parameter { name: "dirPath"; type: "QString" }
         }
-        Method { name: "refreshFolder"; lineNumber: 197 }
+        Method { name: "refreshFolder"; lineNumber: 215 }
         Method {
             name: "createFile"
             type: "bool"
-            lineNumber: 198
+            lineNumber: 216
             Parameter { name: "dirPath"; type: "QString" }
             Parameter { name: "name"; type: "QString" }
         }
         Method {
             name: "createFolder"
             type: "bool"
-            lineNumber: 199
+            lineNumber: 217
             Parameter { name: "parentDir"; type: "QString" }
             Parameter { name: "name"; type: "QString" }
         }
         Method {
             name: "renameEntry"
             type: "bool"
-            lineNumber: 200
+            lineNumber: 218
             Parameter { name: "oldPath"; type: "QString" }
             Parameter { name: "newName"; type: "QString" }
         }
         Method {
             name: "deleteEntry"
             type: "bool"
-            lineNumber: 201
+            lineNumber: 219
             Parameter { name: "path"; type: "QString" }
         }
         Method {
             name: "copyToClipboard"
             isMethodConstant: true
-            lineNumber: 202
+            lineNumber: 220
             Parameter { name: "text"; type: "QString" }
         }
         Method {
             name: "revealInFileManager"
             isMethodConstant: true
-            lineNumber: 203
+            lineNumber: 221
             Parameter { name: "path"; type: "QString" }
         }
         Method {
             name: "saveFile"
             type: "bool"
-            lineNumber: 204
+            lineNumber: 222
             Parameter { name: "index"; type: "int" }
         }
-        Method { name: "saveFile"; type: "bool"; isCloned: true; lineNumber: 204 }
+        Method { name: "saveFile"; type: "bool"; isCloned: true; lineNumber: 222 }
         Method {
             name: "saveFileAsDialog"
             type: "bool"
-            lineNumber: 205
+            lineNumber: 223
             Parameter { name: "index"; type: "int" }
         }
-        Method { name: "saveFileAsDialog"; type: "bool"; isCloned: true; lineNumber: 205 }
+        Method { name: "saveFileAsDialog"; type: "bool"; isCloned: true; lineNumber: 223 }
         Method {
             name: "discardTabChanges"
-            lineNumber: 206
+            lineNumber: 224
             Parameter { name: "index"; type: "int" }
         }
-        Method { name: "discardTabChanges"; isCloned: true; lineNumber: 206 }
+        Method { name: "discardTabChanges"; isCloned: true; lineNumber: 224 }
         Method {
             name: "setInitialFiles"
-            lineNumber: 207
+            lineNumber: 225
             Parameter { name: "paths"; type: "QStringList" }
         }
     }
@@ -1519,28 +1569,28 @@ Module {
             lineNumber: 37
             isReadonly: true
         }
-        Signal { name: "fileInfoChanged"; lineNumber: 116 }
-        Signal { name: "modifiedChanged"; lineNumber: 117 }
-        Signal { name: "languageChanged"; lineNumber: 118 }
-        Signal { name: "languageStatusChanged"; lineNumber: 119 }
-        Signal { name: "contentChanged"; lineNumber: 120 }
-        Signal { name: "cursorStatsChanged"; lineNumber: 121 }
-        Signal { name: "selectionChanged"; lineNumber: 122 }
-        Signal { name: "scrollChanged"; lineNumber: 123 }
-        Signal { name: "maxLineColumnsChanged"; lineNumber: 124 }
-        Signal { name: "documentLoaded"; lineNumber: 125 }
+        Signal { name: "fileInfoChanged"; lineNumber: 117 }
+        Signal { name: "modifiedChanged"; lineNumber: 118 }
+        Signal { name: "languageChanged"; lineNumber: 119 }
+        Signal { name: "languageStatusChanged"; lineNumber: 120 }
+        Signal { name: "contentChanged"; lineNumber: 121 }
+        Signal { name: "cursorStatsChanged"; lineNumber: 122 }
+        Signal { name: "selectionChanged"; lineNumber: 123 }
+        Signal { name: "scrollChanged"; lineNumber: 124 }
+        Signal { name: "maxLineColumnsChanged"; lineNumber: 125 }
+        Signal { name: "documentLoaded"; lineNumber: 126 }
         Signal {
             name: "errorOccurred"
-            lineNumber: 126
+            lineNumber: 127
             Parameter { name: "title"; type: "QString" }
             Parameter { name: "message"; type: "QString" }
         }
-        Method { name: "runAutoDetect"; lineNumber: 129 }
-        Method { name: "scanWidthChunk"; lineNumber: 130 }
+        Method { name: "runAutoDetect"; lineNumber: 130 }
+        Method { name: "scanWidthChunk"; lineNumber: 131 }
         Method {
             name: "loadFile"
             type: "bool"
-            lineNumber: 98
+            lineNumber: 99
             Parameter { name: "path"; type: "QString" }
             Parameter { name: "allowMissing"; type: "bool" }
         }
@@ -1548,26 +1598,26 @@ Module {
             name: "loadFile"
             type: "bool"
             isCloned: true
-            lineNumber: 98
+            lineNumber: 99
             Parameter { name: "path"; type: "QString" }
         }
         Method {
             name: "writeToFile"
             type: "bool"
-            lineNumber: 99
+            lineNumber: 100
             Parameter { name: "path"; type: "QString" }
         }
-        Method { name: "resetEmpty"; lineNumber: 100 }
-        Method { name: "discardChanges"; lineNumber: 101 }
-        Method { name: "undo"; lineNumber: 102 }
-        Method { name: "redo"; lineNumber: 103 }
-        Method { name: "selectAll"; lineNumber: 104 }
-        Method { name: "selectCurrentLine"; lineNumber: 105 }
-        Method { name: "selectedText"; type: "QString"; isMethodConstant: true; lineNumber: 106 }
+        Method { name: "resetEmpty"; lineNumber: 101 }
+        Method { name: "discardChanges"; lineNumber: 102 }
+        Method { name: "undo"; lineNumber: 103 }
+        Method { name: "redo"; lineNumber: 104 }
+        Method { name: "selectAll"; lineNumber: 105 }
+        Method { name: "selectCurrentLine"; lineNumber: 106 }
+        Method { name: "selectedText"; type: "QString"; isMethodConstant: true; lineNumber: 107 }
         Method {
             name: "findNext"
             type: "bool"
-            lineNumber: 107
+            lineNumber: 108
             Parameter { name: "query"; type: "QString" }
             Parameter { name: "backward"; type: "bool" }
         }
@@ -1575,32 +1625,32 @@ Module {
             name: "matchStats"
             type: "QVariantMap"
             isMethodConstant: true
-            lineNumber: 108
+            lineNumber: 109
             Parameter { name: "query"; type: "QString" }
         }
         Method {
             name: "replaceMatch"
             type: "bool"
-            lineNumber: 109
+            lineNumber: 110
             Parameter { name: "query"; type: "QString" }
             Parameter { name: "replacement"; type: "QString" }
         }
         Method {
             name: "replaceAllMatches"
             type: "int"
-            lineNumber: 111
+            lineNumber: 112
             Parameter { name: "query"; type: "QString" }
             Parameter { name: "replacement"; type: "QString" }
         }
         Method {
             name: "gotoLine"
-            lineNumber: 113
+            lineNumber: 114
             Parameter { name: "lineNumber"; type: "int" }
         }
     }
     Component {
         file: "update_manager.h"
-        lineNumber: 15
+        lineNumber: 16
         name: "UpdateManager"
         accessSemantics: "reference"
         prototype: "QObject"
@@ -1609,7 +1659,7 @@ Module {
         exportMetaObjectRevisions: [256]
         Enum {
             name: "Status"
-            lineNumber: 37
+            lineNumber: 38
             values: [
                 "Idle",
                 "Checking",
@@ -1627,7 +1677,7 @@ Module {
             read: "status"
             notify: "stateChanged"
             index: 0
-            lineNumber: 20
+            lineNumber: 21
             isReadonly: true
         }
         Property {
@@ -1635,7 +1685,7 @@ Module {
             type: "QString"
             read: "currentVersion"
             index: 1
-            lineNumber: 21
+            lineNumber: 22
             isReadonly: true
             isPropertyConstant: true
         }
@@ -1645,7 +1695,7 @@ Module {
             read: "availableVersion"
             notify: "stateChanged"
             index: 2
-            lineNumber: 22
+            lineNumber: 23
             isReadonly: true
         }
         Property {
@@ -1654,7 +1704,7 @@ Module {
             read: "releaseUrl"
             notify: "stateChanged"
             index: 3
-            lineNumber: 23
+            lineNumber: 24
             isReadonly: true
         }
         Property {
@@ -1663,7 +1713,7 @@ Module {
             read: "errorMessage"
             notify: "stateChanged"
             index: 4
-            lineNumber: 24
+            lineNumber: 25
             isReadonly: true
         }
         Property {
@@ -1672,7 +1722,7 @@ Module {
             read: "downloadProgress"
             notify: "downloadProgressChanged"
             index: 5
-            lineNumber: 25
+            lineNumber: 26
             isReadonly: true
         }
         Property {
@@ -1680,7 +1730,7 @@ Module {
             type: "bool"
             read: "canSelfUpdate"
             index: 6
-            lineNumber: 27
+            lineNumber: 28
             isReadonly: true
             isPropertyConstant: true
         }
@@ -1689,7 +1739,7 @@ Module {
             type: "bool"
             read: "systemInstalled"
             index: 7
-            lineNumber: 28
+            lineNumber: 29
             isReadonly: true
             isPropertyConstant: true
         }
@@ -1699,7 +1749,7 @@ Module {
             read: "bannerVisible"
             notify: "stateChanged"
             index: 8
-            lineNumber: 29
+            lineNumber: 30
             isReadonly: true
         }
         Property {
@@ -1709,7 +1759,7 @@ Module {
             write: "setAutoCheck"
             notify: "autoCheckChanged"
             index: 9
-            lineNumber: 30
+            lineNumber: 31
         }
         Property {
             name: "lastCheckEpoch"
@@ -1717,7 +1767,7 @@ Module {
             read: "lastCheckEpoch"
             notify: "stateChanged"
             index: 10
-            lineNumber: 32
+            lineNumber: 33
             isReadonly: true
         }
         Property {
@@ -1725,7 +1775,7 @@ Module {
             type: "QString"
             read: "repoUrl"
             index: 11
-            lineNumber: 33
+            lineNumber: 34
             isReadonly: true
             isPropertyConstant: true
         }
@@ -1734,36 +1784,36 @@ Module {
             type: "QString"
             read: "authorName"
             index: 12
-            lineNumber: 34
+            lineNumber: 35
             isReadonly: true
             isPropertyConstant: true
         }
-        Signal { name: "stateChanged"; lineNumber: 82 }
-        Signal { name: "downloadProgressChanged"; lineNumber: 83 }
-        Signal { name: "autoCheckChanged"; lineNumber: 84 }
-        Method { name: "onStartupCheckTimer"; lineNumber: 87 }
-        Method { name: "onCheckFinished"; lineNumber: 88 }
-        Method { name: "onDownloadReadyRead"; lineNumber: 89 }
+        Signal { name: "stateChanged"; lineNumber: 84 }
+        Signal { name: "downloadProgressChanged"; lineNumber: 85 }
+        Signal { name: "autoCheckChanged"; lineNumber: 86 }
+        Method { name: "onStartupCheckTimer"; lineNumber: 89 }
+        Method { name: "onCheckFinished"; lineNumber: 90 }
+        Method { name: "onDownloadReadyRead"; lineNumber: 91 }
         Method {
             name: "onDownloadProgress"
-            lineNumber: 90
+            lineNumber: 92
             Parameter { name: "received"; type: "qlonglong" }
             Parameter { name: "total"; type: "qlonglong" }
         }
-        Method { name: "onDownloadFinished"; lineNumber: 91 }
-        Method { name: "onSha256Finished"; lineNumber: 92 }
+        Method { name: "onDownloadFinished"; lineNumber: 93 }
+        Method { name: "onSha256Finished"; lineNumber: 94 }
         Method {
             name: "checkForUpdates"
-            lineNumber: 68
+            lineNumber: 69
             Parameter { name: "manual"; type: "bool" }
         }
-        Method { name: "checkForUpdates"; isCloned: true; lineNumber: 68 }
-        Method { name: "startDownload"; lineNumber: 69 }
-        Method { name: "installAndRestart"; type: "bool"; lineNumber: 70 }
-        Method { name: "dismissBanner"; lineNumber: 71 }
-        Method { name: "skipVersion"; lineNumber: 72 }
-        Method { name: "openReleasePage"; lineNumber: 73 }
-        Method { name: "openRepoPage"; lineNumber: 74 }
+        Method { name: "checkForUpdates"; isCloned: true; lineNumber: 69 }
+        Method { name: "startDownload"; lineNumber: 70 }
+        Method { name: "installAndRestart"; type: "bool"; lineNumber: 71 }
+        Method { name: "dismissBanner"; lineNumber: 72 }
+        Method { name: "skipVersion"; lineNumber: 73 }
+        Method { name: "openReleasePage"; lineNumber: 74 }
+        Method { name: "openRepoPage"; lineNumber: 75 }
     }
     Component { isTypeOpaque: true; name: "QModelIndex"; accessSemantics: "value" }
     Component { isTypeOpaque: true; name: "QModelIndexList"; accessSemantics: "value" }

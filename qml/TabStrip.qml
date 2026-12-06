@@ -9,6 +9,7 @@ Rectangle {
     property var tabModel: null
     property int tabCount: 1
     property int activeIndex: 0
+    property bool compactMode: false
     property var ui: ({})
     property color bgShell: "#0d0e11"
     property color bgEditor: "#16181e"
@@ -27,7 +28,7 @@ Rectangle {
     readonly property int filletRadius: Math.min(7, Math.max(0, tabRadius))
 
     visible: tabCount > 1
-    implicitHeight: visible ? 36 : 0
+    implicitHeight: visible ? (root.compactMode ? 26 : 36) : 0
     height: implicitHeight
     clip: true
     color: "transparent"
@@ -41,9 +42,9 @@ Rectangle {
 
     Flickable {
         id: tabFlick
-        x: Math.max(2, 10 - root.filletRadius)
+        x: root.compactMode ? 0 : Math.max(2, 10 - root.filletRadius)
         y: 0
-        width: Math.max(0, addTabBtn.x - x - 8)
+        width: Math.max(0, addTabBtn.x - x - (root.compactMode ? 4 : 8))
         height: parent.height
         contentWidth: tabRow.implicitWidth
         contentHeight: height
@@ -80,9 +81,9 @@ Rectangle {
         Row {
             id: tabRow
             height: parent.height
-            spacing: 3
-            leftPadding: root.filletRadius
-            rightPadding: root.filletRadius
+            spacing: root.compactMode ? 0 : 3
+            leftPadding: root.compactMode ? 0 : root.filletRadius
+            rightPadding: root.compactMode ? 0 : root.filletRadius
 
             Repeater {
                 model: root.tabModel
@@ -90,7 +91,7 @@ Rectangle {
                 delegate: Item {
                     id: tabItem
                     readonly property bool isActive: index === root.activeIndex
-                    readonly property bool hasFillets: isActive && root.filletRadius > 0
+                    readonly property bool hasFillets: !root.compactMode && isActive && root.filletRadius > 0
                     readonly property bool hovered: tabMa.containsMouse || closeBtn.hovered
                     readonly property bool isDirty: session ? session.modified : false
 
@@ -103,7 +104,7 @@ Rectangle {
 
                     z: tabItem.isActive ? 2 : 0
                     height: parent.height
-                    width: Math.min(220, Math.max(116, Math.ceil(Math.max(tabMetrics.advanceWidth, tabMetrics.width)) + 56))
+                    width: root.compactMode ? Math.min(200, Math.max(96, Math.ceil(Math.max(tabMetrics.advanceWidth, tabMetrics.width)) + 48)) : Math.min(220, Math.max(116, Math.ceil(Math.max(tabMetrics.advanceWidth, tabMetrics.width)) + 56))
 
                     onIsActiveChanged: {
                         if (isActive) {
@@ -111,7 +112,7 @@ Rectangle {
                                 if (!tabItem || !tabItem.isActive) {
                                     return;
                                 }
-                                const pad = root.filletRadius;
+                                const pad = root.compactMode ? 0 : root.filletRadius;
                                 if (tabItem.x - pad < tabFlick.contentX) {
                                     tabFlick.contentX = Math.max(0, tabItem.x - pad);
                                 } else if (tabItem.x + tabItem.width + pad > tabFlick.contentX + tabFlick.width) {
@@ -125,7 +126,8 @@ Rectangle {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
-                        height: Math.max(24, root.height - 6)
+                        anchors.bottomMargin: root.compactMode ? 1 : 0
+                        height: root.compactMode ? Math.max(20, root.height - 1) : Math.max(24, root.height - 6)
 
                         Item {
                             anchors.fill: parent
@@ -134,10 +136,10 @@ Rectangle {
                             Rectangle {
                                 id: tabBg
                                 anchors.fill: parent
-                                anchors.bottomMargin: tabItem.isActive ? -root.tabRadius : 0
-                                radius: root.tabRadius
+                                anchors.bottomMargin: (!root.compactMode && tabItem.isActive) ? -root.tabRadius : 0
+                                radius: root.compactMode ? 0 : root.tabRadius
                                 color: tabItem.isActive ? root.bgEditor : (tabMa.pressed ? root.borderSubtle : (tabItem.hovered ? root.bgHover : "transparent"))
-                                border.width: tabItem.isActive ? 1 : 0
+                                border.width: (!root.compactMode && tabItem.isActive) ? 1 : 0
                                 border.color: root.borderSubtle
                             }
                         }
@@ -254,16 +256,16 @@ Rectangle {
                         }
 
                         Rectangle {
-                            visible: !tabItem.isActive && index !== root.activeIndex - 1
+                            visible: root.compactMode || (!tabItem.isActive && index !== root.activeIndex - 1)
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             width: 1
-                            height: 14
+                            height: root.compactMode ? parent.height : 14
                             color: root.borderSubtle
                         }
 
                         Rectangle {
-                            visible: tabItem.isActive
+                            visible: !root.compactMode && tabItem.isActive
                             anchors.top: parent.top
                             anchors.topMargin: 1
                             anchors.left: parent.left
@@ -272,6 +274,15 @@ Rectangle {
                             anchors.rightMargin: 7
                             height: 1
                             color: root.theme.sheenBright || (root.darkMode ? "#16ffffff" : "#90ffffff")
+                        }
+
+                        Rectangle {
+                            visible: root.compactMode && tabItem.isActive
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            height: 2
+                            color: root.theme.accent || root.fgMain
                         }
 
                         MouseArea {
@@ -291,7 +302,7 @@ Rectangle {
 
                         Row {
                             anchors.left: parent.left
-                            anchors.leftMargin: 11
+                            anchors.leftMargin: root.compactMode ? 9 : 11
                             anchors.right: closeBtn.left
                             anchors.rightMargin: 4
                             anchors.verticalCenter: parent.verticalCenter
@@ -321,15 +332,15 @@ Rectangle {
                         M3Button {
                             id: closeBtn
                             anchors.right: parent.right
-                            anchors.rightMargin: 5
+                            anchors.rightMargin: root.compactMode ? 4 : 5
                             anchors.verticalCenter: parent.verticalCenter
                             visible: tabItem.isActive || tabItem.hovered
                             iconKind: "close"
                             iconOnly: true
                             ghost: true
                             dangerHover: true
-                            buttonHeight: 19
-                            buttonWidth: 19
+                            buttonHeight: root.compactMode ? 18 : 19
+                            buttonWidth: root.compactMode ? 18 : 19
                             iconSize: 10
                             radii: root.radii
                             cornerRadius: (root.radii && root.radii.btnSm !== undefined) ? root.radii.btnSm : 4
@@ -346,14 +357,14 @@ Rectangle {
     M3Button {
         id: addTabBtn
         anchors.right: parent.right
-        anchors.rightMargin: 10
+        anchors.rightMargin: root.compactMode ? 6 : 10
         anchors.verticalCenter: parent.verticalCenter
         iconKind: "plus"
         iconOnly: true
         ghost: true
-        buttonHeight: 28
-        buttonWidth: 28
-        iconSize: 15
+        buttonHeight: root.compactMode ? 22 : 28
+        buttonWidth: root.compactMode ? 22 : 28
+        iconSize: root.compactMode ? 13 : 15
         radii: root.radii
         cornerRadius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
         darkMode: root.darkMode

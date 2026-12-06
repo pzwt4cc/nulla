@@ -1805,6 +1805,66 @@ Item {
                     }
 
                     Text {
+                        visible: !!(root.backend && root.backend.layoutMode === 0)
+                        text: (root.ui.secMinimalStyle || "MINIMAL INTERFACE").toUpperCase()
+                        color: root.fgSub
+                        font.pixelSize: 10 + root.fontDelta
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                    }
+
+                    Rectangle {
+                        visible: !!(root.backend && root.backend.layoutMode === 0)
+                        width: parent.width
+                        height: 46
+                        radius: root.rBox
+                        color: root.bgGroup
+                        border.width: 1
+                        border.color: root.borderGroup
+
+                        Row {
+                            id: minimalSegRow
+
+                            anchors.fill: parent
+                            anchors.margins: 5
+                            spacing: 4
+
+                            Repeater {
+                                model: [{
+                                    "compact": false,
+                                    "label": root.ui.minimalNormal || "Normal"
+                                }, {
+                                    "compact": true,
+                                    "label": root.ui.minimalCompact || "Compact"
+                                }]
+
+                                delegate: M3Button {
+                                    readonly property bool isCurrent: root.backend && root.backend.minimalCompact === modelData.compact
+
+                                    buttonWidth: Math.floor((minimalSegRow.width - minimalSegRow.spacing) / 2)
+                                    buttonHeight: minimalSegRow.height
+                                    text: modelData.label
+                                    ghost: !isCurrent
+                                    activeChip: isCurrent
+                                    fontPixelSize: 12 + root.fontDelta
+                                    darkMode: root.darkMode
+                                    theme: root.theme
+                                    radii: root.radii
+                                    cornerRadius: root.rBtnMd
+                                    onClicked: {
+                                        if (root.backend)
+                                            root.backend.minimalCompact = modelData.compact;
+
+                                    }
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                    Text {
                         text: (root.ui.secFont || "FONT").toUpperCase()
                         color: root.fgSub
                         font.pixelSize: 10 + root.fontDelta

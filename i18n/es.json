@@ -179,5 +179,8 @@
   "lblEditorFont": "Fuente del editor",
   "lblUiFont": "Fuente de la aplicación",
   "lblSingleFont": "Misma fuente para todo",
-  "lblUnifiedFont": "Fuente"
+  "lblUnifiedFont": "Fuente",
+  "secMinimalStyle": "INTERFAZ MÍNIMA",
+  "minimalNormal": "Normal",
+  "minimalCompact": "Compacto"
 }

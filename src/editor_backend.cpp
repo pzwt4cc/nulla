@@ -835,6 +835,15 @@ void EditorBackend::setLayoutMode(int mode) {
   emit settingsChanged();
 }
 
+void EditorBackend::setMinimalCompact(bool compact) {
+  if (m_minimalCompact == compact) {
+    return;
+  }
+  m_minimalCompact = compact;
+  saveSettings();
+  emit settingsChanged();
+}
+
 void EditorBackend::setSidebarOpen(bool open) {
   if (m_sidebarOpen == open) {
     return;
@@ -1702,6 +1711,8 @@ void EditorBackend::loadSettings() {
   m_layoutMode = (layout >= LayoutMinimal && layout <= LayoutExpanded)
                      ? layout
                      : LayoutMinimal;
+  m_minimalCompact =
+      s.value(QStringLiteral("minimal_compact"), false).toBool();
   m_sidebarOpen = s.value(QStringLiteral("sidebar_open"), true).toBool();
   m_sidebarWidth =
       qBound(140, s.value(QStringLiteral("sidebar_width"), 180).toInt(), 480);
@@ -1797,6 +1808,7 @@ void EditorBackend::saveSettings() const {
   s.setValue(QStringLiteral("theme"), m_themeMode);
   s.setValue(QStringLiteral("corner_radius"), m_cornerRadiusMode);
   s.setValue(QStringLiteral("layout_mode"), m_layoutMode);
+  s.setValue(QStringLiteral("minimal_compact"), m_minimalCompact);
   s.setValue(QStringLiteral("sidebar_open"), m_sidebarOpen);
   s.setValue(QStringLiteral("sidebar_width"), m_sidebarWidth);
   s.setValue(QStringLiteral("sidebar_scale"), m_sidebarScalePercent);

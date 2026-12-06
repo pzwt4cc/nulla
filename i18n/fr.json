@@ -179,5 +179,8 @@
   "lblEditorFont": "Police de l’éditeur",
   "lblUiFont": "Police de l’application",
   "lblSingleFont": "Même police pour tout",
-  "lblUnifiedFont": "Police"
+  "lblUnifiedFont": "Police",
+  "secMinimalStyle": "INTERFACE MINIMALE",
+  "minimalNormal": "Normal",
+  "minimalCompact": "Compact"
 }

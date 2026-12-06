@@ -179,5 +179,8 @@
   "lblEditorFont": "Düzenleyici yazı tipi",
   "lblUiFont": "Uygulama yazı tipi",
   "lblSingleFont": "Her şey için aynı yazı tipi",
-  "lblUnifiedFont": "Yazı tipi"
+  "lblUnifiedFont": "Yazı tipi",
+  "secMinimalStyle": "MİNİMAL ARAYÜZ",
+  "minimalNormal": "Normal",
+  "minimalCompact": "Kompakt"
 }

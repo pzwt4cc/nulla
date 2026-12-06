@@ -179,5 +179,8 @@
   "lblEditorFont": "Carattere editor",
   "lblUiFont": "Carattere applicazione",
   "lblSingleFont": "Stesso carattere per tutto",
-  "lblUnifiedFont": "Carattere"
+  "lblUnifiedFont": "Carattere",
+  "secMinimalStyle": "INTERFACCIA MINIMALE",
+  "minimalNormal": "Normale",
+  "minimalCompact": "Compatto"
 }

@@ -617,6 +617,7 @@ ApplicationWindow {
                     showWindowControls: editorBackend.showWindowControls
                     isMaximized: win.visibility === Window.Maximized
                     menuOpened: menuPopup.opened
+                    compactMode: editorBackend.minimalCompact
                     ui: win.ui
                     bgHeader: win.bgHeader
                     bgSurfaceElev: win.bgSurfaceElev
@@ -657,6 +658,7 @@ ApplicationWindow {
                     anchors.top: topbar.bottom
                     anchors.left: parent.left
                     anchors.right: parent.right
+                    compactMode: editorBackend.minimalCompact
                     darkMode: win.dark
                     theme: win.theme
                     tabModel: editorBackend.tabModel

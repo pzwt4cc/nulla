@@ -179,5 +179,8 @@
   "lblEditorFont": "Czcionka edytora",
   "lblUiFont": "Czcionka programu",
   "lblSingleFont": "Jedna czcionka dla wszystkiego",
-  "lblUnifiedFont": "Czcionka"
+  "lblUnifiedFont": "Czcionka",
+  "secMinimalStyle": "INTERFEJS MINIMALNY",
+  "minimalNormal": "Zwykły",
+  "minimalCompact": "Kompaktowy"
 }

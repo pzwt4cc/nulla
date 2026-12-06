@@ -179,5 +179,8 @@
   "lblEditorFont": "编辑器字体",
   "lblUiFont": "应用字体",
   "lblSingleFont": "全部使用同一字体",
-  "lblUnifiedFont": "字体"
+  "lblUnifiedFont": "字体",
+  "secMinimalStyle": "极简界面",
+  "minimalNormal": "常规",
+  "minimalCompact": "紧凑"
 }

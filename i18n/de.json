@@ -179,5 +179,8 @@
   "lblEditorFont": "Editor-Schriftart",
   "lblUiFont": "Programm-Schriftart",
   "lblSingleFont": "Einheitliche Schriftart",
-  "lblUnifiedFont": "Schriftart"
+  "lblUnifiedFont": "Schriftart",
+  "secMinimalStyle": "MINIMALES INTERFACE",
+  "minimalNormal": "Normal",
+  "minimalCompact": "Kompakt"
 }
