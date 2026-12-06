@@ -1154,6 +1154,47 @@ Item {
 
                             }
 
+                            Rectangle {
+                                width: parent.width - 24
+                                height: 1
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                color: root.borderDivider
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: 48
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: wordWrapSwitch.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
+                                    text: root.ui.lblWordWrap || "Word wrap"
+                                    color: root.fgLabel
+                                    font.pixelSize: 13 + root.fontDelta
+                                }
+
+                                M3Switch {
+                                    id: wordWrapSwitch
+                                    radii: root.radii
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    darkMode: root.darkMode
+                                    theme: root.theme
+                                    checked: root.backend ? root.backend.wordWrap : false
+                                    onToggled: function(v) {
+                                        if (root.backend)
+                                            root.backend.wordWrap = v;
+
+                                    }
+                                }
+
+                            }
+
                         }
 
                     }

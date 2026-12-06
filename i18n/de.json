@@ -182,5 +182,13 @@
   "lblUnifiedFont": "Schriftart",
   "secMinimalStyle": "MINIMALES INTERFACE",
   "minimalNormal": "Normal",
-  "minimalCompact": "Kompakt"
+  "minimalCompact": "Kompakt",
+  "lblWordWrap": "Zeilenumbruch",
+  "caseSensitiveTip": "Groß-/Kleinschreibung beachten",
+  "clearSearchTip": "Leeren",
+  "dropHint": "Dateien oder Ordner zum Öffnen ablegen",
+  "dropSubHint": "Dateien öffnen in Tabs, Ordner im Arbeitsbereich",
+  "ctxCloseTab": "Schließen",
+  "ctxCloseOthers": "Andere schließen",
+  "ctxCloseRight": "Rechts schließen"
 }

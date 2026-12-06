@@ -9,6 +9,7 @@ Rectangle {
     property bool open: false
     property bool replaceMode: false
     property bool gotoMode: false
+    property bool caseSensitive: false
     property string query: ""
     property string replaceQuery: ""
     property int matchCurrent: 0
@@ -118,8 +119,8 @@ Rectangle {
                     id: findInput
                     anchors.left: searchIcon.visible ? searchIcon.right : parent.left
                     anchors.leftMargin: searchIcon.visible ? 8 : 11
-                    anchors.right: matchBadge.visible ? matchBadge.left : parent.right
-                    anchors.rightMargin: 8
+                    anchors.right: inputRightRow.left
+                    anchors.rightMargin: 6
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     verticalAlignment: TextInput.AlignVCenter
@@ -162,30 +163,78 @@ Rectangle {
                     }
                 }
 
-                Rectangle {
-                    id: matchBadge
-                    visible: !root.gotoMode && root.query !== ""
+                Row {
+                    id: inputRightRow
                     anchors.right: parent.right
                     anchors.rightMargin: 5
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 22
-                    width: Math.min(120, matchCountLabel.implicitWidth + 14)
-                    radius: root.rBtnSm
-                    color: root.matchTotal > 0 ? (root.theme.chipBg || root.bgSurfaceElev) : (root.theme.btnFillDanger || (root.darkMode ? "#26e5534b" : "#18e04840"))
-                    border.width: 1
-                    border.color: root.matchTotal > 0 ? (root.theme.chipBorder || root.borderSubtle) : (root.theme.danger || "#e0554d")
-                    clip: true
+                    spacing: 4
 
-                    Text {
-                        id: matchCountLabel
-                        anchors.centerIn: parent
-                        width: Math.min(implicitWidth, parent.width - 10)
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignHCenter
-                        text: root.matchTotal > 0 ? (root.matchCurrent + " / " + root.matchTotal) : (root.ui.zeroFound || "0 found")
-                        color: root.matchTotal > 0 ? (root.theme.chipFg || root.fgMuted) : (root.theme.danger || "#e0554d")
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
+                    M3Button {
+                        id: clearSearchBtn
+                        visible: findInput.text !== ""
+                        anchors.verticalCenter: parent.verticalCenter
+                        iconKind: "close"
+                        iconOnly: true
+                        ghost: true
+                        buttonHeight: 22
+                        buttonWidth: 22
+                        iconSize: 12
+                        radii: root.radii
+                        cornerRadius: root.rBtnSm
+                        darkMode: root.darkMode
+                        theme: root.theme
+                        tooltipText: root.ui.clearSearchTip || "Clear"
+                        onClicked: {
+                            findInput.text = "";
+                            findInput.forceActiveFocus();
+                        }
+                    }
+
+                    M3Button {
+                        id: caseBtn
+                        visible: !root.gotoMode
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Aa"
+                        ghost: !root.caseSensitive
+                        activeChip: root.caseSensitive
+                        buttonHeight: 22
+                        horizontalPadding: 6
+                        fontPixelSize: 11
+                        radii: root.radii
+                        cornerRadius: root.rBtnSm
+                        darkMode: root.darkMode
+                        theme: root.theme
+                        tooltipText: root.ui.caseSensitiveTip || "Match Case"
+                        onClicked: {
+                            root.caseSensitive = !root.caseSensitive;
+                            findInput.forceActiveFocus();
+                        }
+                    }
+
+                    Rectangle {
+                        id: matchBadge
+                        visible: !root.gotoMode && root.query !== ""
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: 22
+                        width: Math.min(120, matchCountLabel.implicitWidth + 14)
+                        radius: root.rBtnSm
+                        color: root.matchTotal > 0 ? (root.theme.chipBg || root.bgSurfaceElev) : (root.theme.btnFillDanger || (root.darkMode ? "#26e5534b" : "#18e04840"))
+                        border.width: 1
+                        border.color: root.matchTotal > 0 ? (root.theme.chipBorder || root.borderSubtle) : (root.theme.danger || "#e0554d")
+                        clip: true
+
+                        Text {
+                            id: matchCountLabel
+                            anchors.centerIn: parent
+                            width: Math.min(implicitWidth, parent.width - 10)
+                            elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
+                            text: root.matchTotal > 0 ? (root.matchCurrent + " / " + root.matchTotal) : (root.ui.zeroFound || "0 found")
+                            color: root.matchTotal > 0 ? (root.theme.chipFg || root.fgMuted) : (root.theme.danger || "#e0554d")
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                        }
                     }
                 }
             }

@@ -175,7 +175,7 @@ ApplicationWindow {
             findBar.matchTotal = 0;
             return;
         }
-        const st = editorBackend.activeTab.matchStats(findBar.query);
+        const st = editorBackend.activeTab.matchStats(findBar.query, findBar.caseSensitive);
         findBar.matchCurrent = st.current;
         findBar.matchTotal = st.total;
     }
@@ -188,7 +188,7 @@ ApplicationWindow {
             updateMatchStats();
             return;
         }
-        if (editorBackend.activeTab.findNext(findBar.query, backward)) {
+        if (editorBackend.activeTab.findNext(findBar.query, backward, findBar.caseSensitive)) {
             mainEditorPane.ensureCursorVisible();
         }
         updateMatchStats();
@@ -198,7 +198,7 @@ ApplicationWindow {
         if (!editorBackend.activeTab || findBar.query === "") {
             return;
         }
-        if (editorBackend.activeTab.replaceMatch(findBar.query, replacement)) {
+        if (editorBackend.activeTab.replaceMatch(findBar.query, replacement, findBar.caseSensitive)) {
             mainEditorPane.ensureCursorVisible();
         }
         updateMatchStats();
@@ -208,7 +208,7 @@ ApplicationWindow {
         if (!editorBackend.activeTab || findBar.query === "") {
             return;
         }
-        editorBackend.activeTab.replaceAllMatches(findBar.query, replacement);
+        editorBackend.activeTab.replaceAllMatches(findBar.query, replacement, findBar.caseSensitive);
         updateMatchStats();
     }
 
@@ -876,6 +876,11 @@ ApplicationWindow {
                         selBg: win.selBg
 
                         onQueryEdited: updateMatchStats()
+                        onCaseSensitiveChanged: {
+                            if (open && !gotoMode) {
+                                win.updateMatchStats();
+                            }
+                        }
                         onFindNextRequested: function (backward) {
                             findNext(backward);
                         }
@@ -926,6 +931,9 @@ ApplicationWindow {
                             theme: win.theme
                             showLineNumbers: editorBackend.showLineNumbers
                             showIndentGuides: editorBackend.showIndentGuides
+                            wordWrap: editorBackend.wordWrap
+                            searchQuery: (findBar.open && !findBar.gotoMode) ? findBar.query : ""
+                            searchCaseSensitive: findBar.caseSensitive
                             zoomPercent: editorBackend.zoomPercent
                             monoFontFamily: editorBackend.monoFontFamily
                             ui: win.ui
@@ -1414,9 +1422,78 @@ ApplicationWindow {
             }
         }
 
-        DropArea {
+        Rectangle {
+            id: dropOverlay
             anchors.fill: parent
+            z: 140
+            visible: windowDropArea.dragOver && windowDropArea.containsDrag && !win.modalOpen
+            color: win.dark ? "#b80d0e11" : "#c8ebedf2"
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(360, Math.max(220, parent.width - 48))
+                height: dropOverlayCol.implicitHeight + 44
+                radius: win.radii.modal
+                color: win.bgSurfaceElev
+                border.width: 2
+                border.color: win.theme.accent || win.borderFocus
+
+                Column {
+                    id: dropOverlayCol
+                    anchors.centerIn: parent
+                    width: parent.width - 40
+                    spacing: 8
+
+                    Image {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 30
+                        height: 30
+                        sourceSize: Qt.size(60, 60)
+                        smooth: true
+                        source: {
+                            const hex = (win.theme.accent || win.fgMain).toString();
+                            const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + hex + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6M9.5 14.5 12 12l2.5 2.5"/></svg>';
+                            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: win.ui.dropHint || "Drop files or folders to open"
+                        color: win.fgMain
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                    }
+
+                    Text {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: win.ui.dropSubHint || "Files open in tabs, folders open in workspace"
+                        color: win.fgMuted
+                        font.pixelSize: 12
+                    }
+                }
+            }
+        }
+
+        DropArea {
+            id: windowDropArea
+            anchors.fill: parent
+            property bool dragOver: false
+            onEntered: function (drag) {
+                if (win.modalOpen || !drag.hasUrls) {
+                    drag.accepted = false;
+                    dragOver = false;
+                    return;
+                }
+                dragOver = true;
+            }
+            onExited: dragOver = false
             onDropped: function (drop) {
+                dragOver = false;
                 if (win.modalOpen) {
                     return;
                 }

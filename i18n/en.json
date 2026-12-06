@@ -182,5 +182,13 @@
   "lblUnifiedFont": "Font",
   "secMinimalStyle": "MINIMAL INTERFACE",
   "minimalNormal": "Normal",
-  "minimalCompact": "Compact"
+  "minimalCompact": "Compact",
+  "lblWordWrap": "Word wrap",
+  "caseSensitiveTip": "Match Case",
+  "clearSearchTip": "Clear",
+  "dropHint": "Drop files or folders to open",
+  "dropSubHint": "Files open in tabs, folders open in workspace",
+  "ctxCloseTab": "Close",
+  "ctxCloseOthers": "Close Others",
+  "ctxCloseRight": "Close to the Right"
 }

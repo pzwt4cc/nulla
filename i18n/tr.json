@@ -182,5 +182,13 @@
   "lblUnifiedFont": "Yazı tipi",
   "secMinimalStyle": "MİNİMAL ARAYÜZ",
   "minimalNormal": "Normal",
-  "minimalCompact": "Kompakt"
+  "minimalCompact": "Kompakt",
+  "lblWordWrap": "Sözcük kaydırma",
+  "caseSensitiveTip": "Büyük/küçük harf duyarlı",
+  "clearSearchTip": "Temizle",
+  "dropHint": "Açmak için dosya veya klasör bırakın",
+  "dropSubHint": "Dosyalar sekmelerde, klasörler çalışma alanında açılır",
+  "ctxCloseTab": "Kapat",
+  "ctxCloseOthers": "Diğerlerini Kapat",
+  "ctxCloseRight": "Sağdakileri Kapat"
 }

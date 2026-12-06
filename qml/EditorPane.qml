@@ -12,6 +12,9 @@ Item {
     property var radii: ({})
     property bool showLineNumbers: true
     property bool showIndentGuides: true
+    property bool wordWrap: false
+    property string searchQuery: ""
+    property bool searchCaseSensitive: false
     property int zoomPercent: 100
     property string monoFontFamily: "monospace"
     property var ui: ({})
@@ -126,6 +129,14 @@ Item {
 
     onSessionChanged: syncSessionScroll()
 
+    onWordWrapChanged: {
+        if (wordWrap) {
+            flick.stopScrollAnims();
+            flick.contentX = 0;
+            flick.targetX = 0;
+        }
+    }
+
     onZoomPercentChanged: {
         if (lastZoomPercent !== zoomPercent) {
             lastZoomPercent = zoomPercent;
@@ -229,6 +240,12 @@ Item {
             darkMode: pane.darkMode
             showLineNumbers: pane.showLineNumbers
             showIndentGuides: pane.showIndentGuides
+            wordWrap: pane.wordWrap
+            searchQuery: pane.searchQuery
+            searchCaseSensitive: pane.searchCaseSensitive
+            searchMatchColor: pane.theme.searchMatch || (pane.darkMode ? "#38e0af68" : "#44f59e0b")
+            searchMatchActiveColor: pane.theme.searchMatchActive || (pane.darkMode ? "#80e0af68" : "#8cf59e0b")
+            bracketMatchColor: pane.theme.bracketMatch || (pane.darkMode ? "#3a7aa2f7" : "#3a2563eb")
             font.family: pane.monoFontFamily
             font.pixelSize: Math.round(14 * pane.zoomPercent / 100)
             contentX: flick.contentX

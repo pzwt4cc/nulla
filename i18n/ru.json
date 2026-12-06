@@ -182,5 +182,13 @@
   "lblUnifiedFont": "Шрифт",
   "secMinimalStyle": "МИНИМАЛЬНЫЙ ИНТЕРФЕЙС",
   "minimalNormal": "Обычный",
-  "minimalCompact": "Компактный"
+  "minimalCompact": "Компактный",
+  "lblWordWrap": "Перенос длинных строк",
+  "caseSensitiveTip": "Учитывать регистр",
+  "clearSearchTip": "Очистить",
+  "dropHint": "Отпустите файлы или папки, чтобы открыть",
+  "dropSubHint": "Файлы откроются во вкладках, папки — в рабочей области",
+  "ctxCloseTab": "Закрыть",
+  "ctxCloseOthers": "Закрыть другие",
+  "ctxCloseRight": "Закрыть справа"
 }

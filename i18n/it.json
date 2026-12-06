@@ -182,5 +182,13 @@
   "lblUnifiedFont": "Carattere",
   "secMinimalStyle": "INTERFACCIA MINIMALE",
   "minimalNormal": "Normale",
-  "minimalCompact": "Compatto"
+  "minimalCompact": "Compatto",
+  "lblWordWrap": "A capo automatico",
+  "caseSensitiveTip": "Maiuscole/minuscole",
+  "clearSearchTip": "Cancella",
+  "dropHint": "Rilascia file o cartelle per aprire",
+  "dropSubHint": "I file si aprono in schede, le cartelle nell'area di lavoro",
+  "ctxCloseTab": "Chiudi",
+  "ctxCloseOthers": "Chiudi altre",
+  "ctxCloseRight": "Chiudi a destra"
 }

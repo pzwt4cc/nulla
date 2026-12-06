@@ -182,5 +182,13 @@
   "lblUnifiedFont": "글꼴",
   "secMinimalStyle": "미니멀 인터페이스",
   "minimalNormal": "일반",
-  "minimalCompact": "컴팩트"
+  "minimalCompact": "컴팩트",
+  "lblWordWrap": "자동 줄 바꿈",
+  "caseSensitiveTip": "대소문자 구분",
+  "clearSearchTip": "지우기",
+  "dropHint": "열려면 파일이나 폴더를 놓으세요",
+  "dropSubHint": "파일은 탭에서, 폴더는 작업 영역에서 열립니다",
+  "ctxCloseTab": "닫기",
+  "ctxCloseOthers": "다른 탭 닫기",
+  "ctxCloseRight": "오른쪽 탭 닫기"
 }

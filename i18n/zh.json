@@ -182,5 +182,13 @@
   "lblUnifiedFont": "字体",
   "secMinimalStyle": "极简界面",
   "minimalNormal": "常规",
-  "minimalCompact": "紧凑"
+  "minimalCompact": "紧凑",
+  "lblWordWrap": "自动换行",
+  "caseSensitiveTip": "区分大小写",
+  "clearSearchTip": "清除",
+  "dropHint": "拖放文件或文件夹以打开",
+  "dropSubHint": "文件将在标签页打开，文件夹将在工作区打开",
+  "ctxCloseTab": "关闭",
+  "ctxCloseOthers": "关闭其他",
+  "ctxCloseRight": "关闭右侧"
 }

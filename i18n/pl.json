@@ -182,5 +182,13 @@
   "lblUnifiedFont": "Czcionka",
   "secMinimalStyle": "INTERFEJS MINIMALNY",
   "minimalNormal": "Zwykły",
-  "minimalCompact": "Kompaktowy"
+  "minimalCompact": "Kompaktowy",
+  "lblWordWrap": "Zawijanie wierszy",
+  "caseSensitiveTip": "Uwzględniaj wielkość liter",
+  "clearSearchTip": "Wyczyść",
+  "dropHint": "Upuść pliki lub foldery, aby otworzyć",
+  "dropSubHint": "Pliki otworzą się w kartach, foldery w obszarze roboczym",
+  "ctxCloseTab": "Zamknij",
+  "ctxCloseOthers": "Zamknij inne",
+  "ctxCloseRight": "Zamknij po prawej"
 }

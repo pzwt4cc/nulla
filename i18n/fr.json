@@ -182,5 +182,13 @@
   "lblUnifiedFont": "Police",
   "secMinimalStyle": "INTERFACE MINIMALE",
   "minimalNormal": "Normal",
-  "minimalCompact": "Compact"
+  "minimalCompact": "Compact",
+  "lblWordWrap": "Retour à la ligne",
+  "caseSensitiveTip": "Respecter la casse",
+  "clearSearchTip": "Effacer",
+  "dropHint": "Déposez des fichiers ou dossiers pour ouvrir",
+  "dropSubHint": "Les fichiers s'ouvrent en onglets, les dossiers dans l'espace",
+  "ctxCloseTab": "Fermer",
+  "ctxCloseOthers": "Fermer les autres",
+  "ctxCloseRight": "Fermer à droite"
 }

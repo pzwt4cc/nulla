@@ -182,5 +182,13 @@
   "lblUnifiedFont": "フォント",
   "secMinimalStyle": "ミニマルUI",
   "minimalNormal": "標準",
-  "minimalCompact": "コンパクト"
+  "minimalCompact": "コンパクト",
+  "lblWordWrap": "右端で折り返す",
+  "caseSensitiveTip": "大文字と小文字を区別",
+  "clearSearchTip": "クリア",
+  "dropHint": "ファイルまたはフォルダをドロップして開く",
+  "dropSubHint": "ファイルはタブで、フォルダはワークスペースで開きます",
+  "ctxCloseTab": "閉じる",
+  "ctxCloseOthers": "他をすべて閉じる",
+  "ctxCloseRight": "右側をすべて閉じる"
 }
