@@ -343,11 +343,9 @@ impl NullaDoc {
             self.move_cursor(dir, extend, page_lines);
             return;
         }
-        if !extend && self.has_selection() {
-            if matches!(dir, MoveDir::Left | MoveDir::Right) {
-                self.move_cursor(dir, false, page_lines);
-                return;
-            }
+        if !extend && self.has_selection() && matches!(dir, MoveDir::Left | MoveDir::Right) {
+            self.move_cursor(dir, false, page_lines);
+            return;
         }
         let cols = wrap_cols.max(8);
         let step_pages = page_lines.max(1);
