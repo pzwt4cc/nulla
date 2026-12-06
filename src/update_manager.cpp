@@ -27,7 +27,7 @@
 #include <cstdio>
 
 #ifndef NULLA_APP_VERSION
-#define NULLA_APP_VERSION "0.4.9"
+#define NULLA_APP_VERSION "0.4.10"
 #endif
 
 namespace {
