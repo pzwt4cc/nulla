@@ -85,7 +85,14 @@ Rectangle {
             Row {
                 readonly property bool isModified: root.activeTab ? root.activeTab.modified : false
                 readonly property bool showSaved: !isModified && root.savedIndicator
-                visible: isModified || showSaved
+                readonly property bool shown: isModified || showSaved
+                property bool lastWasSaved: false
+                readonly property bool displaySaved: showSaved || (!isModified && lastWasSaved)
+                onShowSavedChanged: if (showSaved) lastWasSaved = true
+                onIsModifiedChanged: if (isModified) lastWasSaved = false
+                visible: opacity > 0.01
+                opacity: shown ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 leftPadding: 2
@@ -102,15 +109,17 @@ Rectangle {
                     height: 6
                     radius: 3
                     anchors.verticalCenter: parent.verticalCenter
-                    color: parent.showSaved ? (root.theme.accent || (root.darkMode ? "#7aa2f7" : "#2563eb")) : root.fgMain
+                    color: parent.displaySaved ? (root.theme.accent || (root.darkMode ? "#7aa2f7" : "#2563eb")) : root.fgMain
+                    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutQuad } }
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: parent.showSaved ? (root.ui.statusSaved || "Saved") : (root.ui.statusUnsaved || "Unsaved")
-                    color: parent.showSaved ? (root.theme.accentStrong || root.fgMain) : root.fgMain
+                    text: parent.displaySaved ? (root.ui.statusSaved || "Saved") : (root.ui.statusUnsaved || "Unsaved")
+                    color: parent.displaySaved ? (root.theme.accentStrong || root.fgMain) : root.fgMain
                     font.pixelSize: 12
                     font.weight: Font.Medium
+                    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutQuad } }
                 }
             }
         }

@@ -44,6 +44,13 @@ Popup {
     Overlay.modal: Rectangle {
         color: "transparent"
     }
+    enter: Transition {
+        NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+        NumberAnimation { property: "scale"; from: 0.97; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+    }
+    exit: Transition {
+        NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 85; easing.type: Easing.InQuad }
+    }
 
     background: Rectangle {
         radius: (root.radii && root.radii.popup !== undefined) ? root.radii.popup : 7
@@ -102,6 +109,8 @@ Popup {
                     color: !modelData.enabled ? "transparent" : (itemMa.pressed ? (root.theme.bgPressed || (root.darkMode ? "#282b34" : "#d8dce5")) : (itemMa.containsMouse ? root.bgHover : "transparent"))
                     border.width: 1
                     border.color: (modelData.enabled && itemMa.containsMouse) ? root.borderControl : "transparent"
+                    Behavior on color { ColorAnimation { duration: 80; easing.type: Easing.OutQuad } }
+                    Behavior on border.color { ColorAnimation { duration: 80; easing.type: Easing.OutQuad } }
 
                     Text {
                         anchors.left: parent.left

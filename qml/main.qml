@@ -731,7 +731,7 @@ ApplicationWindow {
                 TabStrip {
                     id: tabBar
                     radii: win.radii
-                    visible: !win.expandedMode && editorBackend.tabCount > 1
+                    visible: !win.expandedMode && (editorBackend.tabCount > 1 || tabBar.height > 0.5)
                     anchors.top: topbar.bottom
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -1164,6 +1164,13 @@ ApplicationWindow {
             Overlay.modal: Rectangle {
                 color: "transparent"
             }
+            enter: Transition {
+                NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+                NumberAnimation { property: "scale"; from: 0.97; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+            }
+            exit: Transition {
+                NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 85; easing.type: Easing.InQuad }
+            }
 
             background: Rectangle {
                 radius: win.radii.popup
@@ -1306,6 +1313,8 @@ ApplicationWindow {
                                 color: rowMa.pressed ? (win.theme.bgPressed || (win.dark ? "#282b34" : "#d8dce5")) : (rowMa.containsMouse ? win.bgHover : "transparent")
                                 border.width: 1
                                 border.color: rowMa.containsMouse ? win.borderControl : "transparent"
+                                Behavior on color { ColorAnimation { duration: 80; easing.type: Easing.OutQuad } }
+                                Behavior on border.color { ColorAnimation { duration: 80; easing.type: Easing.OutQuad } }
 
                                 Text {
                                     anchors.left: parent.left
@@ -1395,10 +1404,24 @@ ApplicationWindow {
             id: settingsModal
             anchors.fill: parent
             z: 150
-            visible: open
+            visible: open || keepLoaded
             property bool open: false
+            property bool keepLoaded: false
             property int activeSettingsTab: 0
             readonly property bool dropdownOpen: settingsLoader.item ? settingsLoader.item.dropdownOpen : false
+            onOpenChanged: {
+                if (open) {
+                    settingsUnloadTimer.stop();
+                    keepLoaded = true;
+                } else {
+                    settingsUnloadTimer.restart();
+                }
+            }
+            Timer {
+                id: settingsUnloadTimer
+                interval: 130
+                onTriggered: settingsModal.keepLoaded = false
+            }
             function closeDropdown() {
                 if (settingsLoader.item) {
                     settingsLoader.item.closeDropdown();
@@ -1408,7 +1431,7 @@ ApplicationWindow {
             Loader {
                 id: settingsLoader
                 anchors.fill: parent
-                active: settingsModal.open
+                active: settingsModal.open || settingsModal.keepLoaded
                 sourceComponent: SettingsModal {
                     open: settingsModal.open
                     activeSettingsTab: settingsModal.activeSettingsTab
@@ -1431,12 +1454,26 @@ ApplicationWindow {
             id: languageModal
             anchors.fill: parent
             z: 160
-            visible: open
+            visible: open || keepLoaded
             property bool open: false
+            property bool keepLoaded: false
+            onOpenChanged: {
+                if (open) {
+                    langUnloadTimer.stop();
+                    keepLoaded = true;
+                } else {
+                    langUnloadTimer.restart();
+                }
+            }
+            Timer {
+                id: langUnloadTimer
+                interval: 130
+                onTriggered: languageModal.keepLoaded = false
+            }
 
             Loader {
                 anchors.fill: parent
-                active: languageModal.open
+                active: languageModal.open || languageModal.keepLoaded
                 sourceComponent: LanguageModal {
                     open: languageModal.open
                     radii: win.radii
@@ -1548,9 +1585,17 @@ ApplicationWindow {
 
         Rectangle {
             id: dropOverlay
+            readonly property bool activeDrop: windowDropArea.dragOver && windowDropArea.containsDrag && !win.modalOpen
             anchors.fill: parent
             z: 140
-            visible: windowDropArea.dragOver && windowDropArea.containsDrag && !win.modalOpen
+            visible: activeDrop || opacity > 0.01
+            opacity: activeDrop ? 1 : 0
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 120
+                    easing.type: Easing.OutCubic
+                }
+            }
             color: win.dark ? "#b80d0e11" : "#c8ebedf2"
 
             Rectangle {

@@ -467,6 +467,7 @@ Item {
                     implicitWidth: 5
                     radius: 3
                     color: vScroll.pressed ? (pane.theme.scrollPress || (pane.darkMode ? "#7d8594" : "#6c7382")) : (vScroll.hovered ? (pane.theme.scrollHover || (pane.darkMode ? "#5a606e" : "#8d94a3")) : (pane.theme.scrollIdle || (pane.darkMode ? "#373b46" : "#c1c6d0")))
+                    Behavior on color { ColorAnimation { duration: 100; easing.type: Easing.OutQuad } }
                 }
             }
 
@@ -480,6 +481,7 @@ Item {
                     implicitHeight: 5
                     radius: 3
                     color: hScroll.pressed ? (pane.theme.scrollPress || (pane.darkMode ? "#7d8594" : "#6c7382")) : (hScroll.hovered ? (pane.theme.scrollHover || (pane.darkMode ? "#5a606e" : "#8d94a3")) : (pane.theme.scrollIdle || (pane.darkMode ? "#373b46" : "#c1c6d0")))
+                    Behavior on color { ColorAnimation { duration: 100; easing.type: Easing.OutQuad } }
                 }
             }
         }

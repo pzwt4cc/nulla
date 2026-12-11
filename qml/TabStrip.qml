@@ -49,8 +49,15 @@ Rectangle {
     readonly property color pressFill: (root.theme && root.theme.btnFillPress) ? root.theme.btnFillPress : (root.darkMode ? "#2cffffff" : "#1b000000")
     readonly property bool tabsOverflow: tabRow.implicitWidth > tabFlick.width + 2
 
-    visible: tabCount > 1
-    implicitHeight: visible ? (root.compactMode ? 26 : 36) : 0
+    readonly property bool barShown: tabCount > 1
+    visible: barShown || height > 0.5
+    implicitHeight: barShown ? (root.compactMode ? 26 : 36) : 0
+    Behavior on implicitHeight {
+        NumberAnimation {
+            duration: 150
+            easing.type: Easing.OutCubic
+        }
+    }
     height: implicitHeight
     clip: true
     color: "transparent"
@@ -173,6 +180,7 @@ Rectangle {
                                 color: tabItem.isActive ? root.bgEditor : (tabItem.dragging || tabMa.pressed ? root.borderSubtle : (tabItem.hovered ? root.bgHover : "transparent"))
                                 border.width: (!root.compactMode && tabItem.isActive) ? 1 : 0
                                 border.color: root.borderSubtle
+                                Behavior on color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
                             }
                         }
 
@@ -406,6 +414,7 @@ Rectangle {
                                 font.pixelSize: 12
                                 font.weight: tabItem.isActive ? Font.DemiBold : Font.Normal
                                 anchors.verticalCenter: parent.verticalCenter
+                                Behavior on color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
                             }
                         }
 
@@ -414,7 +423,10 @@ Rectangle {
                             anchors.right: parent.right
                             anchors.rightMargin: root.compactMode ? 4 : 5
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: tabItem.isActive || tabItem.hovered
+                            opacity: (tabItem.isActive || tabItem.hovered) ? 1 : 0
+                            visible: opacity > 0.05
+                            enabled: tabItem.isActive || tabItem.hovered
+                            Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutQuad } }
                             iconKind: "close"
                             iconOnly: true
                             ghost: true
@@ -467,6 +479,8 @@ Rectangle {
             color: tabsPopup.opened || overflowMa.pressed ? root.pressFill : (overflowMa.containsMouse ? root.hoverFill : "transparent")
             border.width: 1
             border.color: tabsPopup.opened ? root.borderControl : "transparent"
+            Behavior on color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
+            Behavior on border.color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
 
             Row {
                 anchors.centerIn: parent
@@ -539,6 +553,13 @@ Rectangle {
         Overlay.modal: Rectangle {
             color: "transparent"
         }
+        enter: Transition {
+            NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "scale"; from: 0.97; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+        }
+        exit: Transition {
+            NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 85; easing.type: Easing.InQuad }
+        }
 
         background: Rectangle {
             radius: (root.radii && root.radii.popup !== undefined) ? root.radii.popup : 7
@@ -606,6 +627,7 @@ Rectangle {
                         height: 29
                         radius: root.hoverRadius
                         color: isCurrent ? root.pressFill : (popRowMa.containsMouse || popCloseBtn.hovered ? root.hoverFill : "transparent")
+                        Behavior on color { ColorAnimation { duration: 80; easing.type: Easing.OutQuad } }
 
                         MouseArea {
                             id: popRowMa
@@ -651,7 +673,10 @@ Rectangle {
                             anchors.right: parent.right
                             anchors.rightMargin: 5
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: isCurrent || popRowMa.containsMouse || popCloseBtn.hovered
+                            opacity: (isCurrent || popRowMa.containsMouse || popCloseBtn.hovered) ? 1 : 0
+                            visible: opacity > 0.05
+                            enabled: isCurrent || popRowMa.containsMouse || popCloseBtn.hovered
+                            Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutQuad } }
                             iconKind: "close"
                             iconOnly: true
                             ghost: true

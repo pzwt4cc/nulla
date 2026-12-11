@@ -14,6 +14,7 @@ Item {
     signal closed
 
     property string langFilter: ""
+    property bool mounted: false
 
     readonly property color bgCard: theme.bgCard || (darkMode ? "#17191e" : "#ffffff")
     readonly property color bgGroup: theme.bgGroup || (darkMode ? "#131418" : "#f7f8fa")
@@ -31,6 +32,7 @@ Item {
     }
 
     Component.onCompleted: {
+        mounted = true;
         if (open) {
             langFilter = "";
             Qt.callLater(function () {
@@ -50,10 +52,17 @@ Item {
         }
     }
 
-    visible: open
+    visible: open || opacity > 0.01
     focus: open
     anchors.fill: parent
     z: 160
+    opacity: (open && mounted) ? 1 : 0
+    Behavior on opacity {
+        NumberAnimation {
+            duration: root.open ? 130 : 100
+            easing.type: Easing.OutCubic
+        }
+    }
 
     Keys.onPressed: function (event) {
         event.accepted = true;
@@ -66,6 +75,7 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        enabled: root.open
         hoverEnabled: true
         acceptedButtons: Qt.AllButtons
         onClicked: root.closed()
@@ -84,6 +94,13 @@ Item {
         border.width: 1
         border.color: theme.borderControl || (darkMode ? "#2c303a" : "#cfd4df")
         clip: true
+        scale: (root.open && root.mounted) ? 1.0 : 0.97
+        Behavior on scale {
+            NumberAnimation {
+                duration: root.open ? 140 : 100
+                easing.type: Easing.OutCubic
+            }
+        }
 
         MouseArea {
             anchors.fill: parent

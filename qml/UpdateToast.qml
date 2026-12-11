@@ -19,7 +19,24 @@ Rectangle {
     readonly property color fgTitle: theme.fgTitle || (darkMode ? "#eceef2" : "#14161a")
     readonly property color fgSub: theme.fgSub || (darkMode ? "#8a91a0" : "#5e6573")
 
-    visible: !!(updater && updater.bannerVisible && !suppressed)
+    readonly property bool shown: !!(updater && updater.bannerVisible && !suppressed)
+    visible: shown || opacity > 0.01
+    opacity: shown ? 1 : 0
+    Behavior on opacity {
+        NumberAnimation {
+            duration: 140
+            easing.type: Easing.OutCubic
+        }
+    }
+    transform: Translate {
+        y: root.shown ? 0 : 8
+        Behavior on y {
+            NumberAnimation {
+                duration: 150
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
     width: Math.min(344, Math.max(220, (parent ? parent.width : 400) - 28))
     height: toastCol.implicitHeight + 24
     radius: (root.radii && root.radii.toast !== undefined) ? root.radii.toast : 11
@@ -153,6 +170,7 @@ Rectangle {
                 radius: 2.5
                 color: root.fgTitle
                 width: Math.max(6, parent.width * (root.updater ? Math.max(0, Math.min(100, root.updater.downloadProgress)) / 100.0 : 0))
+                Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
             }
         }
 

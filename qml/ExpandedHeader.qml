@@ -207,6 +207,7 @@ Rectangle {
                                     color: tabItem.isActive ? root.bgEditor : (tabItem.dragging || tabMa.pressed ? root.borderSubtle : (tabItem.hovered ? root.bgHover : "transparent"))
                                     border.width: tabItem.isActive ? 1 : 0
                                     border.color: root.borderSubtle
+                                    Behavior on color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
                                 }
                             }
 
@@ -430,6 +431,7 @@ Rectangle {
                                     font.pixelSize: 12
                                     font.weight: tabItem.isActive ? Font.DemiBold : Font.Normal
                                     anchors.verticalCenter: parent.verticalCenter
+                                    Behavior on color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
                                 }
                             }
 
@@ -438,7 +440,10 @@ Rectangle {
                                 anchors.right: parent.right
                                 anchors.rightMargin: 5
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: tabItem.isActive || tabItem.hovered
+                                opacity: (tabItem.isActive || tabItem.hovered) ? 1 : 0
+                                visible: opacity > 0.05
+                                enabled: tabItem.isActive || tabItem.hovered
+                                Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutQuad } }
                                 iconKind: "close"
                                 iconOnly: true
                                 ghost: true

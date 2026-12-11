@@ -286,6 +286,7 @@ Rectangle {
                     color: fileRow.isActive ? root.bgSurfaceElev : (rowMa.pressed ? root.borderSubtle : (fileRow.hovered ? root.bgHover : "transparent"))
                     border.width: 1
                     border.color: fileRow.isActive ? root.borderControl : "transparent"
+                    Behavior on color { ColorAnimation { duration: 80; easing.type: Easing.OutQuad } }
 
                     Rectangle {
                         visible: fileRow.isActive
@@ -347,6 +348,7 @@ Rectangle {
                         font.pixelSize: root.itemFontSize
                         font.weight: fileRow.isActive ? Font.DemiBold : Font.Normal
                         anchors.verticalCenter: parent.verticalCenter
+                        Behavior on color { ColorAnimation { duration: 80; easing.type: Easing.OutQuad } }
                     }
 
                     Rectangle {
@@ -364,7 +366,10 @@ Rectangle {
                     anchors.right: parent.right
                     anchors.rightMargin: 4
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: fileRow.isActive || fileRow.hovered
+                    opacity: (fileRow.isActive || fileRow.hovered) ? 1 : 0
+                    visible: opacity > 0.05
+                    enabled: fileRow.isActive || fileRow.hovered
+                    Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutQuad } }
                     iconKind: "close"
                     iconOnly: true
                     ghost: true
@@ -519,6 +524,7 @@ Rectangle {
                         color: treeRow.isActiveFile ? root.bgSurfaceElev : (treeMa.pressed ? root.borderSubtle : (treeRow.hovered ? root.bgHover : "transparent"))
                         border.width: 1
                         border.color: treeRow.isActiveFile ? root.borderControl : "transparent"
+                        Behavior on color { ColorAnimation { duration: 80; easing.type: Easing.OutQuad } }
 
                         Rectangle {
                             visible: treeRow.isActiveFile
@@ -597,6 +603,7 @@ Rectangle {
                             font.pixelSize: root.itemFontSize
                             font.weight: treeRow.isActiveFile ? Font.DemiBold : Font.Normal
                             anchors.verticalCenter: parent.verticalCenter
+                            Behavior on color { ColorAnimation { duration: 80; easing.type: Easing.OutQuad } }
                         }
                     }
                 }
@@ -645,6 +652,13 @@ Rectangle {
         Overlay.modal: Rectangle {
             color: "transparent"
         }
+        enter: Transition {
+            NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "scale"; from: 0.97; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+        }
+        exit: Transition {
+            NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 85; easing.type: Easing.InQuad }
+        }
 
         background: Rectangle {
             radius: (root.radii && root.radii.popup !== undefined) ? root.radii.popup : 7
@@ -692,6 +706,8 @@ Rectangle {
                             color: modelData.danger ? (menuItemMa.pressed ? (root.theme.btnFillDanger || (root.darkMode ? "#34e5534b" : "#22e04840")) : (menuItemMa.containsMouse ? (root.theme.btnFillDanger || (root.darkMode ? "#26e5534b" : "#1ae04840")) : "transparent")) : (menuItemMa.pressed ? (root.theme.bgPressed || (root.darkMode ? "#282b34" : "#d8dce5")) : (menuItemMa.containsMouse ? root.bgHover : "transparent"))
                             border.width: 1
                             border.color: menuItemMa.containsMouse ? (modelData.danger ? (root.theme.danger || "#e0554d") : root.borderControl) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 80; easing.type: Easing.OutQuad } }
+                            Behavior on border.color { ColorAnimation { duration: 80; easing.type: Easing.OutQuad } }
 
                             Text {
                                 anchors.left: parent.left
@@ -736,6 +752,8 @@ Rectangle {
         height: parent.height
         anchors.right: parent.right
         color: (resizeMa.containsMouse || root.resizing) ? root.borderFocus : root.borderSubtle
+        Behavior on color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
+        Behavior on width { NumberAnimation { duration: 90; easing.type: Easing.OutQuad } }
     }
 
     MouseArea {

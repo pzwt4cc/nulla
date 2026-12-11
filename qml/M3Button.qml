@@ -174,6 +174,8 @@ Item {
             }
             return (hovered || pressed) ? borderHover : borderNormal;
         }
+        Behavior on color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
+        Behavior on border.color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
 
 
         Rectangle {
@@ -226,6 +228,7 @@ Item {
                         return root.fgNormal;
                     return root.fgMuted;
                 }
+                Behavior on color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
                 font.pixelSize: root.fontPixelSize
                 font.weight: (root.primaryFill || root.accent || root.activeChip) ? Font.DemiBold : Font.Medium
                 anchors.verticalCenter: parent.verticalCenter

@@ -21,6 +21,7 @@ Item {
     property var ui: ({
     })
     property int activeSettingsTab: 0
+    property bool mounted: false
     readonly property var updater: backend ? backend.updater : null
     readonly property int updStatus: updater ? updater.status : 0
     readonly property bool dropdownOpen: langPopup.opened || fontPopup.opened || uiFontPopup.opened
@@ -69,6 +70,7 @@ Item {
     }
 
     Component.onCompleted: {
+        mounted = true;
         if (open) {
             cardFlick.contentY = 0;
             forceActiveFocus();
@@ -97,10 +99,17 @@ Item {
             uiFontPopup.close();
 
     }
-    visible: open
+    visible: open || opacity > 0.01
     focus: open
     anchors.fill: parent
     z: 150
+    opacity: (open && mounted) ? 1 : 0
+    Behavior on opacity {
+        NumberAnimation {
+            duration: root.open ? 130 : 100
+            easing.type: Easing.OutCubic
+        }
+    }
     Keys.onPressed: function(event) {
         event.accepted = true;
     }
@@ -112,6 +121,7 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        enabled: root.open
         hoverEnabled: true
         acceptedButtons: Qt.AllButtons
         onClicked: root.closed()
@@ -131,6 +141,13 @@ Item {
         border.width: 1
         border.color: theme.borderControl || (darkMode ? "#2c303a" : "#cfd4df")
         clip: true
+        scale: (root.open && root.mounted) ? 1.0 : 0.97
+        Behavior on scale {
+            NumberAnimation {
+                duration: root.open ? 140 : 100
+                easing.type: Easing.OutCubic
+            }
+        }
 
         MouseArea {
             anchors.fill: parent
@@ -798,6 +815,13 @@ Item {
 
                                         Overlay.modal: Rectangle {
                                             color: "transparent"
+                                        }
+                                        enter: Transition {
+                                            NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+                                            NumberAnimation { property: "scale"; from: 0.97; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+                                        }
+                                        exit: Transition {
+                                            NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 85; easing.type: Easing.InQuad }
                                         }
 
                                         background: Rectangle {
@@ -2090,6 +2114,13 @@ Item {
                                         Overlay.modal: Rectangle {
                                             color: "transparent"
                                         }
+                                        enter: Transition {
+                                            NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+                                            NumberAnimation { property: "scale"; from: 0.97; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+                                        }
+                                        exit: Transition {
+                                            NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 85; easing.type: Easing.InQuad }
+                                        }
 
                                         background: Rectangle {
                                             radius: root.rBox
@@ -2323,6 +2354,13 @@ Item {
 
                                         Overlay.modal: Rectangle {
                                             color: "transparent"
+                                        }
+                                        enter: Transition {
+                                            NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+                                            NumberAnimation { property: "scale"; from: 0.97; to: 1.0; duration: 110; easing.type: Easing.OutCubic }
+                                        }
+                                        exit: Transition {
+                                            NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 85; easing.type: Easing.InQuad }
                                         }
 
                                         background: Rectangle {

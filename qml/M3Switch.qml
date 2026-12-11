@@ -27,6 +27,8 @@ Item {
         color: root.checked ? root.trackFillOn : root.trackFillOff
         border.width: 1.25
         border.color: root.checked ? root.trackBorderOn : root.trackBorderOff
+        Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Behavior on border.color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
         Rectangle {
             id: thumb
@@ -36,6 +38,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             x: root.checked ? (parent.width - width - 4) : 4
             color: root.checked ? root.thumbOn : root.thumbOff
+            Behavior on x { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
         }
     }
 

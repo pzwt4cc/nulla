@@ -102,7 +102,7 @@ Rectangle {
         Item {
             id: findContainer
             anchors.left: parent.left
-            width: Math.min(parent.width, 820)
+            anchors.right: parent.right
             height: (root.replaceMode && !root.gotoMode) ? 86 : 46
             y: root.open ? Math.min(0, findBody.height - 46) : Math.min(0, findBody.height - height)
 
@@ -125,6 +125,7 @@ Rectangle {
                     color: root.bgEditor
                     border.width: 1
                     border.color: findInput.activeFocus ? root.borderFocus : (findInputMa.containsMouse ? (root.theme.borderHover || root.borderControl) : root.borderControl)
+                    Behavior on border.color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
 
                     MouseArea {
                         id: findInputMa
@@ -357,6 +358,8 @@ Rectangle {
                         color: root.replaceMode ? root.pressFill : (repTogMa.pressed ? root.pressFill : (repTogMa.containsMouse ? root.hoverFill : "transparent"))
                         border.width: 1
                         border.color: root.replaceMode ? root.borderControl : "transparent"
+                        Behavior on color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
+                        Behavior on border.color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
 
                         Image {
                             anchors.centerIn: parent
@@ -418,11 +421,19 @@ Rectangle {
 
             Item {
                 id: replaceRowWrap
-                visible: root.replaceMode && !root.gotoMode
+                readonly property bool shown: root.replaceMode && !root.gotoMode
+                visible: shown || root.height > (root.open ? 47 : 0.5)
+                opacity: shown ? 1 : 0
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 140
+                        easing.type: Easing.OutQuad
+                    }
+                }
                 anchors.top: findRowWrap.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
-                height: visible ? 40 : 0
+                height: 40
                 clip: true
 
                 Rectangle {
@@ -437,6 +448,7 @@ Rectangle {
                     color: root.bgEditor
                     border.width: 1
                     border.color: replaceInput.activeFocus ? root.borderFocus : root.borderControl
+                    Behavior on border.color { ColorAnimation { duration: 90; easing.type: Easing.OutQuad } }
 
                     TextInput {
                         id: replaceInput
