@@ -2471,6 +2471,88 @@ Item {
                                 Text {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 14
+                                    anchors.right: openModeBox.left
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    elide: Text.ElideRight
+                                    text: root.ui.lblOpenFilesMode || "Open external files"
+                                    color: root.fgLabel
+                                    font.pixelSize: 13 + root.fontDelta
+                                }
+
+                                Rectangle {
+                                    id: openModeBox
+
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: 30
+                                    width: openModeRow.implicitWidth + 4
+                                    radius: root.rBox
+                                    color: theme.bgInput || (darkMode ? "#1a1c22" : "#eceef3")
+                                    border.width: 1
+                                    border.color: root.borderGroup
+
+                                    Row {
+                                        id: openModeRow
+
+                                        anchors.centerIn: parent
+                                        spacing: 2
+
+                                        M3Button {
+                                            text: root.ui.openModeNewTab || "New tab"
+                                            ghost: !(root.backend && root.backend.openFileMode === 0)
+                                            activeChip: !!(root.backend && root.backend.openFileMode === 0)
+                                            fontPixelSize: 12 + root.fontDelta
+                                            darkMode: root.darkMode
+                                            theme: root.theme
+                                            buttonHeight: 26
+                                            horizontalPadding: 11
+                                            cornerRadius: root.rBtnLg
+                                            onClicked: {
+                                                if (root.backend)
+                                                    root.backend.openFileMode = 0;
+
+                                            }
+                                        }
+
+                                        M3Button {
+                                            text: root.ui.openModeNewWindow || "New window"
+                                            ghost: !(root.backend && root.backend.openFileMode === 1)
+                                            activeChip: !!(root.backend && root.backend.openFileMode === 1)
+                                            fontPixelSize: 12 + root.fontDelta
+                                            darkMode: root.darkMode
+                                            theme: root.theme
+                                            buttonHeight: 26
+                                            horizontalPadding: 11
+                                            cornerRadius: root.rBtnLg
+                                            onClicked: {
+                                                if (root.backend)
+                                                    root.backend.openFileMode = 1;
+
+                                            }
+                                        }
+
+                                    }
+
+                                }
+
+                            }
+
+                            Rectangle {
+                                width: parent.width - 24
+                                height: 1
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                color: root.borderDivider
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: 48
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 14
                                     anchors.right: deleteModeBox.left
                                     anchors.rightMargin: 10
                                     anchors.verticalCenter: parent.verticalCenter

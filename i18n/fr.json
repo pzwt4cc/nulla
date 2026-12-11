@@ -190,5 +190,8 @@
   "dropSubHint": "Les fichiers s'ouvrent en onglets, les dossiers dans l'espace",
   "ctxCloseTab": "Fermer",
   "ctxCloseOthers": "Fermer les autres",
-  "ctxCloseRight": "Fermer à droite"
+  "ctxCloseRight": "Fermer à droite",
+  "lblOpenFilesMode": "Ouvrir des fichiers",
+  "openModeNewTab": "Nouvel onglet",
+  "openModeNewWindow": "Nouvelle fenêtre"
 }

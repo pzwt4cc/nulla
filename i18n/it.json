@@ -190,5 +190,8 @@
   "dropSubHint": "I file si aprono in schede, le cartelle nell'area di lavoro",
   "ctxCloseTab": "Chiudi",
   "ctxCloseOthers": "Chiudi altre",
-  "ctxCloseRight": "Chiudi a destra"
+  "ctxCloseRight": "Chiudi a destra",
+  "lblOpenFilesMode": "Apri file",
+  "openModeNewTab": "Nuova scheda",
+  "openModeNewWindow": "Nuova finestra"
 }

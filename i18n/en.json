@@ -190,5 +190,8 @@
   "dropSubHint": "Files open in tabs, folders open in workspace",
   "ctxCloseTab": "Close",
   "ctxCloseOthers": "Close Others",
-  "ctxCloseRight": "Close to the Right"
+  "ctxCloseRight": "Close to the Right",
+  "lblOpenFilesMode": "Open external files",
+  "openModeNewTab": "New tab",
+  "openModeNewWindow": "New window"
 }

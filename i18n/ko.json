@@ -190,5 +190,8 @@
   "dropSubHint": "파일은 탭에서, 폴더는 작업 영역에서 열립니다",
   "ctxCloseTab": "닫기",
   "ctxCloseOthers": "다른 탭 닫기",
-  "ctxCloseRight": "오른쪽 탭 닫기"
+  "ctxCloseRight": "오른쪽 탭 닫기",
+  "lblOpenFilesMode": "파일 열기",
+  "openModeNewTab": "새 탭",
+  "openModeNewWindow": "새 창"
 }

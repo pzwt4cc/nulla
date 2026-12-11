@@ -79,8 +79,8 @@ Rectangle {
     implicitHeight: targetHeight
     Behavior on implicitHeight {
         NumberAnimation {
-            duration: 160
-            easing.type: Easing.OutCubic
+            duration: root.open ? 190 : 230
+            easing.type: root.open ? Easing.OutCubic : Easing.InOutCubic
         }
     }
     height: implicitHeight
@@ -93,7 +93,8 @@ Rectangle {
         opacity: root.open ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
-                duration: 120
+                duration: root.open ? 150 : 210
+                easing.type: root.open ? Easing.OutQuad : Easing.InOutQuad
             }
         }
         clip: true
@@ -101,9 +102,9 @@ Rectangle {
         Item {
             id: findContainer
             anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
             width: Math.min(parent.width, 820)
+            height: (root.replaceMode && !root.gotoMode) ? 86 : 46
+            y: root.open ? Math.min(0, findBody.height - 46) : Math.min(0, findBody.height - height)
 
             Item {
                 id: findRowWrap
@@ -513,6 +514,7 @@ Rectangle {
         width: parent.width
         height: 1
         anchors.bottom: parent.bottom
+        opacity: Math.min(1, root.height / 12)
         color: root.borderSubtle
     }
 }

@@ -79,6 +79,8 @@ class EditorBackend : public QObject {
       int deleteMode READ deleteMode WRITE setDeleteMode NOTIFY settingsChanged)
   Q_PROPERTY(bool confirmDelete READ confirmDelete WRITE setConfirmDelete NOTIFY
                  settingsChanged)
+  Q_PROPERTY(int openFileMode READ openFileMode WRITE setOpenFileMode NOTIFY
+                 settingsChanged)
   Q_PROPERTY(QString workspaceRoot READ workspaceRoot NOTIFY folderChanged)
   Q_PROPERTY(QString workspaceName READ workspaceName NOTIFY folderChanged)
   Q_PROPERTY(QVariantList folderEntries READ folderEntries NOTIFY folderChanged)
@@ -130,6 +132,9 @@ public:
   enum DeleteMode { DeleteTrash = 0, DeletePermanent = 1 };
   Q_ENUM(DeleteMode)
 
+  enum OpenFileMode { OpenInNewTab = 0, OpenInNewWindow = 1 };
+  Q_ENUM(OpenFileMode)
+
   explicit EditorBackend(QObject *parent = nullptr);
 
   bool eventFilter(QObject *watched, QEvent *event) override;
@@ -152,6 +157,7 @@ public:
   int expandedIconSize() const { return m_expandedIconSize; }
   int deleteMode() const { return m_deleteMode; }
   bool confirmDelete() const { return m_confirmDelete; }
+  int openFileMode() const { return m_openFileMode; }
   QString workspaceRoot() const { return m_workspaceRoot; }
   QString workspaceName() const;
   QVariantList folderEntries() const { return m_folderEntries; }
@@ -186,6 +192,7 @@ public:
   void setExpandedIconSize(int size);
   void setDeleteMode(int mode);
   void setConfirmDelete(bool confirm);
+  void setOpenFileMode(int mode);
   void setSyntaxEnabled(bool enabled);
   void setLanguageId(const QString &id);
   void setZoomPercent(int percent);
@@ -230,6 +237,7 @@ public:
   Q_INVOKABLE bool saveFileAsDialog(int index = -1);
   Q_INVOKABLE void discardTabChanges(int index = -1);
   Q_INVOKABLE void setInitialFiles(const QStringList &paths);
+  Q_INVOKABLE void openExternalFiles(const QStringList &paths);
 
 signals:
   void activeTabChanged();
@@ -241,6 +249,7 @@ signals:
   void uiLanguageChanged();
   void fileSaved(int index);
   void errorOccurred(const QString &title, const QString &message);
+  void activateWindowRequested();
 
 private slots:
   void onSystemColorSchemeChanged();
@@ -277,6 +286,7 @@ private:
   int m_expandedIconSize = 18;
   int m_deleteMode = DeleteTrash;
   bool m_confirmDelete = true;
+  int m_openFileMode = OpenInNewTab;
   QString m_workspaceRoot;
   QSet<QString> m_expandedFolders;
   QVariantList m_folderEntries;

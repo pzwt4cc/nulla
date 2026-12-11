@@ -103,6 +103,17 @@ ApplicationWindow {
             confirmModal.message = message;
             confirmModal.open = true;
         }
+        onActivateWindowRequested: {
+            win.show();
+            if (win.visibility === Window.Minimized) {
+                win.showNormal();
+            }
+            win.raise();
+            win.requestActivate();
+            if (!win.modalOpen && !findBar.open) {
+                win.focusActiveEditor();
+            }
+        }
     }
 
     Connections {
@@ -166,7 +177,6 @@ ApplicationWindow {
 
     function closeFindBar() {
         findBar.open = false;
-        findBar.gotoMode = false;
         focusActiveEditor();
     }
 

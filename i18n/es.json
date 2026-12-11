@@ -190,5 +190,8 @@
   "dropSubHint": "Los archivos se abren en pestañas, las carpetas en el espacio",
   "ctxCloseTab": "Cerrar",
   "ctxCloseOthers": "Cerrar otras",
-  "ctxCloseRight": "Cerrar a la derecha"
+  "ctxCloseRight": "Cerrar a la derecha",
+  "lblOpenFilesMode": "Abrir archivos",
+  "openModeNewTab": "Nueva pestaña",
+  "openModeNewWindow": "Nueva ventana"
 }

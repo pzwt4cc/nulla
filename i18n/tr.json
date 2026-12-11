@@ -190,5 +190,8 @@
   "dropSubHint": "Dosyalar sekmelerde, klasörler çalışma alanında açılır",
   "ctxCloseTab": "Kapat",
   "ctxCloseOthers": "Diğerlerini Kapat",
-  "ctxCloseRight": "Sağdakileri Kapat"
+  "ctxCloseRight": "Sağdakileri Kapat",
+  "lblOpenFilesMode": "Dosyaları aç",
+  "openModeNewTab": "Yeni sekme",
+  "openModeNewWindow": "Yeni pencere"
 }

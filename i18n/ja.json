@@ -190,5 +190,8 @@
   "dropSubHint": "ファイルはタブで、フォルダはワークスペースで開きます",
   "ctxCloseTab": "閉じる",
   "ctxCloseOthers": "他をすべて閉じる",
-  "ctxCloseRight": "右側をすべて閉じる"
+  "ctxCloseRight": "右側をすべて閉じる",
+  "lblOpenFilesMode": "ファイルを開く",
+  "openModeNewTab": "新しいタブ",
+  "openModeNewWindow": "新しいウィンドウ"
 }

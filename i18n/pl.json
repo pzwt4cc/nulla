@@ -190,5 +190,8 @@
   "dropSubHint": "Pliki otworzą się w kartach, foldery w obszarze roboczym",
   "ctxCloseTab": "Zamknij",
   "ctxCloseOthers": "Zamknij inne",
-  "ctxCloseRight": "Zamknij po prawej"
+  "ctxCloseRight": "Zamknij po prawej",
+  "lblOpenFilesMode": "Otwieranie plików",
+  "openModeNewTab": "Nowa karta",
+  "openModeNewWindow": "Nowe okno"
 }

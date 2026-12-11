@@ -190,5 +190,8 @@
   "dropSubHint": "Arquivos abrem em abas, pastas na área de trabalho",
   "ctxCloseTab": "Fechar",
   "ctxCloseOthers": "Fechar outras",
-  "ctxCloseRight": "Fechar à direita"
+  "ctxCloseRight": "Fechar à direita",
+  "lblOpenFilesMode": "Abrir arquivos",
+  "openModeNewTab": "Nova aba",
+  "openModeNewWindow": "Nova janela"
 }

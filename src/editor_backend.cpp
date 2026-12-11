@@ -922,6 +922,17 @@ void EditorBackend::setConfirmDelete(bool confirm) {
   emit settingsChanged();
 }
 
+void EditorBackend::setOpenFileMode(int mode) {
+  const int clamped =
+      (mode == OpenInNewWindow) ? OpenInNewWindow : OpenInNewTab;
+  if (m_openFileMode == clamped) {
+    return;
+  }
+  m_openFileMode = clamped;
+  saveSettings();
+  emit settingsChanged();
+}
+
 void EditorBackend::setSyntaxEnabled(bool enabled) {
   if (m_syntaxEnabled == enabled) {
     return;
@@ -1690,6 +1701,15 @@ void EditorBackend::setInitialFiles(const QStringList &paths) {
   setActiveTabIndex(0);
 }
 
+void EditorBackend::openExternalFiles(const QStringList &paths) {
+  for (const QString &p : paths) {
+    if (!p.isEmpty()) {
+      loadFile(p, true);
+    }
+  }
+  emit activateWindowRequested();
+}
+
 bool EditorBackend::eventFilter(QObject *watched, QEvent *event) {
   if (watched == QCoreApplication::instance() &&
       (event->type() == QEvent::ApplicationPaletteChange ||
@@ -1767,6 +1787,10 @@ void EditorBackend::loadSettings() {
   const int delMode = s.value(QStringLiteral("delete_mode"), DeleteTrash).toInt();
   m_deleteMode = (delMode == DeletePermanent) ? DeletePermanent : DeleteTrash;
   m_confirmDelete = s.value(QStringLiteral("confirm_delete"), true).toBool();
+  const int openMode =
+      s.value(QStringLiteral("open_file_mode"), OpenInNewTab).toInt();
+  m_openFileMode =
+      (openMode == OpenInNewWindow) ? OpenInNewWindow : OpenInNewTab;
   m_syntaxEnabled = s.value(QStringLiteral("syntax"), true).toBool();
   m_zoomPercent = qBound(50, s.value(QStringLiteral("zoom"), 100).toInt(), 300);
   const QString lang =
@@ -1860,6 +1884,7 @@ void EditorBackend::saveSettings() const {
   s.setValue(QStringLiteral("expanded_icon_size"), m_expandedIconSize);
   s.setValue(QStringLiteral("delete_mode"), m_deleteMode);
   s.setValue(QStringLiteral("confirm_delete"), m_confirmDelete);
+  s.setValue(QStringLiteral("open_file_mode"), m_openFileMode);
   s.setValue(QStringLiteral("syntax"), m_syntaxEnabled);
   s.setValue(QStringLiteral("zoom"), m_zoomPercent);
   s.setValue(QStringLiteral("ui_language"), m_uiLanguage);

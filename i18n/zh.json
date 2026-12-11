@@ -190,5 +190,8 @@
   "dropSubHint": "文件将在标签页打开，文件夹将在工作区打开",
   "ctxCloseTab": "关闭",
   "ctxCloseOthers": "关闭其他",
-  "ctxCloseRight": "关闭右侧"
+  "ctxCloseRight": "关闭右侧",
+  "lblOpenFilesMode": "打开文件",
+  "openModeNewTab": "新标签页",
+  "openModeNewWindow": "新窗口"
 }

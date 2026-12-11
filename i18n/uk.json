@@ -190,5 +190,8 @@
   "dropSubHint": "Файли відкриються у вкладках, папки — у робочій області",
   "ctxCloseTab": "Закрити",
   "ctxCloseOthers": "Закрити інші",
-  "ctxCloseRight": "Закрити праворуч"
+  "ctxCloseRight": "Закрити праворуч",
+  "lblOpenFilesMode": "Відкриття файлів",
+  "openModeNewTab": "Нова вкладка",
+  "openModeNewWindow": "Нове вікно"
 }

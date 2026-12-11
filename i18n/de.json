@@ -190,5 +190,8 @@
   "dropSubHint": "Dateien öffnen in Tabs, Ordner im Arbeitsbereich",
   "ctxCloseTab": "Schließen",
   "ctxCloseOthers": "Andere schließen",
-  "ctxCloseRight": "Rechts schließen"
+  "ctxCloseRight": "Rechts schließen",
+  "lblOpenFilesMode": "Dateien öffnen",
+  "openModeNewTab": "Neuer Tab",
+  "openModeNewWindow": "Neues Fenster"
 }
