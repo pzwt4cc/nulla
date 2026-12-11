@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 
 Rectangle {
     id: root
@@ -10,6 +11,7 @@ Rectangle {
     property int tabCount: 1
     property int activeIndex: 0
     property bool compactMode: false
+    property real windowHeight: 620
     property var ui: ({})
     property color bgShell: "#0d0e11"
     property color bgEditor: "#16181e"
@@ -24,10 +26,28 @@ Rectangle {
     signal tabClosed(int index)
     signal tabMoved(int from, int to)
     signal tabContextRequested(int index, string filePath, real wx, real wy)
+    readonly property bool tabsMenuOpened: tabsPopup.opened
+
     signal newTabRequested
+
+    function closeTabsMenu() {
+        if (tabsPopup.opened) {
+            tabsPopup.close();
+        }
+    }
+
+    function chevronUri(col) {
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + col.toString() + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
 
     readonly property int tabRadius: (radii && radii.tab !== undefined) ? radii.tab : 7
     readonly property int filletRadius: Math.min(7, Math.max(0, tabRadius))
+    readonly property int hoverRadius: Math.min(4, (radii && radii.btnSm !== undefined) ? radii.btnSm : 4)
+    readonly property color accentCol: (root.theme && root.theme.accent) ? root.theme.accent : (root.darkMode ? "#7aa2f7" : "#2563eb")
+    readonly property color hoverFill: (root.theme && root.theme.btnFillHover) ? root.theme.btnFillHover : (root.darkMode ? "#1cffffff" : "#10000000")
+    readonly property color pressFill: (root.theme && root.theme.btnFillPress) ? root.theme.btnFillPress : (root.darkMode ? "#2cffffff" : "#1b000000")
+    readonly property bool tabsOverflow: tabRow.implicitWidth > tabFlick.width + 2
 
     visible: tabCount > 1
     implicitHeight: visible ? (root.compactMode ? 26 : 36) : 0
@@ -46,7 +66,7 @@ Rectangle {
         id: tabFlick
         x: root.compactMode ? 0 : Math.max(2, 10 - root.filletRadius)
         y: 0
-        width: Math.max(0, addTabBtn.x - x - (root.compactMode ? 4 : 8))
+        width: Math.max(0, rightTabActions.x - x - (root.compactMode ? 4 : 8))
         height: parent.height
         contentWidth: tabRow.implicitWidth
         contentHeight: height
@@ -414,22 +434,240 @@ Rectangle {
         }
     }
 
-    M3Button {
-        id: addTabBtn
+    Row {
+        id: rightTabActions
         anchors.right: parent.right
         anchors.rightMargin: root.compactMode ? 6 : 10
         anchors.verticalCenter: parent.verticalCenter
-        iconKind: "plus"
-        iconOnly: true
-        ghost: true
-        buttonHeight: root.compactMode ? 22 : 28
-        buttonWidth: root.compactMode ? 22 : 28
-        iconSize: Math.max(13, root.compactMode ? 13 : 15)
-        radii: root.radii
-        cornerRadius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
-        darkMode: root.darkMode
-        theme: root.theme
-        tooltipText: root.ui.newTabTip || "New Tab (Ctrl+T)"
-        onClicked: root.newTabRequested()
+        spacing: 2
+
+        M3Button {
+            id: addTabBtn
+            anchors.verticalCenter: parent.verticalCenter
+            iconKind: "plus"
+            iconOnly: true
+            ghost: true
+            buttonHeight: root.compactMode ? 22 : 28
+            buttonWidth: root.compactMode ? 22 : 28
+            iconSize: Math.max(13, root.compactMode ? 13 : 15)
+            radii: root.radii
+            cornerRadius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
+            darkMode: root.darkMode
+            theme: root.theme
+            tooltipText: root.ui.newTabTip || "New Tab (Ctrl+T)"
+            onClicked: root.newTabRequested()
+        }
+
+        Rectangle {
+            id: overflowBtn
+            anchors.verticalCenter: parent.verticalCenter
+            height: root.compactMode ? 22 : 28
+            width: root.tabsOverflow ? (12 + overflowCountTxt.implicitWidth + 12) : (root.compactMode ? 22 : 28)
+            radius: (root.radii && root.radii.bar !== undefined) ? root.radii.bar : 6
+            color: tabsPopup.opened || overflowMa.pressed ? root.pressFill : (overflowMa.containsMouse ? root.hoverFill : "transparent")
+            border.width: 1
+            border.color: tabsPopup.opened ? root.borderControl : "transparent"
+
+            Row {
+                anchors.centerIn: parent
+                spacing: 3
+
+                Image {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: root.compactMode ? 12 : 13
+                    height: root.compactMode ? 12 : 13
+                    sourceSize: Qt.size(26, 26)
+                    smooth: true
+                    source: root.chevronUri(tabsPopup.opened || overflowMa.containsMouse || root.tabsOverflow ? root.fgMain : root.fgMuted)
+                }
+
+                Text {
+                    id: overflowCountTxt
+                    visible: root.tabsOverflow
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.tabCount.toString()
+                    color: root.fgMuted
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                }
+            }
+
+            MouseArea {
+                id: overflowMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (tabsPopup.opened) {
+                        tabsPopup.close();
+                    } else {
+                        const pt = overflowBtn.mapToItem(root, overflowBtn.width, root.height);
+                        tabsPopup.x = Math.max(8, Math.min(root.width - tabsPopup.width - 8, pt.x - tabsPopup.width));
+                        tabsPopup.y = root.height + 2;
+                        tabsPopup.open();
+                    }
+                }
+            }
+
+            ToolTip {
+                visible: overflowMa.containsMouse && !tabsPopup.opened
+                delay: 520
+                text: root.ui.openFiles || "Open Files"
+                contentItem: Text {
+                    text: root.ui.openFiles || "Open Files"
+                    color: root.theme.fgTitle || root.fgMain
+                    font.pixelSize: 11
+                }
+                background: Rectangle {
+                    radius: (root.radii && root.radii.popup !== undefined) ? root.radii.popup : 7
+                    color: root.theme.bgSurfaceElev || root.bgShell
+                    border.width: 1
+                    border.color: root.borderControl
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: tabsPopup
+        width: Math.min(280, Math.max(180, root.width - 16))
+        height: Math.min(tabsListCol.implicitHeight + padding * 2, Math.max(80, root.windowHeight - 96))
+        padding: 5
+        modal: true
+        focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        Overlay.modal: Rectangle {
+            color: "transparent"
+        }
+
+        background: Rectangle {
+            radius: (root.radii && root.radii.popup !== undefined) ? root.radii.popup : 7
+            color: root.theme.bgSurfaceElev || (root.darkMode ? "#1c1f27" : "#ffffff")
+            border.width: 1
+            border.color: root.borderControl
+            clip: true
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                height: 1
+                color: root.theme.sheen || (root.darkMode ? "#12ffffff" : "#80ffffff")
+            }
+        }
+
+        contentItem: Flickable {
+            id: tabsListFlick
+            clip: true
+            contentWidth: width
+            contentHeight: tabsListCol.implicitHeight
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+
+            ScrollBar.vertical: ScrollBar {
+                policy: ScrollBar.AsNeeded
+                width: 4
+                contentItem: Rectangle {
+                    implicitWidth: 3
+                    radius: 2
+                    color: root.theme.scrollIdle || (root.darkMode ? "#3a3a42" : "#c1c6d0")
+                }
+            }
+
+            Column {
+                id: tabsListCol
+                width: tabsListFlick.width
+                spacing: 2
+
+                Text {
+                    width: parent.width
+                    leftPadding: 8
+                    rightPadding: 8
+                    topPadding: 4
+                    bottomPadding: 4
+                    text: ((root.ui.openFiles || "Open Files") + " (" + root.tabCount + ")").toUpperCase()
+                    color: root.theme.fgSub || root.fgMuted
+                    font.pixelSize: 10
+                    font.weight: Font.Bold
+                    font.letterSpacing: 0.6
+                    elide: Text.ElideRight
+                }
+
+                Repeater {
+                    model: root.tabModel
+
+                    delegate: Rectangle {
+                        readonly property bool isCurrent: index === root.activeIndex
+                        readonly property bool isModified: session ? session.modified : false
+                        width: tabsListCol.width
+                        height: 29
+                        radius: root.hoverRadius
+                        color: isCurrent ? root.pressFill : (popRowMa.containsMouse || popCloseBtn.hovered ? root.hoverFill : "transparent")
+
+                        MouseArea {
+                            id: popRowMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.tabActivated(index);
+                                tabsPopup.close();
+                            }
+                        }
+
+                        Row {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 9
+                            anchors.right: popCloseBtn.left
+                            anchors.rightMargin: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+
+                            Rectangle {
+                                visible: isModified
+                                width: 6
+                                height: 6
+                                radius: 3
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: root.accentCol
+                            }
+
+                            Text {
+                                width: Math.max(20, parent.width - (isModified ? 12 : 0))
+                                elide: Text.ElideMiddle
+                                text: (session && session.filePath !== "") ? session.fileName : (root.ui.untitled || "Untitled")
+                                color: isCurrent || popRowMa.containsMouse ? root.fgMain : root.fgMuted
+                                font.pixelSize: 12
+                                font.weight: isCurrent ? Font.DemiBold : Font.Normal
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        M3Button {
+                            id: popCloseBtn
+                            anchors.right: parent.right
+                            anchors.rightMargin: 5
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: isCurrent || popRowMa.containsMouse || popCloseBtn.hovered
+                            iconKind: "close"
+                            iconOnly: true
+                            ghost: true
+                            dangerHover: true
+                            buttonHeight: 19
+                            buttonWidth: 19
+                            iconSize: 10
+                            radii: root.radii
+                            cornerRadius: root.hoverRadius
+                            darkMode: root.darkMode
+                            theme: root.theme
+                            onClicked: root.tabClosed(index)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

@@ -63,7 +63,7 @@ ApplicationWindow {
     readonly property color selBg: theme.selBg || (dark ? "#2e3d59" : "#cde0ff")
 
     readonly property var activePane: mainEditorPane
-    readonly property bool modalOpen: confirmModal.open || settingsModal.open || languageModal.open || menuPopup.opened || tabContextMenu.opened || (activePane ? activePane.contextMenuOpen : false) || openFilesDrawer.contextMenuOpen
+    readonly property bool modalOpen: confirmModal.open || settingsModal.open || languageModal.open || menuPopup.opened || tabContextMenu.opened || (activePane ? activePane.contextMenuOpen : false) || openFilesDrawer.contextMenuOpen || tabBar.tabsMenuOpened
 
     Timer {
         id: savedTimer
@@ -623,6 +623,8 @@ ApplicationWindow {
                 return;
             } else if (settingsModal.open) {
                 settingsModal.open = false;
+            } else if (tabBar.tabsMenuOpened) {
+                tabBar.closeTabsMenu();
             } else if (menuPopup.opened) {
                 menuPopup.close();
             } else if (tabContextMenu.opened) {
@@ -698,7 +700,13 @@ ApplicationWindow {
                     onNewTabRequested: editorBackend.newTab()
                     onOpenFileRequested: editorBackend.openFileDialog()
                     onSaveFileRequested: editorBackend.saveFile()
-                    onFindRequested: openFindBar(false, false)
+                    onFindRequested: {
+                        if (findBar.open && !findBar.gotoMode && !findBar.replaceMode) {
+                            closeFindBar();
+                        } else {
+                            openFindBar(false, false);
+                        }
+                    }
                     onSettingsRequested: settingsModal.open = true
                     onMenuToggleRequested: function (anchorX) {
                         win.menuAnchorX = anchorX;
@@ -718,6 +726,7 @@ ApplicationWindow {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     compactMode: editorBackend.minimalCompact
+                    windowHeight: win.height
                     darkMode: win.dark
                     theme: win.theme
                     tabModel: editorBackend.tabModel
@@ -966,6 +975,7 @@ ApplicationWindow {
                                 activePane.jumpToLine(ln);
                             }
                         }
+                        onToggleReplaceRequested: findBar.replaceMode = !findBar.replaceMode
                         onClosed: closeFindBar()
                     }
 
