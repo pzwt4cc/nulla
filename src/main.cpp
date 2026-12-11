@@ -35,7 +35,7 @@
 #include <QtGlobal>
 
 #ifndef NULLA_APP_VERSION
-#define NULLA_APP_VERSION "0.4.10"
+#define NULLA_APP_VERSION "0.4.11"
 #endif
 
 static QString ipcServerName() {
