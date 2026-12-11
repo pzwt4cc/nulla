@@ -29,6 +29,7 @@
 #include <QQuickWindow>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QUrl>
 #include <QtEnvironmentVariables>
 #include <QtGlobal>
@@ -189,57 +190,74 @@ int main(int argc, char *argv[]) {
       engine.rootObjects().first()->findChild<EditorBackend *>();
 
   QLocalServer ipcServer;
-  {
+  QObject::connect(&app, &QCoreApplication::aboutToQuit, &ipcServer,
+                   &QLocalServer::close);
+  QObject::connect(
+      &ipcServer, &QLocalServer::newConnection, &app,
+      [&ipcServer, &app, backend]() {
+        while (QLocalSocket *client = ipcServer.nextPendingConnection()) {
+          QObject::connect(client, &QLocalSocket::disconnected, client,
+                           &QObject::deleteLater);
+          QObject::connect(
+              client, &QLocalSocket::readyRead, client,
+              [client, &app, backend]() {
+                QByteArray buf = client->property("ipcBuffer").toByteArray();
+                const QByteArray chunk = client->readAll();
+                if (buf.size() + chunk.size() > 1024 * 1024) {
+                  client->disconnectFromServer();
+                  return;
+                }
+                buf.append(chunk);
+                const int nl = buf.indexOf('\n');
+                if (nl < 0) {
+                  client->setProperty("ipcBuffer", buf);
+                  return;
+                }
+                const QByteArray line = buf.left(nl).trimmed();
+                client->setProperty("ipcBuffer", buf.mid(nl + 1));
+                QStringList files;
+                if (!line.isEmpty()) {
+                  const QJsonDocument doc = QJsonDocument::fromJson(line);
+                  if (doc.isArray()) {
+                    const QJsonArray arr = doc.array();
+                    for (const QJsonValue &v : arr) {
+                      if (v.isString()) {
+                        files.append(v.toString());
+                      }
+                    }
+                  }
+                }
+                client->write("OK\n");
+                client->flush();
+                client->disconnectFromServer();
+                if (!files.isEmpty() && backend) {
+                  QTimer::singleShot(0, &app, [backend, files]() {
+                    if (backend) {
+                      backend->openExternalFiles(files);
+                    }
+                  });
+                }
+              });
+        }
+      });
+
+  auto tryListenIpc = [&ipcServer, &serverName](int probeMs) {
+    if (ipcServer.isListening()) {
+      return true;
+    }
     QLocalSocket probe;
     probe.connectToServer(serverName);
-    const bool hasLiveServer = probe.waitForConnected(150);
-    if (hasLiveServer) {
+    if (probe.waitForConnected(probeMs)) {
       probe.disconnectFromServer();
-    } else {
-      QLocalServer::removeServer(serverName);
-      if (ipcServer.listen(serverName)) {
-        QObject::connect(
-            &ipcServer, &QLocalServer::newConnection, &app,
-            [&ipcServer, backend]() {
-              while (QLocalSocket *client = ipcServer.nextPendingConnection()) {
-                QObject::connect(client, &QLocalSocket::disconnected, client,
-                                 &QObject::deleteLater);
-                QObject::connect(
-                    client, &QLocalSocket::readyRead, client,
-                    [client, backend]() {
-                      QByteArray buf =
-                          client->property("ipcBuffer").toByteArray();
-                      buf.append(client->readAll());
-                      const int nl = buf.indexOf('\n');
-                      if (nl < 0) {
-                        client->setProperty("ipcBuffer", buf);
-                        return;
-                      }
-                      const QByteArray line = buf.left(nl).trimmed();
-                      client->setProperty("ipcBuffer", buf.mid(nl + 1));
-                      if (!line.isEmpty() && backend) {
-                        const QJsonDocument doc = QJsonDocument::fromJson(line);
-                        if (doc.isArray()) {
-                          QStringList files;
-                          const QJsonArray arr = doc.array();
-                          for (const QJsonValue &v : arr) {
-                            if (v.isString()) {
-                              files.append(v.toString());
-                            }
-                          }
-                          if (!files.isEmpty()) {
-                            backend->openExternalFiles(files);
-                          }
-                        }
-                      }
-                      client->write("OK\n");
-                      client->flush();
-                      client->disconnectFromServer();
-                    });
-              }
-            });
-      }
+      return false;
     }
+    QLocalServer::removeServer(serverName);
+    return ipcServer.listen(serverName);
+  };
+
+  if (!tryListenIpc(150)) {
+    QTimer::singleShot(600, &app,
+                       [tryListenIpc]() { tryListenIpc(50); });
   }
 
   return app.exec();

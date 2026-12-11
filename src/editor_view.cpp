@@ -54,17 +54,23 @@ size_t utf8VisWidth(const char *s, size_t len, size_t startVisCol) {
       }
       i += 1;
     } else {
-      uint32_t cp = 0;
+      uint32_t cp = 0xFFFD;
       size_t step = 1;
-      if ((b & 0xE0) == 0xC0 && i + 1 < len) {
+      if ((b & 0xE0) == 0xC0 && i + 1 < len &&
+          (static_cast<unsigned char>(s[i + 1]) & 0xC0) == 0x80) {
         cp = ((b & 0x1F) << 6) | (static_cast<unsigned char>(s[i + 1]) & 0x3F);
         step = 2;
-      } else if ((b & 0xF0) == 0xE0 && i + 2 < len) {
+      } else if ((b & 0xF0) == 0xE0 && i + 2 < len &&
+                 (static_cast<unsigned char>(s[i + 1]) & 0xC0) == 0x80 &&
+                 (static_cast<unsigned char>(s[i + 2]) & 0xC0) == 0x80) {
         cp = ((b & 0x0F) << 12) |
              ((static_cast<unsigned char>(s[i + 1]) & 0x3F) << 6) |
              (static_cast<unsigned char>(s[i + 2]) & 0x3F);
         step = 3;
-      } else if ((b & 0xF8) == 0xF0 && i + 3 < len) {
+      } else if ((b & 0xF8) == 0xF0 && i + 3 < len &&
+                 (static_cast<unsigned char>(s[i + 1]) & 0xC0) == 0x80 &&
+                 (static_cast<unsigned char>(s[i + 2]) & 0xC0) == 0x80 &&
+                 (static_cast<unsigned char>(s[i + 3]) & 0xC0) == 0x80) {
         cp = ((b & 0x07) << 18) |
              ((static_cast<unsigned char>(s[i + 1]) & 0x3F) << 12) |
              ((static_cast<unsigned char>(s[i + 2]) & 0x3F) << 6) |
@@ -660,13 +666,13 @@ void NullaEditorView::restartBlink() {
     m_caretOn = true;
     emit caretChanged();
   }
-  if (hasActiveFocus()) {
+  if (hasActiveFocus() && isVisible()) {
     m_blinkTimer.start();
   }
 }
 
 void NullaEditorView::onBlink() {
-  if (!hasActiveFocus()) {
+  if (!hasActiveFocus() || !isVisible()) {
     m_blinkTimer.stop();
     if (m_caretOn) {
       m_caretOn = false;
@@ -693,7 +699,9 @@ void NullaEditorView::onSelectionChanged() {
 void NullaEditorView::onMaxColumnsChanged() { updateContentSize(); }
 
 void NullaEditorView::onAutoScroll() {
-  if (!m_dragging || !m_session) {
+  if (!m_dragging || !m_session ||
+      !QGuiApplication::mouseButtons().testFlag(Qt::LeftButton)) {
+    m_dragging = false;
     m_autoScrollTimer.stop();
     return;
   }
@@ -1228,6 +1236,12 @@ void NullaEditorView::mouseDoubleClickEvent(QMouseEvent *e) {
     restartBlink();
     e->accept();
   }
+}
+
+void NullaEditorView::mouseUngrabEvent() {
+  QQuickPaintedItem::mouseUngrabEvent();
+  m_dragging = false;
+  m_autoScrollTimer.stop();
 }
 
 void NullaEditorView::focusInEvent(QFocusEvent *e) {

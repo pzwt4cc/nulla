@@ -71,6 +71,12 @@ ApplicationWindow {
         onTriggered: win.savedRecently = false
     }
 
+    Timer {
+        id: matchStatsTimer
+        interval: 50
+        onTriggered: win.updateMatchStats()
+    }
+
     EditorBackend {
         id: editorBackend
         onActiveTabChanged: {
@@ -130,12 +136,12 @@ ApplicationWindow {
         }
         function onContentChanged() {
             if (findBar.open && !findBar.gotoMode) {
-                win.updateMatchStats();
+                matchStatsTimer.restart();
             }
         }
         function onSelectionChanged() {
             if (findBar.open && !findBar.gotoMode) {
-                win.updateMatchStats();
+                matchStatsTimer.restart();
             }
         }
     }
@@ -164,7 +170,7 @@ ApplicationWindow {
         findBar.replaceMode = !gotoMode && !!replaceMode;
         findBar.open = true;
         const sel = (!gotoMode && editorBackend.activeTab) ? editorBackend.activeTab.selectedText() : "";
-        if (!gotoMode && sel !== "" && sel.indexOf("\n") === -1 && sel.indexOf("\u2029") === -1) {
+        if (!gotoMode && sel !== "" && sel.length <= 256 && sel.indexOf("\n") === -1 && sel.indexOf("\u2029") === -1) {
             findBar.query = sel;
             findBar.focusInput(sel, false);
         } else {
@@ -176,12 +182,14 @@ ApplicationWindow {
     }
 
     function closeFindBar() {
+        matchStatsTimer.stop();
         findBar.open = false;
         focusActiveEditor();
     }
 
     function updateMatchStats() {
-        if (!editorBackend.activeTab || findBar.query === "") {
+        matchStatsTimer.stop();
+        if (!findBar.open || findBar.gotoMode || !editorBackend.activeTab || findBar.query === "") {
             findBar.matchCurrent = 0;
             findBar.matchTotal = 0;
             return;
@@ -965,7 +973,7 @@ ApplicationWindow {
                         fgGutter: win.fgGutter
                         selBg: win.selBg
 
-                        onQueryEdited: updateMatchStats()
+                        onQueryEdited: matchStatsTimer.restart()
                         onCaseSensitiveChanged: {
                             if (open && !gotoMode) {
                                 win.updateMatchStats();
@@ -1528,9 +1536,6 @@ ApplicationWindow {
             ui: win.ui
             onCancelled: {
                 open = false;
-                confirmOnly = false;
-                inputMode = false;
-                dangerConfirm = false;
                 win.pendingAction = "";
                 win.pendingTabIndex = -1;
                 win.pendingPath = "";
@@ -1542,9 +1547,6 @@ ApplicationWindow {
                 const act = win.pendingAction;
                 const p = win.pendingPath;
                 open = false;
-                confirmOnly = false;
-                inputMode = false;
-                dangerConfirm = false;
                 win.pendingAction = "";
                 win.pendingPath = "";
                 if (act === "createFile") {

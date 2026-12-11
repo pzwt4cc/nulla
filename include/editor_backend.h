@@ -136,6 +136,7 @@ public:
   Q_ENUM(OpenFileMode)
 
   explicit EditorBackend(QObject *parent = nullptr);
+  ~EditorBackend() override;
 
   bool eventFilter(QObject *watched, QEvent *event) override;
 
@@ -267,7 +268,8 @@ private:
   void initTranslations();
   void applyUiLanguageStrings();
   void loadSettings();
-  void saveSettings() const;
+  void scheduleSaveSettings();
+  void saveSettings();
   void applyUiFont() const;
 
   TabModel m_tabModel;
@@ -307,6 +309,7 @@ private:
   bool m_singleFont = true;
   QFileSystemWatcher *m_themeWatcher = nullptr;
   QTimer *m_themeReloadTimer = nullptr;
+  QTimer *m_saveSettingsTimer = nullptr;
   QStringList m_watchedThemeFiles;
   UpdateManager *m_updater = nullptr;
 };

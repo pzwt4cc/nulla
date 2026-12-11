@@ -10,19 +10,78 @@
   <p>
     <a href="https://github.com/pzwt4cc/nulla/releases/latest">Releases (Linux &amp; Windows .msi)</a>
     &nbsp;·&nbsp;
-    <a href="#features">Features</a>
-    &nbsp;·&nbsp;
     <a href="#screenshots">Screenshots</a>
     &nbsp;·&nbsp;
-    <a href="#linux-build--run">Linux Build</a>
+    <a href="#install">Install</a>
     &nbsp;·&nbsp;
-    <a href="#windows-build--msi-auto-builder">Windows Build</a>
+    <a href="#features">Features</a>
     &nbsp;·&nbsp;
     <a href="LICENSE">MIT License</a>
   </p>
 </div>
 
 ---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center">
+      <strong>Minimal (Default) · Dark</strong><br /><br />
+      <img src="assets/screenshots/minimal-dark.png" alt="Nulla text editor minimal default layout dark theme" />
+    </td>
+    <td align="center">
+      <strong>Minimal (Default) · Light</strong><br /><br />
+      <img src="assets/screenshots/minimal-light.png" alt="Nulla text editor minimal default layout light theme" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <strong>Expanded · Dark</strong><br /><br />
+      <img src="assets/screenshots/expanded-dark.png" alt="Nulla text editor expanded layout dark theme" />
+    </td>
+    <td align="center">
+      <strong>Expanded · Graphite</strong><br /><br />
+      <img src="assets/screenshots/expanded-graphite.png" alt="Nulla text editor expanded layout graphite theme" />
+    </td>
+  </tr>
+</table>
+
+## Install
+
+### Windows
+
+Download `Nulla-<version>-win64.msi` from [GitHub Releases](https://github.com/pzwt4cc/nulla/releases/latest) and run the installer. Includes optional Start Menu / Desktop shortcuts, `PATH` registration, Explorer context menu, and Open With integration.
+
+### Linux
+
+**Prebuilt archive (`x86_64`):**
+
+Download `nulla-<version>-linux-x86_64.tar.gz` from [GitHub Releases](https://github.com/pzwt4cc/nulla/releases/latest) (requires Qt 6 runtime packages: `qt6-base`, `qt6-declarative`, `qt6-svg`), unpack, and run `./nulla`.
+
+**Build from source:**
+
+Dependencies: `gcc`, `make`, `pkgconf`, `cargo`, `qt6-base`, `qt6-declarative`, `qt6-svg`.
+
+```sh
+make
+./nulla [file...]
+sudo make install
+```
+
+**Arch Linux (`PKGBUILD` in repo):**
+
+```sh
+cd package/arch
+makepkg -si
+```
+
+Or using the local prebuilt binary package (`PKGBUILD-bin`):
+
+```sh
+cd package/arch
+makepkg -p PKGBUILD-bin -si
+```
 
 ## Features
 
@@ -35,57 +94,6 @@
 - Dark, Graphite, Light, and adaptive System themes (follows `matugen`, `pywal`, GTK/KDE/qt6ct on Linux and Light/Dark + DWM accent color on Windows)
 - 13 complete UI languages (`Settings → Language`) and live syntax highlighting + indent guides for 15 languages with searchable picker
 - Smooth zoom control (`Ctrl++`, `Ctrl+-`, `Ctrl+0`, `Ctrl+Wheel`) and smooth wheel scrolling
-
-## Screenshots
-
-<table>
-  <tr>
-    <td align="center">
-      <strong>Expanded · Dark</strong><br /><br />
-      <img src="assets/screenshots/expanded-dark.png" alt="Nulla Expanded Dark" />
-    </td>
-    <td align="center">
-      <strong>Minimal · Light</strong><br /><br />
-      <img src="assets/screenshots/minimal-light.png" alt="Nulla Minimal Light" />
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <strong>Expanded · Graphite</strong><br /><br />
-      <img src="assets/screenshots/expanded-graphite.png" alt="Nulla Expanded Graphite" />
-    </td>
-    <td align="center">
-      <strong>Minimal · Dark</strong><br /><br />
-      <img src="assets/screenshots/minimal-dark.png" alt="Nulla Minimal Dark" />
-    </td>
-  </tr>
-</table>
-
-## Linux Build & Run
-
-Dependencies: `gcc`, `make`, `pkgconf`, `cargo`, `qt6-base`, `qt6-declarative`, `qt6-svg`.
-
-```sh
-make
-./nulla [file...]
-sudo make install
-```
-
-### Arch Linux Packages
-
-From source (`nulla`):
-
-```sh
-cd package/arch
-makepkg -si
-```
-
-Prebuilt binary (`nulla-bin`):
-
-```sh
-cd package/arch
-makepkg -p PKGBUILD-bin -si
-```
 
 ## Automated Releases & Windows MSI
 

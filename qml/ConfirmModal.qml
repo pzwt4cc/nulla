@@ -25,6 +25,7 @@ Item {
 
     visible: open || opacity > 0.01
     focus: open
+    enabled: root.open
     anchors.fill: parent
     z: 200
     opacity: open ? 1 : 0

@@ -89,6 +89,7 @@ Rectangle {
 
     Item {
         id: findBody
+        enabled: root.open
         anchors.fill: parent
         opacity: root.open ? 1 : 0
         Behavior on opacity {

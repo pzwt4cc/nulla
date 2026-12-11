@@ -21,6 +21,7 @@ Rectangle {
 
     readonly property bool shown: !!(updater && updater.bannerVisible && !suppressed)
     visible: shown || opacity > 0.01
+    enabled: shown
     opacity: shown ? 1 : 0
     Behavior on opacity {
         NumberAnimation {

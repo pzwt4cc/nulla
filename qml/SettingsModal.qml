@@ -496,6 +496,7 @@ Item {
 
     visible: open || opacity > 0.01
     focus: open
+    enabled: root.open
     anchors.fill: parent
     z: 150
     opacity: (open && mounted) ? 1 : 0

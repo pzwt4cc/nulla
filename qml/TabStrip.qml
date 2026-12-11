@@ -50,6 +50,10 @@ Rectangle {
     readonly property bool tabsOverflow: tabRow.implicitWidth > tabFlick.width + 2
 
     readonly property bool barShown: tabCount > 1
+    onBarShownChanged: if (!barShown)
+        closeTabsMenu()
+    onVisibleChanged: if (!visible)
+        closeTabsMenu()
     visible: barShown || height > 0.5
     implicitHeight: barShown ? (root.compactMode ? 26 : 36) : 0
     Behavior on implicitHeight {
@@ -343,6 +347,7 @@ Rectangle {
                             }
                             onPositionChanged: function (mouse) {
                                 if ((mouse.buttons & Qt.LeftButton) === 0 || root.tabCount <= 1) {
+                                    tabItem.dragging = false;
                                     return;
                                 }
                                 const rowX = tabMa.mapToItem(tabRow, mouse.x, 0).x;

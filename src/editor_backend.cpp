@@ -294,7 +294,7 @@ QString normalizeFilePath(const QString &rawPath) {
 QString applySaveFilterSuffix(const QString &path,
                               const QString &selectedFilter,
                               const QString &txtFilterLabel) {
-  if (path.isEmpty()) {
+  if (path.isEmpty() || existsOrSymlink(path)) {
     return path;
   }
   const QString ext = defaultExtForFilter(selectedFilter, txtFilterLabel);
@@ -621,7 +621,12 @@ EditorBackend::EditorBackend(QObject *parent)
       m_uiFontFamily(m_defaultUiFontFamily),
       m_uiFontsModel(collectUiFontFamilies(m_uiFontFamily)),
       m_themeWatcher(new QFileSystemWatcher(this)),
-      m_themeReloadTimer(new QTimer(this)), m_updater(new UpdateManager(this)) {
+      m_themeReloadTimer(new QTimer(this)),
+      m_saveSettingsTimer(new QTimer(this)), m_updater(new UpdateManager(this)) {
+  m_saveSettingsTimer->setSingleShot(true);
+  m_saveSettingsTimer->setInterval(250);
+  connect(m_saveSettingsTimer, &QTimer::timeout, this,
+          &EditorBackend::saveSettings);
   m_themeReloadTimer->setSingleShot(true);
   m_themeReloadTimer->setInterval(80);
   connect(m_themeReloadTimer, &QTimer::timeout, this,
@@ -653,6 +658,13 @@ EditorBackend::EditorBackend(QObject *parent)
   }
   if (QCoreApplication::instance()) {
     QCoreApplication::instance()->installEventFilter(this);
+  }
+}
+
+EditorBackend::~EditorBackend() {
+  if (m_saveSettingsTimer && m_saveSettingsTimer->isActive()) {
+    m_saveSettingsTimer->stop();
+    saveSettings();
   }
 }
 
@@ -879,7 +891,7 @@ void EditorBackend::setSidebarWidth(int width) {
     return;
   }
   m_sidebarWidth = clamped;
-  saveSettings();
+  scheduleSaveSettings();
   emit settingsChanged();
 }
 
@@ -955,7 +967,7 @@ void EditorBackend::setZoomPercent(int percent) {
     return;
   }
   m_zoomPercent = clamped;
-  saveSettings();
+  scheduleSaveSettings();
   emit settingsChanged();
 }
 
@@ -1863,7 +1875,16 @@ void EditorBackend::applyUiFont() const {
   }
 }
 
-void EditorBackend::saveSettings() const {
+void EditorBackend::scheduleSaveSettings() {
+  if (m_saveSettingsTimer) {
+    m_saveSettingsTimer->start();
+  }
+}
+
+void EditorBackend::saveSettings() {
+  if (m_saveSettingsTimer) {
+    m_saveSettingsTimer->stop();
+  }
   const QString cfgDir =
       QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
   const QString iniPath =

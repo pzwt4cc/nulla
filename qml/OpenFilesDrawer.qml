@@ -218,6 +218,8 @@ Rectangle {
 
     width: open ? Math.max(0, Math.min(preferredWidth, maxWidth)) : 0
     visible: width > 1
+    onVisibleChanged: if (!visible)
+        closeContextMenu()
     clip: true
     color: bgDrawer
 
@@ -639,10 +641,7 @@ Rectangle {
             open();
         }
 
-        onClosed: {
-            menuItems = [];
-            root.contextMenuClosed();
-        }
+        onClosed: root.contextMenuClosed()
         width: 210
         height: Math.min((sidebarMenuCol.implicitHeight > 0 ? sidebarMenuCol.implicitHeight : estimatedContentHeight) + padding * 2, maxMenuHeight)
         padding: 6
