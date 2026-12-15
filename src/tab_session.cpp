@@ -259,41 +259,53 @@ void TabSession::replaceUtf16Range(int relStart, int repLen,
 }
 
 void TabSession::insertNewline() {
+  const bool rescan = shouldRescanWidthsBeforeEdit(
+      nulla_doc_has_selection(m_doc), m_cursorLine, 1);
   nulla_doc_insert_newline(m_doc, nowMs());
   finishEdit();
-  if (m_maxLineColumns > 0) {
+  if (rescan) {
     restartWidthScan(true);
   }
 }
 
 void TabSession::backspace(bool word) {
+  const int checkLine = word ? qMax(1, m_cursorLine - 1) : m_cursorLine;
+  const bool rescan = shouldRescanWidthsBeforeEdit(
+      nulla_doc_has_selection(m_doc), checkLine, word ? 2 : 1);
   nulla_doc_backspace(m_doc, word, nowMs());
   finishEdit();
-  if (m_maxLineColumns > 0) {
+  if (rescan) {
     restartWidthScan(true);
   }
 }
 
 void TabSession::deleteForward(bool word) {
+  const bool rescan = shouldRescanWidthsBeforeEdit(
+      nulla_doc_has_selection(m_doc), m_cursorLine, word ? 2 : 1);
   nulla_doc_delete_forward(m_doc, word, nowMs());
   finishEdit();
-  if (m_maxLineColumns > 0) {
+  if (rescan) {
     restartWidthScan(true);
   }
 }
 
 void TabSession::indent(bool unindent) {
+  const bool rescan = unindent && shouldRescanWidthsBeforeEdit(
+                                      nulla_doc_has_selection(m_doc),
+                                      m_cursorLine, 1);
   nulla_doc_indent(m_doc, unindent, nowMs());
   finishEdit();
-  if (m_maxLineColumns > 0) {
+  if (rescan) {
     restartWidthScan(true);
   }
 }
 
 void TabSession::toggleComment() {
+  const bool rescan = shouldRescanWidthsBeforeEdit(
+      nulla_doc_has_selection(m_doc), m_cursorLine, 1);
   nulla_doc_toggle_comment(m_doc, nowMs());
   finishEdit();
-  if (m_maxLineColumns > 0) {
+  if (rescan) {
     restartWidthScan(true);
   }
 }
@@ -304,9 +316,11 @@ void TabSession::duplicate() {
 }
 
 void TabSession::deleteLines() {
+  const bool rescan = shouldRescanWidthsBeforeEdit(
+      nulla_doc_has_selection(m_doc), m_cursorLine, 1);
   nulla_doc_delete_lines(m_doc, nowMs());
   finishEdit();
-  if (m_maxLineColumns > 0) {
+  if (rescan) {
     restartWidthScan(true);
   }
 }
@@ -332,12 +346,14 @@ QString TabSession::copySelectionOrLine() {
 }
 
 QString TabSession::cutSelectionOrLine() {
+  const bool rescan = shouldRescanWidthsBeforeEdit(
+      nulla_doc_has_selection(m_doc), m_cursorLine, 1);
   const uint8_t *p = nullptr;
   size_t n = 0;
   nulla_doc_cut_or_line(m_doc, nowMs(), &p, &n);
   const QString out = fromOut(p, n);
   finishEdit();
-  if (m_maxLineColumns > 0) {
+  if (rescan) {
     restartWidthScan(true);
   }
   return out;
@@ -677,6 +693,20 @@ void TabSession::applyLanguage() {
   const QByteArray lang = m_languageId.toUtf8();
   const QByteArray p = m_filePath.toUtf8();
   nulla_doc_set_language(m_doc, u8(lang), u8len(lang), u8(p), u8len(p));
+}
+
+bool TabSession::shouldRescanWidthsBeforeEdit(bool hadSelection, int minLine1,
+                                              int lineSpan) const {
+  if (m_maxLineColumns <= 0) {
+    return false;
+  }
+  if (m_widthScanTimer.isActive() || hadSelection) {
+    return true;
+  }
+  const size_t startLine0 = static_cast<size_t>(qMax(0, minLine1 - 1));
+  const size_t touchedCols = nulla_doc_scan_max_vis_cols(
+      m_doc, startLine0, static_cast<size_t>(qMax(1, lineSpan)));
+  return touchedCols >= static_cast<size_t>(m_maxLineColumns);
 }
 
 void TabSession::restartWidthScan(bool debounced) {

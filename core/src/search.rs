@@ -2,7 +2,7 @@
 
 use crate::buffer::PagedBuffer;
 
-fn fold_str_lower(s: &str) -> String {
+pub(crate) fn fold_str_lower(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
         for lc in ch.to_lowercase() {
@@ -165,9 +165,11 @@ fn find_last_in_str(
     }
 }
 
-pub fn find_all_in_slice(
+pub fn find_all_in_slice_prepared(
     hay: &str,
     query: &str,
+    query_lower: &str,
+    is_ascii: bool,
     case_sensitive: bool,
     out: &mut Vec<(usize, usize)>,
 ) {
@@ -187,15 +189,13 @@ pub fn find_all_in_slice(
             pos = e;
         }
     } else {
-        let is_ascii = query.is_ascii();
-        let query_lower = fold_str_lower(query);
         if query_lower.is_empty() {
             return;
         }
         let mut pos = 0usize;
         while pos < hay.len() {
             let Some((rel, m_len)) =
-                find_first_in_str_ci(&hay[pos..], query, &query_lower, is_ascii)
+                find_first_in_str_ci(&hay[pos..], query, query_lower, is_ascii)
             else {
                 break;
             };
@@ -208,6 +208,20 @@ pub fn find_all_in_slice(
             out.push((s, s + m_len));
             pos = s + step;
         }
+    }
+}
+
+pub fn find_all_in_slice(
+    hay: &str,
+    query: &str,
+    case_sensitive: bool,
+    out: &mut Vec<(usize, usize)>,
+) {
+    if case_sensitive {
+        find_all_in_slice_prepared(hay, query, "", true, true, out);
+    } else {
+        let query_lower = fold_str_lower(query);
+        find_all_in_slice_prepared(hay, query, &query_lower, query.is_ascii(), false, out);
     }
 }
 

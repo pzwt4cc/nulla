@@ -141,6 +141,8 @@ private:
   void refreshCursorStats();
   void refreshModified();
   void applyLanguage();
+  bool shouldRescanWidthsBeforeEdit(bool hadSelection, int minLine1,
+                                    int lineSpan) const;
   void restartWidthScan(bool debounced = false);
   void emitAllAfterReset();
 

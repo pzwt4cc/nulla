@@ -264,6 +264,9 @@ void NullaEditorView::setSearchQuery(const QString &q) {
     return;
   }
   m_searchQuery = q;
+  m_searchQueryUtf8 = (!q.isEmpty() && !q.contains(QLatin1Char('\n')))
+                          ? q.toUtf8()
+                          : QByteArray();
   emit appearanceChanged();
   update();
 }
@@ -1559,14 +1562,14 @@ void NullaEditorView::paint(QPainter *painter) {
     return xOrigin;
   };
 
-  if (!m_searchQuery.isEmpty() && !m_searchQuery.contains(QLatin1Char('\n'))) {
-    const QByteArray qUtf8 = m_searchQuery.toUtf8();
+  if (!m_searchQueryUtf8.isEmpty()) {
     const NullaVisMatch *matchesPtr = nullptr;
     size_t matchCount = 0;
     nulla_doc_collect_viewport_matches(
-        m_session->doc(), reinterpret_cast<const uint8_t *>(qUtf8.constData()),
-        static_cast<size_t>(qUtf8.size()), m_searchCaseSensitive, &matchesPtr,
-        &matchCount);
+        m_session->doc(),
+        reinterpret_cast<const uint8_t *>(m_searchQueryUtf8.constData()),
+        static_cast<size_t>(m_searchQueryUtf8.size()), m_searchCaseSensitive,
+        &matchesPtr, &matchCount);
     if (matchesPtr && matchCount > 0) {
       painter->setRenderHint(QPainter::Antialiasing, false);
       QColor activeBorder = m_searchMatchActiveColor;

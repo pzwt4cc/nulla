@@ -149,10 +149,11 @@ const FileFormatEntry *entryForLanguageId(const QString &langId) {
   return &kFileFormats[0];
 }
 
-void ensureBundledFontsLoaded() {
+bool ensureBundledFontsLoaded() {
   static bool loaded = false;
+  static bool hasJetBrains = false;
   if (loaded) {
-    return;
+    return hasJetBrains;
   }
   loaded = true;
   const char *const paths[] = {
@@ -162,12 +163,19 @@ void ensureBundledFontsLoaded() {
       ":/assets/fonts/JetBrainsMono-Italic.ttf",
   };
   for (const char *path : paths) {
-    QFontDatabase::addApplicationFont(QLatin1String(path));
+    const int id = QFontDatabase::addApplicationFont(QLatin1String(path));
+    if (id >= 0 && QFontDatabase::applicationFontFamilies(id).contains(
+                       QStringLiteral("JetBrains Mono"), Qt::CaseInsensitive)) {
+      hasJetBrains = true;
+    }
   }
+  return hasJetBrains;
 }
 
 QString pickMonoFontFamily() {
-  ensureBundledFontsLoaded();
+  if (ensureBundledFontsLoaded()) {
+    return QStringLiteral("JetBrains Mono");
+  }
   const QStringList available = QFontDatabase::families();
   const char *const preferred[] = {"JetBrains Mono",
                                    "IBM Plex Mono",
@@ -616,10 +624,8 @@ EditorBackend::EditorBackend(QObject *parent)
     : QObject(parent), m_tabModel(this),
       m_showWindowControls(nulla::theme::detectWindowControls()),
       m_monoFontFamily(pickMonoFontFamily()),
-      m_monoFontsModel(collectMonoFontFamilies(m_monoFontFamily)),
       m_defaultUiFontFamily(QGuiApplication::font().family()),
       m_uiFontFamily(m_defaultUiFontFamily),
-      m_uiFontsModel(collectUiFontFamilies(m_uiFontFamily)),
       m_themeWatcher(new QFileSystemWatcher(this)),
       m_themeReloadTimer(new QTimer(this)),
       m_saveSettingsTimer(new QTimer(this)), m_updater(new UpdateManager(this)) {
@@ -983,12 +989,39 @@ void EditorBackend::setUiLanguage(const QString &lang) {
   emit uiLanguageChanged();
 }
 
+QStringList EditorBackend::monoFontsModel() const {
+  ensureMonoFontsLoaded();
+  return m_monoFontsModel;
+}
+
+QStringList EditorBackend::uiFontsModel() const {
+  ensureUiFontsLoaded();
+  return m_uiFontsModel;
+}
+
+void EditorBackend::ensureMonoFontsLoaded() const {
+  if (m_monoFontsLoaded) {
+    return;
+  }
+  m_monoFontsModel = collectMonoFontFamilies(m_monoFontFamily);
+  m_monoFontsLoaded = true;
+}
+
+void EditorBackend::ensureUiFontsLoaded() const {
+  if (m_uiFontsLoaded) {
+    return;
+  }
+  m_uiFontsModel = collectUiFontFamilies(m_uiFontFamily);
+  m_uiFontsLoaded = true;
+}
+
 void EditorBackend::setMonoFontFamily(const QString &family) {
   QString target;
   const QString trimmed = family.trimmed();
   if (trimmed.isEmpty()) {
     target = pickMonoFontFamily();
   } else {
+    ensureMonoFontsLoaded();
     for (const QString &candidate : std::as_const(m_monoFontsModel)) {
       if (candidate.compare(trimmed, Qt::CaseInsensitive) == 0) {
         target = candidate;
@@ -1013,6 +1046,7 @@ void EditorBackend::setUiFontFamily(const QString &family) {
   if (trimmed.isEmpty()) {
     target = m_defaultUiFontFamily;
   } else {
+    ensureUiFontsLoaded();
     for (const QString &candidate : std::as_const(m_uiFontsModel)) {
       if (candidate.compare(trimmed, Qt::CaseInsensitive) == 0) {
         target = candidate;
@@ -1810,9 +1844,13 @@ void EditorBackend::loadSettings() {
   m_uiLanguage = m_translations.contains(lang) ? lang : QStringLiteral("en");
   const QString font =
       s.value(QStringLiteral("font_family")).toString().trimmed();
-  if (!font.isEmpty()) {
-    for (const QString &candidate : std::as_const(m_monoFontsModel)) {
-      if (candidate.compare(font, Qt::CaseInsensitive) == 0) {
+  if (!font.isEmpty() &&
+      font.compare(m_monoFontFamily, Qt::CaseInsensitive) != 0) {
+    const QStringList all = QFontDatabase::families();
+    for (const QString &candidate : all) {
+      if (candidate.compare(font, Qt::CaseInsensitive) == 0 &&
+          QFontDatabase::isFixedPitch(candidate) &&
+          !QFontDatabase::isPrivateFamily(candidate)) {
         m_monoFontFamily = candidate;
         break;
       }
@@ -1821,9 +1859,12 @@ void EditorBackend::loadSettings() {
   m_singleFont = s.value(QStringLiteral("single_font"), true).toBool();
   const QString uiFont =
       s.value(QStringLiteral("ui_font_family")).toString().trimmed();
-  if (!uiFont.isEmpty()) {
-    for (const QString &candidate : std::as_const(m_uiFontsModel)) {
-      if (candidate.compare(uiFont, Qt::CaseInsensitive) == 0) {
+  if (!uiFont.isEmpty() &&
+      uiFont.compare(m_uiFontFamily, Qt::CaseInsensitive) != 0) {
+    const QStringList all = QFontDatabase::families();
+    for (const QString &candidate : all) {
+      if (candidate.compare(uiFont, Qt::CaseInsensitive) == 0 &&
+          !QFontDatabase::isPrivateFamily(candidate)) {
         m_uiFontFamily = candidate;
         break;
       }

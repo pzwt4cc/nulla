@@ -4,6 +4,7 @@
 #include "nulla_core.h"
 #include "tab_session.h"
 
+#include <QByteArray>
 #include <QColor>
 #include <QElapsedTimer>
 #include <QFont>
@@ -232,6 +233,7 @@ private:
   bool m_showIndentGuides = true;
   bool m_wordWrap = false;
   QString m_searchQuery;
+  QByteArray m_searchQueryUtf8;
   bool m_searchCaseSensitive = false;
   QColor m_searchMatchColor = QColor(0xe0, 0xaf, 0x68, 56);
   QColor m_searchMatchActiveColor = QColor(0xe0, 0xaf, 0x68, 128);

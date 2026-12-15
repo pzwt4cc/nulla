@@ -173,9 +173,9 @@ public:
   QVariantMap ui() const { return m_uiStrings; }
   bool showWindowControls() const { return m_showWindowControls; }
   QString monoFontFamily() const { return m_monoFontFamily; }
-  QStringList monoFontsModel() const { return m_monoFontsModel; }
+  QStringList monoFontsModel() const;
   QString uiFontFamily() const { return m_uiFontFamily; }
-  QStringList uiFontsModel() const { return m_uiFontsModel; }
+  QStringList uiFontsModel() const;
   bool singleFont() const { return m_singleFont; }
   UpdateManager *updater() const { return m_updater; }
 
@@ -271,6 +271,8 @@ private:
   void scheduleSaveSettings();
   void saveSettings();
   void applyUiFont() const;
+  void ensureMonoFontsLoaded() const;
+  void ensureUiFontsLoaded() const;
 
   TabModel m_tabModel;
   int m_activeTabIndex = 0;
@@ -302,10 +304,12 @@ private:
   QVariantMap m_uiStrings;
   bool m_showWindowControls = false;
   QString m_monoFontFamily;
-  QStringList m_monoFontsModel;
+  mutable QStringList m_monoFontsModel;
+  mutable bool m_monoFontsLoaded = false;
   QString m_defaultUiFontFamily;
   QString m_uiFontFamily;
-  QStringList m_uiFontsModel;
+  mutable QStringList m_uiFontsModel;
+  mutable bool m_uiFontsLoaded = false;
   bool m_singleFont = true;
   QFileSystemWatcher *m_themeWatcher = nullptr;
   QTimer *m_themeReloadTimer = nullptr;

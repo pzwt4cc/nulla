@@ -746,6 +746,17 @@ impl NullaDoc {
             return &self.scratch_matches;
         }
 
+        let is_ascii = query.is_ascii();
+        let query_lower = if case_sensitive {
+            String::new()
+        } else {
+            let q = search::fold_str_lower(query);
+            if q.is_empty() {
+                return &self.scratch_matches;
+            }
+            q
+        };
+
         let (sel_s, sel_e) = self.selection_range();
         let q_pad = query.len().saturating_mul(4).saturating_add(8);
         let mut cached_line: Option<usize> = None;
@@ -763,9 +774,11 @@ impl NullaDoc {
                 if cached_line != Some(ln.line_idx) {
                     self.buf
                         .copy_range_into(ls, le, &mut self.scratch_line_full);
-                    search::find_all_in_slice(
+                    search::find_all_in_slice_prepared(
                         &self.scratch_line_full,
                         query,
+                        &query_lower,
+                        is_ascii,
                         case_sensitive,
                         &mut self.scratch_match_offs,
                     );
@@ -781,9 +794,11 @@ impl NullaDoc {
                     .clamp_char_boundary(row_abs_e.saturating_add(q_pad).min(le));
                 self.buf
                     .copy_range_into(scan_s, scan_e, &mut self.scratch_line_full);
-                search::find_all_in_slice(
+                search::find_all_in_slice_prepared(
                     &self.scratch_line_full,
                     query,
+                    &query_lower,
+                    is_ascii,
                     case_sensitive,
                     &mut self.scratch_match_offs,
                 );
