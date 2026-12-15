@@ -1,5 +1,5 @@
 pkgname=nulla
-pkgver=0.4.11
+pkgver=0.4.12
 pkgrel=1
 pkgdesc="Minimalist script and config editor"
 arch=('x86_64' 'aarch64')
