@@ -183,7 +183,6 @@
           <RegistryValue Name=".tsx" Type="string" Value="" />
           <RegistryValue Name=".qml" Type="string" Value="" />
           <RegistryValue Name=".py" Type="string" Value="" />
-          <RegistryValue Name=".pyw" Type="string" Value="" />
           <RegistryValue Name=".rs" Type="string" Value="" />
           <RegistryValue Name=".go" Type="string" Value="" />
           <RegistryValue Name=".c" Type="string" Value="" />
@@ -197,8 +196,6 @@
           <RegistryValue Name=".zsh" Type="string" Value="" />
           <RegistryValue Name=".mk" Type="string" Value="" />
           <RegistryValue Name=".ps1" Type="string" Value="" />
-          <RegistryValue Name=".bat" Type="string" Value="" />
-          <RegistryValue Name=".cmd" Type="string" Value="" />
           <RegistryValue Name=".sql" Type="string" Value="" />
         </RegistryKey>
       </RegistryKey>
@@ -229,7 +226,6 @@
       <RegistryValue Root="HKLM" Key="Software\Classes\.tsx\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.qml\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.py\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
-      <RegistryValue Root="HKLM" Key="Software\Classes\.pyw\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.rs\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.go\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.c\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
@@ -243,8 +239,6 @@
       <RegistryValue Root="HKLM" Key="Software\Classes\.zsh\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.mk\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.ps1\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
-      <RegistryValue Root="HKLM" Key="Software\Classes\.bat\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
-      <RegistryValue Root="HKLM" Key="Software\Classes\.cmd\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryValue Root="HKLM" Key="Software\Classes\.sql\OpenWithProgids" Name="Nulla.Document" Type="string" Value="" />
       <RegistryKey Root="HKLM" Key="Software\Nulla\Capabilities">
         <RegistryValue Name="ApplicationName" Type="string" Value="Nulla" />
@@ -276,7 +270,6 @@
           <RegistryValue Name=".tsx" Type="string" Value="Nulla.Document" />
           <RegistryValue Name=".qml" Type="string" Value="Nulla.Document" />
           <RegistryValue Name=".py" Type="string" Value="Nulla.Document" />
-          <RegistryValue Name=".pyw" Type="string" Value="Nulla.Document" />
           <RegistryValue Name=".rs" Type="string" Value="Nulla.Document" />
           <RegistryValue Name=".go" Type="string" Value="Nulla.Document" />
           <RegistryValue Name=".c" Type="string" Value="Nulla.Document" />
@@ -290,8 +283,6 @@
           <RegistryValue Name=".zsh" Type="string" Value="Nulla.Document" />
           <RegistryValue Name=".mk" Type="string" Value="Nulla.Document" />
           <RegistryValue Name=".ps1" Type="string" Value="Nulla.Document" />
-          <RegistryValue Name=".bat" Type="string" Value="Nulla.Document" />
-          <RegistryValue Name=".cmd" Type="string" Value="Nulla.Document" />
           <RegistryValue Name=".sql" Type="string" Value="Nulla.Document" />
         </RegistryKey>
       </RegistryKey>
