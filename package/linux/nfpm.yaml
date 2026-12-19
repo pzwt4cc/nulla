@@ -1,0 +1,28 @@
+name: nulla
+arch: amd64
+platform: linux
+version: ${VERSION}
+version_schema: semver
+release: 1
+section: editors
+priority: optional
+maintainer: pzwt4cc <pzwt4cc@users.noreply.github.com>
+description: Minimalist script and config editor
+homepage: https://github.com/pzwt4cc/nulla
+license: MIT
+
+contents:
+  - src: ./AppDir/usr/
+    dst: /opt/nulla
+    type: tree
+  - src: /opt/nulla/bin/nulla
+    dst: /usr/bin/nulla
+    type: symlink
+  - src: ./assets/nulla.desktop
+    dst: /usr/share/applications/nulla.desktop
+  - src: ./assets/nulla.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/nulla.svg
+  - src: ./assets/nulla.png
+    dst: /usr/share/icons/hicolor/512x512/apps/nulla.png
+  - src: ./LICENSE
+    dst: /usr/share/licenses/nulla/LICENSE

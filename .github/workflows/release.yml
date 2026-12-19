@@ -77,8 +77,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config \
+            desktop-file-utils \
             libgl1-mesa-dev libegl-dev libglu1-mesa-dev \
             libxkbcommon-dev libxkbcommon-x11-dev \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-render-util0 libxcb-xinerama0 libxcb-shape0 \
             libfontconfig1-dev libfreetype6-dev
 
       - name: Setup Rust
@@ -104,6 +107,7 @@ jobs:
           if [ "${GITHUB_REF_TYPE:-}" = "tag" ] && [[ "${GITHUB_REF_NAME:-}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+) ]]; then
             ver="${BASH_REMATCH[1]}"
           fi
+          echo "NULLA_VERSION=$ver" >> "$GITHUB_ENV"
           cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_SKIP_RPATH=ON
           cmake --build build-linux --parallel
           stage="dist/nulla-${ver}-linux-x86_64"
@@ -117,6 +121,53 @@ jobs:
           (cd dist && sha256sum "nulla-${ver}-linux-x86_64.tar.gz" > "nulla-${ver}-linux-x86_64.tar.gz.sha256")
           rm -rf "$stage"
 
+      - name: Build Linux packages (AppImage, deb, rpm)
+        shell: bash
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "1"
+          QML_SOURCES_PATHS: ${{ github.workspace }}/qml
+          EXTRA_QT_MODULES: "svg"
+        run: |
+          set -euo pipefail
+          ver="${NULLA_VERSION}"
+          export QMAKE="${QT_ROOT_DIR}/bin/qmake"
+          if [ -f "${QT_ROOT_DIR}/plugins/platforms/libqwayland-egl.so" ]; then
+            export EXTRA_PLATFORM_PLUGINS="libqwayland-egl.so;libqwayland-generic.so"
+          fi
+
+          rm -rf AppDir
+          DESTDIR="$PWD/AppDir" cmake --install build-linux --prefix /usr
+          strip AppDir/usr/bin/nulla
+
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/linuxdeploy-x86_64.AppImage" \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/linuxdeploy-plugin-qt-x86_64.AppImage" \
+            https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x "$RUNNER_TEMP/linuxdeploy-x86_64.AppImage" "$RUNNER_TEMP/linuxdeploy-plugin-qt-x86_64.AppImage"
+
+          "$RUNNER_TEMP/linuxdeploy-x86_64.AppImage" \
+            --appdir AppDir \
+            --plugin qt \
+            --output appimage
+
+          appimage_file="nulla-${ver}-x86_64.AppImage"
+          mv Nulla-*.AppImage "dist/${appimage_file}"
+
+          echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nfpm
+
+          VERSION="$ver" nfpm package --config package/linux/nfpm.yaml --packager deb --target dist/
+          VERSION="$ver" nfpm package --config package/linux/nfpm.yaml --packager rpm --target dist/
+
+          (
+            cd dist
+            for f in "${appimage_file}" *.deb *.rpm; do
+              sha256sum "$f" > "${f}.sha256"
+            done
+          )
+
       - name: Upload Linux binary artifact
         uses: actions/upload-artifact@v4
         with:
@@ -124,6 +175,12 @@ jobs:
           path: |
             dist/nulla-*-linux-x86_64.tar.gz
             dist/nulla-*-linux-x86_64.tar.gz.sha256
+            dist/*.AppImage
+            dist/*.AppImage.sha256
+            dist/*.deb
+            dist/*.deb.sha256
+            dist/*.rpm
+            dist/*.rpm.sha256
           if-no-files-found: error
 
   release:
@@ -143,12 +200,18 @@ jobs:
         run: |
           set -euo pipefail
           win_file="$(basename "$(find release-assets -maxdepth 1 -name '*.msi' | head -n1)")"
+          appimage_file="$(basename "$(find release-assets -maxdepth 1 -name '*.AppImage' | head -n1)")"
+          deb_file="$(basename "$(find release-assets -maxdepth 1 -name '*.deb' | head -n1)")"
+          rpm_file="$(basename "$(find release-assets -maxdepth 1 -name '*.rpm' | head -n1)")"
           linux_file="$(basename "$(find release-assets -maxdepth 1 -name '*.tar.gz' | head -n1)")"
           {
             echo "body<<EOF"
             echo "**Downloads:**"
             echo "- Windows: \`${win_file}\`"
-            echo "- Linux: \`${linux_file}\`"
+            echo "- Linux (AppImage): \`${appimage_file}\`"
+            echo "- Linux (Debian/Ubuntu): \`${deb_file}\`"
+            echo "- Linux (Fedora/RPM): \`${rpm_file}\`"
+            echo "- Linux (tar.gz): \`${linux_file}\`"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 

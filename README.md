@@ -55,9 +55,12 @@ Download `Nulla-<version>-win64.msi` from [GitHub Releases](https://github.com/p
 
 ### Linux
 
-**Prebuilt archive (`x86_64`):**
+**Prebuilt packages (`x86_64`, from [GitHub Releases](https://github.com/pzwt4cc/nulla/releases/latest)):**
 
-Download `nulla-<version>-linux-x86_64.tar.gz` from [GitHub Releases](https://github.com/pzwt4cc/nulla/releases/latest) (requires Qt 6 runtime packages: `qt6-base`, `qt6-declarative`, `qt6-svg`), unpack, and run `./nulla`.
+- **AppImage (any distro):** download `nulla-<version>-x86_64.AppImage`, run `chmod +x` and launch it (bundles Qt 6.8).
+- **Debian / Ubuntu / Mint / Pop!\_OS (`.deb`):** `sudo apt install ./nulla_<version>_amd64.deb` (bundles Qt 6.8 into `/opt/nulla`).
+- **Fedora / RHEL / openSUSE (`.rpm`):** `sudo dnf install ./nulla-<version>-1.x86_64.rpm` (bundles Qt 6.8 into `/opt/nulla`).
+- **Portable archive (`.tar.gz`):** download `nulla-<version>-linux-x86_64.tar.gz` (requires Qt 6 runtime packages: `qt6-base`, `qt6-declarative`, `qt6-svg`), unpack, and run `./nulla`.
 
 **Build from source:**
 
@@ -99,10 +102,10 @@ makepkg -p PKGBUILD-bin -si
 
 ### Automated CI (GitHub Actions)
 
-Workflow [.github/workflows/release.yml](.github/workflows/release.yml) builds both `Nulla-<version>-win64.msi` (`windows-latest`) and `nulla-<version>-linux-x86_64.tar.gz` (`ubuntu-24.04` + Qt 6.8) automatically:
+Workflow [.github/workflows/release.yml](.github/workflows/release.yml) builds `Nulla-<version>-win64.msi` (`windows-latest`) plus `nulla-<version>-x86_64.AppImage`, `nulla_<version>_amd64.deb`, `nulla-<version>-1.x86_64.rpm`, and `nulla-<version>-linux-x86_64.tar.gz` (`ubuntu-24.04` + Qt 6.8) automatically:
 
 - on every push to `main` (download from **Actions → Release Builds → Artifacts**);
-- on tags matching `v*` (attaches `.msi`, `.tar.gz`, and `.sha256` directly to **GitHub Releases**);
+- on tags matching `v*` (attaches installers, packages, and `.sha256` checksums directly to **GitHub Releases**);
 - manually via **Actions → Release Builds → Run workflow** (or `gh workflow run release.yml`).
 
 ### Local Windows Build
