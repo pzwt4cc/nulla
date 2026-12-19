@@ -159,6 +159,11 @@ NullaEditorView::NullaEditorView(QQuickItem *parent)
   connect(&m_autoScrollTimer, &QTimer::timeout, this,
           &NullaEditorView::onAutoScroll);
 
+  m_wrapResizeTimer.setSingleShot(true);
+  m_wrapResizeTimer.setInterval(35);
+  connect(&m_wrapResizeTimer, &QTimer::timeout, this,
+          &NullaEditorView::onWrapResizeTimeout);
+
   updateTokenColors();
   updateMetrics();
   updateGutterWidth();
@@ -167,6 +172,7 @@ NullaEditorView::NullaEditorView(QQuickItem *parent)
 NullaEditorView::~NullaEditorView() {
   m_blinkTimer.stop();
   m_autoScrollTimer.stop();
+  m_wrapResizeTimer.stop();
 }
 
 void NullaEditorView::setSession(TabSession *s) {
@@ -196,6 +202,8 @@ void NullaEditorView::setSession(TabSession *s) {
 
   m_gutterDigits = -1;
   updateGutterWidth();
+  m_wrapResizeTimer.stop();
+  m_cachedWrapCols = rawWrapCols();
   updateContentSize();
   syncCursor();
   emit sessionChanged();
@@ -210,6 +218,8 @@ void NullaEditorView::setFont(const QFont &f) {
   updateMetrics();
   m_gutterDigits = -1;
   updateGutterWidth();
+  m_wrapResizeTimer.stop();
+  m_cachedWrapCols = rawWrapCols();
   updateContentSize();
   syncCursor();
   emit metricsChanged();
@@ -232,6 +242,8 @@ void NullaEditorView::setShowLineNumbers(bool v) {
   }
   m_showLineNumbers = v;
   if (m_wordWrap) {
+    m_wrapResizeTimer.stop();
+    m_cachedWrapCols = rawWrapCols();
     updateContentSize();
   }
   emit metricsChanged();
@@ -253,6 +265,8 @@ void NullaEditorView::setWordWrap(bool v) {
     return;
   }
   m_wordWrap = v;
+  m_wrapResizeTimer.stop();
+  m_cachedWrapCols = rawWrapCols();
   updateContentSize();
   syncCursor();
   emit metricsChanged();
@@ -548,13 +562,36 @@ void NullaEditorView::updateGutterWidth() {
   }
 }
 
-size_t NullaEditorView::effectiveWrapCols() const {
+size_t NullaEditorView::rawWrapCols() const {
   if (!m_wordWrap || m_charWidth <= 0.0 || width() <= 0.0) {
     return 0;
   }
   const qreal avail = width() - gutterWidth() - kPadLeft - kPadLeft - 8.0;
   return std::max<size_t>(
       8, static_cast<size_t>(std::floor(qMax(0.0, avail) / m_charWidth)));
+}
+
+size_t NullaEditorView::effectiveWrapCols() const {
+  if (!m_wordWrap) {
+    return 0;
+  }
+  if (m_wrapResizeTimer.isActive() && m_cachedWrapCols > 0) {
+    return m_cachedWrapCols;
+  }
+  return rawWrapCols();
+}
+
+void NullaEditorView::onWrapResizeTimeout() {
+  if (!m_wordWrap) {
+    return;
+  }
+  const size_t nextCols = rawWrapCols();
+  if (nextCols != m_cachedWrapCols) {
+    m_cachedWrapCols = nextCols;
+    updateContentSize();
+    syncCursor();
+    update();
+  }
 }
 
 void NullaEditorView::updateContentSize() {
@@ -689,6 +726,9 @@ void NullaEditorView::onBlink() {
 
 void NullaEditorView::onContentChanged() {
   updateGutterWidth();
+  if (m_wordWrap && !m_wrapResizeTimer.isActive()) {
+    m_cachedWrapCols = rawWrapCols();
+  }
   updateContentSize();
   syncCursor();
   update();
@@ -699,7 +739,11 @@ void NullaEditorView::onSelectionChanged() {
   update();
 }
 
-void NullaEditorView::onMaxColumnsChanged() { updateContentSize(); }
+void NullaEditorView::onMaxColumnsChanged() {
+  if (!m_wordWrap) {
+    updateContentSize();
+  }
+}
 
 void NullaEditorView::onAutoScroll() {
   if (!m_dragging || !m_session ||
@@ -801,7 +845,9 @@ bool NullaEditorView::wantsShortcut(const QKeyEvent *e) const {
       (k == Qt::Key_Tab || k == Qt::Key_Backtab || k == Qt::Key_Menu)) {
     return true;
   }
-  if (alt && !ctrl && !meta && (k == Qt::Key_Up || k == Qt::Key_Down)) {
+  if (alt && !ctrl && !meta &&
+      (k == Qt::Key_Up || k == Qt::Key_Down ||
+       (!shift && (k == 0x0426 || k == 0x0446)))) {
     return true;
   }
   if (ctrl && !alt && !meta) {
@@ -879,6 +925,10 @@ bool NullaEditorView::handleKey(QKeyEvent *e) {
         emit edited();
         emit cursorMoved();
       }
+      return true;
+    }
+    if (!shift && (k == 0x0426 || k == 0x0446)) {
+      emit actionRequested(QStringLiteral("toggleWordWrap"));
       return true;
     }
   }
@@ -1272,8 +1322,21 @@ void NullaEditorView::geometryChange(const QRectF &newGeometry,
   if (newGeometry.size() != oldGeometry.size()) {
     if (m_wordWrap && !qFuzzyCompare(newGeometry.width() + 1.0,
                                      oldGeometry.width() + 1.0)) {
-      updateContentSize();
-      syncCursor();
+      const size_t nextCols = rawWrapCols();
+      if (nextCols != m_cachedWrapCols) {
+        // Coalesce rapid rewraps on large documents while keeping small files instant.
+        if (m_session && m_session->lineCount() > 10000 &&
+            m_cachedWrapCols > 0) {
+          if (!m_wrapResizeTimer.isActive()) {
+            m_wrapResizeTimer.start();
+          }
+        } else {
+          m_wrapResizeTimer.stop();
+          m_cachedWrapCols = nextCols;
+          updateContentSize();
+          syncCursor();
+        }
+      }
     }
     update();
   }

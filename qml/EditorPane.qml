@@ -54,6 +54,7 @@ Item {
     signal closeTabRequested
     signal quitRequested
     signal toggleSettingsRequested
+    signal toggleWordWrapRequested
     signal contextMenuClosed
 
     function focusEditor() {
@@ -305,6 +306,8 @@ Item {
                     pane.quitRequested();
                 } else if (act === "settings") {
                     pane.toggleSettingsRequested();
+                } else if (act === "toggleWordWrap") {
+                    pane.toggleWordWrapRequested();
                 }
             }
         }

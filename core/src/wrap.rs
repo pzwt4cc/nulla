@@ -58,6 +58,15 @@ fn count_wrap_rows(line_str: &str, wrap_cols: usize) -> usize {
     count.max(1)
 }
 
+#[inline]
+fn wrap_rows_for_slice(line_str: &str, cols: usize) -> usize {
+    // Non-tab UTF-8 chars always satisfy char_vis_width <= len_utf8.
+    if line_str.len() <= cols && !line_str.as_bytes().contains(&b'\t') {
+        return 1;
+    }
+    count_wrap_rows(line_str, cols)
+}
+
 fn str_vis_width(s: &str, start_vis_col: usize) -> usize {
     let mut col = start_vis_col;
     for ch in s.chars() {
@@ -155,14 +164,14 @@ impl NullaDoc {
                     && line_len <= MAX_WRAP_EXACT_LINE_BYTES
                 {
                     let start_local = cur_line_start_abs - page_abs_start;
-                    count_wrap_rows(&self.buf.pages()[p_idx].buf[start_local..nl_local], cols)
+                    wrap_rows_for_slice(&self.buf.pages()[p_idx].buf[start_local..nl_local], cols)
                 } else if line_len <= MAX_WRAP_EXACT_LINE_BYTES {
                     self.buf.copy_range_into(
                         cur_line_start_abs,
                         abs_nl,
                         &mut self.scratch_line_full,
                     );
-                    count_wrap_rows(&self.scratch_line_full, cols)
+                    wrap_rows_for_slice(&self.scratch_line_full, cols)
                 } else {
                     self.buf
                         .scan_max_vis_cols(line_idx, 1)
@@ -186,7 +195,7 @@ impl NullaDoc {
                 self.buf.byte_len(),
                 &mut self.scratch_line_full,
             );
-            count_wrap_rows(&self.scratch_line_full, cols)
+            wrap_rows_for_slice(&self.scratch_line_full, cols)
         } else {
             self.buf
                 .scan_max_vis_cols(line_idx, 1)

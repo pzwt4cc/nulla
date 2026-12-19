@@ -200,7 +200,9 @@ private:
     size_t byte = 0;
   };
 
+  size_t rawWrapCols() const;
   size_t effectiveWrapCols() const;
+  void onWrapResizeTimeout();
   bool wantsShortcut(const QKeyEvent *e) const;
   bool handleKey(QKeyEvent *e);
   HitPos hitAt(const QPointF &pos) const;
@@ -232,6 +234,8 @@ private:
   bool m_showLineNumbers = true;
   bool m_showIndentGuides = true;
   bool m_wordWrap = false;
+  size_t m_cachedWrapCols = 0;
+  QTimer m_wrapResizeTimer;
   QString m_searchQuery;
   QByteArray m_searchQueryUtf8;
   bool m_searchCaseSensitive = false;
