@@ -619,6 +619,11 @@ ApplicationWindow {
         onActivated: editorBackend.zoomReset()
     }
     Shortcut {
+        enabled: !win.modalOpen
+        sequence: "Alt+Z"
+        onActivated: editorBackend.wordWrap = !editorBackend.wordWrap
+    }
+    Shortcut {
         sequence: "F11"
         onActivated: {
             if (win.visibility === Window.FullScreen) {
@@ -1061,6 +1066,7 @@ ApplicationWindow {
                             onCloseTabRequested: requestCloseTab(editorBackend.activeTabIndex)
                             onQuitRequested: requestQuit()
                             onToggleSettingsRequested: settingsModal.open = !settingsModal.open
+                            onToggleWordWrapRequested: editorBackend.wordWrap = !editorBackend.wordWrap
                             onContextMenuClosed: {
                                 if (!win.modalOpen) {
                                     win.restoreWorkspaceFocus();

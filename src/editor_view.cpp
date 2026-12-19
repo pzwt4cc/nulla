@@ -801,7 +801,9 @@ bool NullaEditorView::wantsShortcut(const QKeyEvent *e) const {
       (k == Qt::Key_Tab || k == Qt::Key_Backtab || k == Qt::Key_Menu)) {
     return true;
   }
-  if (alt && !ctrl && !meta && (k == Qt::Key_Up || k == Qt::Key_Down)) {
+  if (alt && !ctrl && !meta &&
+      (k == Qt::Key_Up || k == Qt::Key_Down ||
+       (!shift && (k == 0x042F || k == 0x044F)))) {
     return true;
   }
   if (ctrl && !alt && !meta) {
@@ -879,6 +881,10 @@ bool NullaEditorView::handleKey(QKeyEvent *e) {
         emit edited();
         emit cursorMoved();
       }
+      return true;
+    }
+    if (!shift && (k == 0x042F || k == 0x044F)) {
+      emit actionRequested(QStringLiteral("toggleWordWrap"));
       return true;
     }
   }

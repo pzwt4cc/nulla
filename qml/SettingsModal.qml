@@ -1339,12 +1339,23 @@ Item {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 14
                                     anchors.verticalCenter: parent.verticalCenter
-                                    anchors.right: wordWrapSwitch.left
+                                    anchors.right: wordWrapHint.left
                                     anchors.rightMargin: 10
                                     elide: Text.ElideRight
                                     text: root.ui.lblWordWrap || "Word wrap"
                                     color: root.fgLabel
                                     font.pixelSize: 13 + root.fontDelta
+                                }
+
+                                Text {
+                                    id: wordWrapHint
+
+                                    anchors.right: wordWrapSwitch.left
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Alt+Z"
+                                    color: root.fgSub
+                                    font.pixelSize: 11 + root.fontDelta
                                 }
 
                                 M3Switch {
