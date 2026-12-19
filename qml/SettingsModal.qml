@@ -1353,7 +1353,7 @@ Item {
                                     anchors.right: wordWrapSwitch.left
                                     anchors.rightMargin: 10
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: "Alt+Z"
+                                    text: "Alt+W"
                                     color: root.fgSub
                                     font.pixelSize: 11 + root.fontDelta
                                 }

@@ -411,4 +411,15 @@ mod tests {
         assert!(doc.undo());
         assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), "  {}");
     }
+
+    #[test]
+    fn wrap_cache_handles_cyrillic_and_tabs_fast_path() {
+        let mut doc = NullaDoc::new();
+        // 10 Cyrillic chars = 20 bytes, 10 vis cols -> 1 row at cols=20 and cols=10.
+        // 3 tabs = 3 bytes, 12 vis cols -> 2 rows at cols=10.
+        // 11 Cyrillic chars = 22 bytes, 11 vis cols -> 2 rows at cols=10.
+        doc.set_text("абвгдеёжзи\n\t\t\t\nабвгдеёжзий".as_bytes(), "notes.txt");
+        assert_eq!(doc.total_vis_rows(20), 3);
+        assert_eq!(doc.total_vis_rows(10), 5);
+    }
 }

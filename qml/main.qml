@@ -620,7 +620,7 @@ ApplicationWindow {
     }
     Shortcut {
         enabled: !win.modalOpen
-        sequence: "Alt+Z"
+        sequence: "Alt+W"
         onActivated: editorBackend.wordWrap = !editorBackend.wordWrap
     }
     Shortcut {
