@@ -15,6 +15,7 @@ Popup {
     property bool hasText: false
     property bool hasSingleLineSelection: false
     property bool canComment: true
+    property bool isSql: false
 
     property color bgSurfaceElev: "#1c1f27"
     property color bgHover: "#252934"
@@ -93,10 +94,13 @@ Popup {
                 { label: root.ui.ctxPaste || "Paste", shortcut: "Ctrl+V", act: "paste", enabled: root.canPaste, sep: false },
                 { label: root.ui.ctxDelete || "Delete", shortcut: "Del", act: "delete", enabled: root.hasSelection, sep: true },
                 { label: root.ui.ctxDuplicateLine || "Duplicate Line", shortcut: "Ctrl+D", act: "duplicate", enabled: true, sep: false },
-                { label: root.ui.ctxComment || "Toggle Comment", shortcut: "Ctrl+\x2f", act: "comment", enabled: root.canComment, sep: true },
+                { label: root.ui.ctxComment || "Toggle Comment", shortcut: "Ctrl+\x2f", act: "comment", enabled: root.canComment, sep: !root.isSql },
+            ].concat(root.isSql ? [
+                { label: root.ui.ctxFormatSql || "Format SQL Keywords", shortcut: "Alt+F", act: "formatSql", enabled: root.hasText, sep: true }
+            ] : []).concat([
                 { label: root.ui.ctxSelectAll || "Select All", shortcut: "Ctrl+A", act: "selectall", enabled: root.hasText, sep: false },
                 { label: root.hasSingleLineSelection ? (root.ui.ctxFindSelection || "Find Selection") : (root.ui.ctxFind || "Find..."), shortcut: "Ctrl+F", act: "find", enabled: true, sep: false }
-            ]
+            ])
 
             delegate: Column {
                 width: contentCol.width

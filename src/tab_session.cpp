@@ -310,6 +310,18 @@ void TabSession::toggleComment() {
   }
 }
 
+void TabSession::setSqlAutoUppercase(bool enabled) {
+  nulla_doc_set_sql_auto_uppercase(m_doc, enabled);
+}
+
+bool TabSession::formatSqlKeywords(bool wholeDoc) {
+  const bool changed = nulla_doc_format_sql_keywords(m_doc, wholeDoc, nowMs());
+  if (changed) {
+    finishEdit();
+  }
+  return changed;
+}
+
 void TabSession::duplicate() {
   nulla_doc_duplicate(m_doc, nowMs());
   finishEdit();

@@ -717,6 +717,31 @@ pub unsafe extern "C" fn nulla_doc_toggle_comment(doc: *mut NullaDoc, ts_ms: u64
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn nulla_doc_set_sql_auto_uppercase(doc: *mut NullaDoc, enabled: bool) {
+    if doc.is_null() {
+        return;
+    }
+    let _ = catch_unwind(AssertUnwindSafe(|| unsafe {
+        (*doc).sql_auto_uppercase = enabled;
+    }));
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn nulla_doc_format_sql_keywords(
+    doc: *mut NullaDoc,
+    whole_doc: bool,
+    ts_ms: u64,
+) -> bool {
+    if doc.is_null() {
+        return false;
+    }
+    catch_unwind(AssertUnwindSafe(|| unsafe {
+        (*doc).format_sql_keywords(whole_doc, ts_ms)
+    }))
+    .unwrap_or(false)
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn nulla_doc_duplicate(doc: *mut NullaDoc, ts_ms: u64) {
     if doc.is_null() {
         return;

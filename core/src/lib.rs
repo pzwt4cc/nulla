@@ -422,4 +422,118 @@ mod tests {
         assert_eq!(doc.total_vis_rows(20), 3);
         assert_eq!(doc.total_vis_rows(10), 5);
     }
+
+    #[test]
+    fn sql_detection_highlighting_and_keyword_format() {
+        use crate::syntax::tokenize_window;
+        use crate::types::{TokenKind, VisToken};
+
+        let mut doc = NullaDoc::new();
+        let src = concat!(
+            "-- select from comment\n",
+            "select u.id, u.order, 'select it''s from' as msg, \"select\" as q, `from` as m\n",
+            "from public.users u\n",
+            "/* multi\n",
+            "select where */\n",
+            "where u.active = true and u.age::int >= :min_age\n",
+            "  and u.note = 'line1\n",
+            "select line2';\n",
+        );
+        doc.set_text(src.as_bytes(), "query.sql");
+        assert_eq!(doc.lang, LangId::Sql);
+        assert_eq!(doc.lang.comment_prefix(), "--");
+
+        // Content auto-detection without extension
+        let mut doc2 = NullaDoc::new();
+        doc2.set_text(b"select id from users where active = true;", "");
+        assert_eq!(doc2.lang, LangId::Sql);
+
+        // Tokenizer sanity check
+        let mut toks: Vec<VisToken> = Vec::new();
+        let st = tokenize_window(true, LangId::Sql, 0, r#"select 'a''b' "col" -- hi"#, true, &mut toks);
+        assert_eq!(st, 0);
+        assert_eq!(toks[0].kind, TokenKind::Keyword as u8);
+        assert!(toks.iter().any(|t| t.kind == TokenKind::String as u8));
+        assert!(toks.iter().any(|t| t.kind == TokenKind::Key as u8));
+        assert!(toks.iter().any(|t| t.kind == TokenKind::Comment as u8));
+
+        // Format keywords preserves strings, comments, quoted identifiers, dotted names, params
+        assert!(doc.format_sql_keywords(false, 100));
+        let formatted = doc.buf.slice_to_string(0, doc.buf.byte_len());
+        let expected = concat!(
+            "-- select from comment\n",
+            "SELECT u.id, u.order, 'select it''s from' AS msg, \"select\" AS q, `from` AS m\n",
+            "FROM public.users u\n",
+            "/* multi\n",
+            "select where */\n",
+            "WHERE u.active = TRUE AND u.age::INT >= :min_age\n",
+            "  AND u.note = 'line1\n",
+            "select line2';\n",
+        );
+        assert_eq!(formatted, expected);
+
+        // Running format again is a no-op
+        assert!(!doc.format_sql_keywords(false, 200));
+
+        // Undo reverts cleanly
+        assert!(doc.undo());
+        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), src);
+
+        // Partial selection inside multiline comment must not touch comment text
+        let comment_select = src.find("select where").unwrap();
+        doc.set_selection(comment_select, comment_select + "select where".len());
+        assert!(!doc.format_sql_keywords(false, 300));
+        // whole_doc=true formats entire document even with a partial selection
+        assert!(doc.format_sql_keywords(true, 400));
+        assert_eq!(doc.buf.slice_to_string(0, doc.buf.byte_len()), expected);
+
+        // Live SQL keyword uppercasing while typing (off by default)
+        let mut live = NullaDoc::new();
+        live.set_text(b"", "live.sql");
+        assert!(!live.sql_auto_uppercase);
+        for (i, ch) in ["s", "e", "l", "e", "c", "t", " "].iter().enumerate() {
+            live.type_text(ch, 1000 + i as u64);
+        }
+        assert_eq!(live.buf.slice_to_string(0, live.buf.byte_len()), "select ");
+
+        live.set_text(b"", "live.sql");
+        live.sql_auto_uppercase = true;
+        for (i, ch) in ["s", "e", "l", "e", "c", "t", " "].iter().enumerate() {
+            live.type_text(ch, 2000 + i as u64);
+        }
+        assert_eq!(live.buf.slice_to_string(0, live.buf.byte_len()), "SELECT ");
+
+        // Must NOT uppercase inside -- comment or dotted identifier
+        for (i, ch) in ["u", ".", "o", "r", "d", "e", "r", ","].iter().enumerate() {
+            live.type_text(ch, 2100 + i as u64);
+        }
+        assert_eq!(live.buf.slice_to_string(0, live.buf.byte_len()), "SELECT u.order,");
+
+        live.insert_newline_auto_indent(2200);
+        for (i, ch) in ["-", "-", " ", "f", "r", "o", "m", " "].iter().enumerate() {
+            live.type_text(ch, 2300 + i as u64);
+        }
+        assert_eq!(
+            live.buf.slice_to_string(0, live.buf.byte_len()),
+            "SELECT u.order,\n-- from "
+        );
+
+        live.insert_newline_auto_indent(2400);
+        for (i, ch) in ["f", "r", "o", "m"].iter().enumerate() {
+            live.type_text(ch, 2500 + i as u64);
+        }
+        live.insert_newline_auto_indent(2600);
+        assert_eq!(
+            live.buf.slice_to_string(0, live.buf.byte_len()),
+            "SELECT u.order,\n-- from \nFROM\n"
+        );
+
+        // Multi-line SELECT ... FROM detection without extension
+        let mut doc3 = NullaDoc::new();
+        doc3.set_text(b"select\n    id,\n    name\nfrom users;\n", "");
+        assert_eq!(doc3.lang, LangId::Sql);
+
+        // Unclosed double-quoted identifier ending with escaped "" must stay non-code
+        assert!(!crate::syntax::sql_is_code_position("\"foo\"\"", 0));
+    }
 }
