@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "0.4.13",
+    [string]$Version = "0.4.14",
     [string]$BuildDir = "build-win",
     [string]$OutDir = "dist"
 )
