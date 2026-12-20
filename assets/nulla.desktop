@@ -6,5 +6,5 @@ Exec=nulla %F
 Icon=nulla
 Terminal=false
 Categories=Utility;TextEditor;Development;
-MimeType=text/plain;text/x-csrc;text/x-chdr;text/x-python;text/x-shellscript;text/markdown;application/json;application/xml;text/yaml;text/x-makefile;
+MimeType=text/plain;text/x-csrc;text/x-chdr;text/x-python;text/x-shellscript;text/markdown;application/json;application/xml;text/yaml;application/sql;text/x-makefile;
 StartupNotify=true

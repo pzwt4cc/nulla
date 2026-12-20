@@ -3,7 +3,7 @@
 use crate::buffer::PagedBuffer;
 use crate::indent::IndentState;
 use crate::search;
-use crate::syntax::{detect_language, tokenize_window, LangId, SyntaxState};
+use crate::syntax::{detect_language, format_sql_keywords, scan_multiline_only, sql_is_code_position, sql_should_uppercase_word, tokenize_window, LangId, SyntaxState};
 use crate::types::{MoveDir, ViewportSnapshot, VisGuide, VisLine, VisMatch, VisToken, TAB_STOP};
 use std::io;
 use std::path::Path;
@@ -15,6 +15,7 @@ pub struct NullaDoc {
     pub desired_vis_col: Option<usize>,
     pub lang: LangId,
     pub syntax_enabled: bool,
+    pub sql_auto_uppercase: bool,
     pub syntax_state: SyntaxState,
     pub indent_state: IndentState,
     pub(crate) wrap_rev: u64,
@@ -51,6 +52,7 @@ impl NullaDoc {
             desired_vis_col: None,
             lang: LangId::Plain,
             syntax_enabled: true,
+            sql_auto_uppercase: false,
             syntax_state: SyntaxState::new(),
             indent_state: IndentState::new(),
             wrap_rev: u64::MAX,
@@ -576,6 +578,13 @@ impl NullaDoc {
             return;
         }
 
+        if self.sql_auto_uppercase
+            && self.lang == LangId::Sql
+            && matches!(ch, ' ' | '(' | ',' | ';')
+        {
+            self.uppercase_sql_word_before(self.cursor, timestamp_ms);
+        }
+
         if !escaped {
             if let Some(close) = matching_close(ch) {
                 let skip_quote_after_word = matches!(ch, '"' | '\'' | '`')
@@ -716,6 +725,9 @@ impl NullaDoc {
     }
 
     pub fn insert_newline_auto_indent(&mut self, timestamp_ms: u64) {
+        if self.sql_auto_uppercase && self.lang == LangId::Sql && !self.has_selection() {
+            self.uppercase_sql_word_before(self.cursor, timestamp_ms);
+        }
         let (s, e) = self.selection_range();
         let (_, line_start) = self.buf.byte_to_line(s);
         let mut indent = String::from("\n");
@@ -1123,6 +1135,105 @@ impl NullaDoc {
         self.cursor = new_cursor;
         self.desired_vis_col = None;
         self.syntax_state.invalidate();
+    }
+
+    fn uppercase_sql_word_before(&mut self, pos: usize, timestamp_ms: u64) {
+        if pos == 0 || !self.sql_auto_uppercase || self.lang != LangId::Sql {
+            return;
+        }
+        let mut start = pos;
+        let min_start = pos.saturating_sub(32);
+        while start > min_start {
+            match self.buf.byte_at(start - 1) {
+                Some(b) if b.is_ascii_alphanumeric() || b == b'_' => start -= 1,
+                _ => break,
+            }
+        }
+        if start == pos {
+            return;
+        }
+        match self.buf.byte_at(start) {
+            Some(b) if b.is_ascii_alphabetic() || b == b'_' => {}
+            _ => return,
+        }
+        if start > 0 {
+            let prev = self.buf.byte_at(start - 1);
+            if matches!(prev, Some(b'.') | Some(b'@') | Some(b'$')) {
+                return;
+            }
+            if prev == Some(b':') && (start < 2 || self.buf.byte_at(start - 2) != Some(b':')) {
+                return;
+            }
+        }
+        if self.buf.byte_at(pos) == Some(b'.') {
+            return;
+        }
+        let word = self.buf.slice_to_string(start, pos);
+        if !sql_should_uppercase_word(&word) {
+            return;
+        }
+        let (line_idx, line_start) = self.buf.byte_to_line(start);
+        if start.saturating_sub(line_start) > 16384 {
+            return;
+        }
+        let in_state = self.syntax_state.state_before_line(&self.buf, LangId::Sql, line_idx);
+        let prefix = self.buf.slice_to_string(line_start, start);
+        if !sql_is_code_position(&prefix, in_state) {
+            return;
+        }
+        let upper = word.to_ascii_uppercase();
+        self.buf.edit_with_undo(
+            start,
+            pos,
+            &upper,
+            self.cursor,
+            self.anchor,
+            self.cursor,
+            self.anchor,
+            timestamp_ms,
+            0,
+        );
+        self.syntax_state.invalidate();
+    }
+
+    pub fn format_sql_keywords(&mut self, whole_doc: bool, timestamp_ms: u64) -> bool {
+        if self.lang != LangId::Sql {
+            return false;
+        }
+        let (s, e) = if !whole_doc && self.has_selection() {
+            self.selection_range()
+        } else {
+            (0, self.buf.byte_len())
+        };
+        if e <= s || e.saturating_sub(s) > 16 * 1024 * 1024 {
+            return false;
+        }
+        let (line_idx, _) = self.buf.byte_to_line(s);
+        let line_start = self.buf.line_byte_range(line_idx).0;
+        let mut in_state = self.syntax_state.state_before_line(&self.buf, LangId::Sql, line_idx);
+        if s > line_start {
+            let prefix = self.buf.slice_to_string(line_start, s);
+            in_state = scan_multiline_only(LangId::Sql, in_state, &prefix);
+        }
+        let block = self.buf.slice_to_string(s, e);
+        let updated = format_sql_keywords(&block, in_state);
+        if updated == block {
+            return false;
+        }
+        self.buf.edit_with_undo(
+            s,
+            e,
+            &updated,
+            self.cursor,
+            self.anchor,
+            self.cursor,
+            self.anchor,
+            timestamp_ms,
+            0,
+        );
+        self.desired_vis_col = None;
+        self.syntax_state.invalidate();
+        true
     }
 
     pub fn duplicate_selection_or_line(&mut self, timestamp_ms: u64) {

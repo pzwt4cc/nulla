@@ -69,6 +69,7 @@ public:
   void setScrollY(qreal y);
   void setPendingInitialFile(const QString &path, bool allowMissing = true);
   void setSyntaxEnabled(bool enabled);
+  void setSqlAutoUppercase(bool enabled);
   void noteLineColumns(int cols);
   void updateFilePath(const QString &absPath);
 
@@ -90,6 +91,7 @@ public:
   void deleteForward(bool word);
   void indent(bool unindent);
   void toggleComment();
+  bool formatSqlKeywords(bool wholeDoc = false);
   void duplicate();
   void deleteLines();
   void insertLineSibling(bool above);

@@ -176,6 +176,8 @@ void nulla_doc_backspace(NullaDoc *doc, bool word, uint64_t ts_ms);
 void nulla_doc_delete_forward(NullaDoc *doc, bool word, uint64_t ts_ms);
 void nulla_doc_indent(NullaDoc *doc, bool unindent, uint64_t ts_ms);
 void nulla_doc_toggle_comment(NullaDoc *doc, uint64_t ts_ms);
+void nulla_doc_set_sql_auto_uppercase(NullaDoc *doc, bool enabled);
+bool nulla_doc_format_sql_keywords(NullaDoc *doc, bool whole_doc, uint64_t ts_ms);
 void nulla_doc_duplicate(NullaDoc *doc, uint64_t ts_ms);
 void nulla_doc_delete_lines(NullaDoc *doc, uint64_t ts_ms);
 void nulla_doc_insert_line_sibling(NullaDoc *doc, bool above, uint64_t ts_ms);

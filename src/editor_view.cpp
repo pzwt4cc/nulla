@@ -489,6 +489,11 @@ void NullaEditorView::performAction(const QString &action) {
     m_session->toggleComment();
     emit edited();
     emit cursorMoved();
+  } else if (action == QLatin1String("formatSql")) {
+    if (m_session->formatSqlKeywords()) {
+      emit edited();
+      emit cursorMoved();
+    }
   } else if (action == QLatin1String("selectall")) {
     m_session->selectAll();
     pushPrimarySelection();
@@ -847,7 +852,8 @@ bool NullaEditorView::wantsShortcut(const QKeyEvent *e) const {
   }
   if (alt && !ctrl && !meta &&
       (k == Qt::Key_Up || k == Qt::Key_Down ||
-       (!shift && (k == 0x0426 || k == 0x0446)))) {
+       (!shift && (k == 0x0426 || k == 0x0446 || k == Qt::Key_F ||
+                   k == 0x0410 || k == 0x0430)))) {
     return true;
   }
   if (ctrl && !alt && !meta) {
@@ -929,6 +935,13 @@ bool NullaEditorView::handleKey(QKeyEvent *e) {
     }
     if (!shift && (k == 0x0426 || k == 0x0446)) {
       emit actionRequested(QStringLiteral("toggleWordWrap"));
+      return true;
+    }
+    if (!shift && (k == Qt::Key_F || k == 0x0410 || k == 0x0430)) {
+      if (m_session->formatSqlKeywords()) {
+        emit edited();
+        emit cursorMoved();
+      }
       return true;
     }
   }

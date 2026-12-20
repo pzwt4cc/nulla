@@ -71,6 +71,7 @@ constexpr FileFormatEntry kFileFormats[] = {
      "ini"},
     {"HTML / XML (*.html *.htm *.xml *.svg *.qrc)", "html", "html"},
     {"CSS (*.css *.scss)", "css", "css"},
+    {"SQL (*.sql *.ddl *.dml)", "sql", "sql"},
     {"Makefile (*.mk)", "mk", "make"},
 };
 
@@ -746,6 +747,7 @@ void EditorBackend::updateThemeWatches() {
 TabSession *EditorBackend::createSession() {
   auto *tab = new TabSession(this);
   tab->setSyntaxEnabled(m_syntaxEnabled);
+  tab->setSqlAutoUppercase(m_sqlAutoUppercase);
   connect(tab, &TabSession::errorOccurred, this, &EditorBackend::errorOccurred);
   connect(tab, &TabSession::languageChanged, this,
           &EditorBackend::languageChanged);
@@ -837,6 +839,25 @@ void EditorBackend::setWordWrap(bool wrap) {
     return;
   }
   m_wordWrap = wrap;
+  saveSettings();
+  emit settingsChanged();
+}
+
+void EditorBackend::setSqlFormatOnSave(bool enabled) {
+  if (m_sqlFormatOnSave == enabled) {
+    return;
+  }
+  m_sqlFormatOnSave = enabled;
+  saveSettings();
+  emit settingsChanged();
+}
+
+void EditorBackend::setSqlAutoUppercase(bool enabled) {
+  if (m_sqlAutoUppercase == enabled) {
+    return;
+  }
+  m_sqlAutoUppercase = enabled;
+  propagateThemeAndSyntax();
   saveSettings();
   emit settingsChanged();
 }
@@ -1617,6 +1638,9 @@ bool EditorBackend::saveFile(int index) {
   if (tab->filePath().isEmpty()) {
     return saveFileAsDialog(index);
   }
+  if (m_sqlFormatOnSave) {
+    tab->formatSqlKeywords(true);
+  }
   if (tab->writeToFile(tab->filePath())) {
     emit fileSaved(m_tabModel.indexOf(tab));
     return true;
@@ -1712,6 +1736,9 @@ bool EditorBackend::saveFileAsDialog(int index) {
 #endif
   }
   chosen = withSuffix;
+  if (m_sqlFormatOnSave) {
+    tabGuard->formatSqlKeywords(true);
+  }
   if (tabGuard->writeToFile(chosen)) {
     emit fileSaved(m_tabModel.indexOf(tabGuard));
     return true;
@@ -1794,6 +1821,7 @@ void EditorBackend::propagateThemeAndSyntax() {
   const auto &tabs = m_tabModel.tabs();
   for (TabSession *tab : tabs) {
     tab->setSyntaxEnabled(m_syntaxEnabled);
+    tab->setSqlAutoUppercase(m_sqlAutoUppercase);
   }
 }
 
@@ -1807,6 +1835,8 @@ void EditorBackend::loadSettings() {
   m_showLineNumbers = s.value(QStringLiteral("line_numbers"), true).toBool();
   m_showIndentGuides = s.value(QStringLiteral("indent_guides"), true).toBool();
   m_wordWrap = s.value(QStringLiteral("word_wrap"), false).toBool();
+  m_sqlFormatOnSave = s.value(QStringLiteral("sql_format_on_save"), false).toBool();
+  m_sqlAutoUppercase = s.value(QStringLiteral("sql_auto_uppercase"), false).toBool();
   const int mode = s.value(QStringLiteral("theme"), ThemeDark).toInt();
   m_themeMode =
       (mode >= ThemeSystem && mode <= ThemeCarbonNo8) ? mode : ThemeDark;
@@ -1936,6 +1966,8 @@ void EditorBackend::saveSettings() {
   s.setValue(QStringLiteral("line_numbers"), m_showLineNumbers);
   s.setValue(QStringLiteral("indent_guides"), m_showIndentGuides);
   s.setValue(QStringLiteral("word_wrap"), m_wordWrap);
+  s.setValue(QStringLiteral("sql_format_on_save"), m_sqlFormatOnSave);
+  s.setValue(QStringLiteral("sql_auto_uppercase"), m_sqlAutoUppercase);
   s.setValue(QStringLiteral("theme"), m_themeMode);
   s.setValue(QStringLiteral("corner_radius"), m_cornerRadiusMode);
   s.setValue(QStringLiteral("layout_mode"), m_layoutMode);

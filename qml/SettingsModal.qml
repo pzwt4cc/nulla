@@ -1374,6 +1374,87 @@ Item {
                                     }
                                 }
                             }
+
+                            RowDivider {}
+
+                            Item {
+                                width: parent.width
+                                height: 46
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: sqlFormatHint.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
+                                    text: root.ui.lblSqlFormatOnSave || "Format SQL keywords on save"
+                                    color: root.fgLabel
+                                    font.pixelSize: 13 + root.fontDelta
+                                }
+
+                                Text {
+                                    id: sqlFormatHint
+
+                                    anchors.right: sqlFormatSwitch.left
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Alt+F"
+                                    color: root.fgSub
+                                    font.pixelSize: 11 + root.fontDelta
+                                }
+
+                                M3Switch {
+                                    id: sqlFormatSwitch
+
+                                    radii: root.radii
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    darkMode: root.darkMode
+                                    theme: root.theme
+                                    checked: root.backend ? root.backend.sqlFormatOnSave : false
+                                    onToggled: function (v) {
+                                        if (root.backend)
+                                            root.backend.sqlFormatOnSave = v;
+                                    }
+                                }
+                            }
+
+                            RowDivider {}
+
+                            Item {
+                                width: parent.width
+                                height: 46
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.right: sqlAutoUpperSwitch.left
+                                    anchors.rightMargin: 10
+                                    elide: Text.ElideRight
+                                    text: root.ui.lblSqlAutoUppercase || "SQL: uppercase keywords while typing"
+                                    color: root.fgLabel
+                                    font.pixelSize: 13 + root.fontDelta
+                                }
+
+                                M3Switch {
+                                    id: sqlAutoUpperSwitch
+
+                                    radii: root.radii
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    darkMode: root.darkMode
+                                    theme: root.theme
+                                    checked: root.backend ? root.backend.sqlAutoUppercase : false
+                                    onToggled: function (v) {
+                                        if (root.backend)
+                                            root.backend.sqlAutoUppercase = v;
+                                    }
+                                }
+                            }
                         }
                     }
 

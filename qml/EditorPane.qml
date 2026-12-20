@@ -503,6 +503,7 @@ Item {
         hasText: pane.session ? pane.session.hasText : false
         hasSingleLineSelection: pane.session ? pane.session.hasSingleLineSelection : false
         canComment: pane.session ? (pane.session.commentPrefix !== "") : true
+        isSql: pane.session ? (pane.session.statusLanguage === "SQL") : false
         bgSurfaceElev: pane.bgSurfaceElev
         bgHover: pane.bgHover
         borderSubtle: pane.borderSubtle
